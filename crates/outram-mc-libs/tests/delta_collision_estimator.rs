@@ -331,13 +331,17 @@ fn endf(name: &str, file: &str) -> Option<Nuclide> {
     Nuclide::from_endf_file(&p, name, uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(TEMP), 1.0e-3).ok()
 }
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// A reflective cube of side `a` holding one BCC cell: a sphere at the centre
 /// and one-eighth of a sphere at each corner, gas between. `delta` decides
 /// whether the cube's contents are delta-tracked; otherwise identical.
-fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
+fn bcc_cell_geometry(a: f64, delta: bool, materials: &[openmc::Material], names: &[&str]) -> openmc::Geometry {
     let h = 0.5 * a;
     let r = bcc_radius(a);
-    let [fuel, gas] = [openmc::Material::new("fuel"), openmc::Material::new("gas")];
+    let [fuel, gas] = [&materials[0], &materials[1]];
     let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
@@ -355,16 +359,16 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
         .collect();
     let t = openmc::at_kelvin(TEMP);
     let mut inner: Vec<openmc::Cell> =
-        spheres.iter().zip(10..).map(|(s, id)| openmc::Cell::new(&fuel, -s).id(id).temperature(t)).collect();
+        spheres.iter().zip(10..).map(|(s, id)| openmc::Cell::new(fuel, -s).id(id).temperature(t)).collect();
     let between = spheres[1..].iter().fold(!&spheres[0], |region, s| region & !s);
-    inner.push(openmc::Cell::new(&gas, between).id(30).temperature(t));
+    inner.push(openmc::Cell::new(gas, between).id(30).temperature(t));
     let lattice_cell = openmc::Universe::new(inner).id(1);
     let cube = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
     let mut root = openmc::Cell::new(&lattice_cell, cube).id(1);
     if delta {
         root = root.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![root]).materials(&[&fuel, &gas]).lower().geometry
+    openmc::Geometry::new(vec![root]).materials(&[fuel, gas]).nuclide_order(names)
 }
 
 const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];
@@ -442,11 +446,11 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     let n = 30_u64;
 
     let mut t_surf = region_tally(a);
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(bcc_cell_geometry(a, false, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = region_tally(a);
-    let tent = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let tent = match model(bcc_cell_geometry(a, true, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = region_tally(a);
-    let real = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let real = match model(bcc_cell_geometry(a, true, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let (s, d, rc) = (
         sigma_t(&t_surf, n),

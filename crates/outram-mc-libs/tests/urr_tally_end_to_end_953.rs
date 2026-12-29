@@ -255,19 +255,23 @@ use outram_mc_libs::physics::transport_csg::{
     DeltaTallyEstimator, SourceBox,
 };
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// A reflective cube of side `a` holding material 0; `delta` delta-tracks it.
-fn uo2_cube(a: f64, delta: bool) -> Geometry {
+fn uo2_cube(a: f64, delta: bool, materials: &[openmc::Material], names: &[&str]) -> openmc::Geometry {
     let h = 0.5 * a;
     let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
-    let fill = openmc::Material::new("uo2");
+    let fill = &materials[0];
     let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
-    let mut cell = openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(TEMP));
+    let mut cell = openmc::Cell::new(fill, region).id(1).temperature(openmc::at_kelvin(TEMP));
     if delta {
         cell = cell.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry
+    openmc::Geometry::new(vec![cell]).materials(&[fill]).nuclide_order(names)
 }
 
 fn window_tally() -> Tally {
@@ -326,11 +330,11 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
     let t0 = std::time::Instant::now();
 
     let mut t_surf = window_tally();
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(uo2_cube(a, false, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = window_tally();
-    let tent = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let tent = match model(uo2_cube(a, true, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = window_tally();
-    let real = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let real = match model(uo2_cube(a, true, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (rs, rt, rr) = (
         window_ratio(&t_surf, n),
         window_ratio(&t_tent, n),
