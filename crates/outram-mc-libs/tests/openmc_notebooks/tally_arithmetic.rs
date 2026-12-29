@@ -74,16 +74,12 @@
 //! therefore data-independent — they did not move**, and no tolerance changed.
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
 
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -111,26 +107,7 @@ fn nuclides() -> Vec<Nuclide> {
 /// moderator, `2·half` wide, reflective x/y, infinite in z. Cell 0 = fuel
 /// (material 0), cell 1 = moderator (material 1).
 fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    );
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        1,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
 }
 
 /// `n`-bin log-spaced energy grid from `e_lo` to `e_hi` \[eV\] (`n+1` ascending edges).
