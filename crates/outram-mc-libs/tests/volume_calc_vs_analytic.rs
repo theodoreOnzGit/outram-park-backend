@@ -86,13 +86,10 @@
 //! with its own noise, and the asymmetry above means the cheap version is
 //! informative in the direction that counts.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{
     BoundingBox, VolumeCalculation, VolumeDomain,
 };
@@ -100,64 +97,34 @@ use outram_mc_libs::geometry::volume_calc::{
 const N: u64 = 400_000;
 
 fn sphere_geom(radii: &[f64]) -> Geometry {
-    // Surfaces: concentric spheres, outermost vacuum.
-    let surfaces: Vec<SurfaceKind> = radii
+    let fill = openmc::Material::new("fill");
+    let spheres: Vec<openmc::Surface> = radii
         .iter()
         .enumerate()
         .map(|(i, &r)| {
-            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
-                    BoundaryType::Vacuum
-                } else {
-                    BoundaryType::Transmissive
-                })
+            let s = openmc::Sphere(openmc::cm_exact(r));
+            if i + 1 == radii.len() { s.vacuum() } else { s }
         })
         .collect();
-
-    let mut cells = Vec::new();
-    // Innermost ball.
-    cells.push(Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    ));
-    // Shells between consecutive radii.
-    for i in 1..radii.len() {
-        cells.push(Cell::material(
-            (i + 1) as i32,
-            (outside(i - 1) & inside(i)).tokens(),
-            0,
-            293.6,
-        ));
-    }
-    let cell_indices = (0..cells.len()).collect();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
+    let cells = (0..radii.len())
+        .map(|i| {
+            let region = if i == 0 { -&spheres[0] } else { !&spheres[i - 1] & -&spheres[i] };
+            openmc::Cell::new(&fill, region).id(i as i32 + 1).temperature(openmc::at_kelvin(293.6))
+        })
+        .collect();
+    openmc::Geometry::new(cells).materials(&[&fill]).lower().geometry
 }
 
 fn cube_geom(a: f64) -> Geometry {
-    let bc = BoundaryType::Vacuum;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-a, bc),
-        SurfaceKind::x_plane(a, bc),
-        SurfaceKind::y_plane(-a, bc),
-        SurfaceKind::y_plane(a, bc),
-        SurfaceKind::z_plane(-a, bc),
-        SurfaceKind::z_plane(a, bc),
-    ];
-    let mut region = (outside(0) & inside(1)).tokens();
-    for (idx, sense) in [
-        (2, HalfSpaceSense::Outside),
-        (3, HalfSpaceSense::Inside),
-        (4, HalfSpaceSense::Outside),
-        (5, HalfSpaceSense::Inside),
-    ] {
-        region.push(RegionToken::HalfSpace {
-            surface_idx: idx,
-            sense,
-        });
-        region.push(RegionToken::Intersection);
-    }
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let [x0, x1] = [-a, a].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [y0, y1] = [-a, a].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-a, a].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let fill = openmc::Material::new("fill");
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[&fill])
+        .lower()
+        .geometry
 }
 
 

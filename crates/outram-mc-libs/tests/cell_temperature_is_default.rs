@@ -41,8 +41,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
@@ -62,12 +61,7 @@ fn heu(t: f64) -> Material {
 }
 
 fn sphere(cell_t: Option<f64>) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            cell_t,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, true, cell_t)
 }
 
 fn settings() -> KeffSettings {

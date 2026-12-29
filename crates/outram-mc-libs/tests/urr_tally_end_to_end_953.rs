@@ -67,17 +67,14 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::endf::tape::Tape;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::Material;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
@@ -114,12 +111,7 @@ fn nuclide_with_tables(name: &str, file: &str, tables: bool) -> Option<Nuclide> 
 }
 
 fn u238_sphere(r_cm: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            TEMP,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(TEMP))
 }
 
 fn mean_se(x: &[f64]) -> (f64, f64) {
@@ -266,32 +258,16 @@ use outram_mc_libs::physics::transport_csg::{
 /// A reflective cube of side `a` holding material 0; `delta` delta-tracks it.
 fn uo2_cube(a: f64, delta: bool) -> Geometry {
     let h = 0.5 * a;
-    let bc = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-h, bc),
-        SurfaceKind::x_plane(h, bc),
-        SurfaceKind::y_plane(-h, bc),
-        SurfaceKind::y_plane(h, bc),
-        SurfaceKind::z_plane(-h, bc),
-        SurfaceKind::z_plane(h, bc),
-    ];
-    let hs = |i: usize, sense| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense,
-    };
-    let mut region = outside(0).tokens();
-    for (i, s) in [
-        (1, HalfSpaceSense::Inside),
-        (2, HalfSpaceSense::Outside),
-        (3, HalfSpaceSense::Inside),
-        (4, HalfSpaceSense::Outside),
-        (5, HalfSpaceSense::Inside),
-    ] {
-        region.push(hs(i, s));
-        region.push(RegionToken::Intersection);
+    let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let fill = openmc::Material::new("uo2");
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let mut cell = openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(TEMP));
+    if delta {
+        cell = cell.delta_tracked(0);
     }
-    let cell = Cell::material(1, region, 0, TEMP);
-    Geometry::new(surfaces, vec![if delta { cell.delta_tracked(0) } else { cell }], vec![Universe::new(0, vec![0])], vec![], 0)
+    openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry
 }
 
 fn window_tally() -> Tally {
