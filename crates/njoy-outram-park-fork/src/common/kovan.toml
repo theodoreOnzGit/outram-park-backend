@@ -36,6 +36,10 @@ test_ids = [
     "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/nee_soon/src/htr10_rmc/parametric.rs::a_worth_case_runs_end_to_end",
     "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::block_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::cluster_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::core_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::pin_matches_openmc",
     "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::kinf_runs_end_to_end",
     "crates/njoy-outram-park-fork/src/common/phys.rs::boltzmann_constant",
     "crates/njoy-outram-park-fork/src/common/phys.rs::electron_mass_energy",
@@ -543,19 +547,19 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
+cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
 suite = "full"
 passed = [
-    "#34",
-    "#35",
-    "#36",
+    "#38",
+    "#39",
+    "#40",
 ]
 failed = []
 
 [targeted_run]
-commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
+cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
 suite = "targeted"
 passed = [
     "#5",
@@ -574,10 +578,6 @@ passed = [
     "#29",
     "#30",
     "#32",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
     "#41",
     "#42",
     "#43",
@@ -588,33 +588,33 @@ passed = [
     "#48",
     "#49",
     "#50",
+    "#51",
+    "#52",
+    "#53",
     "#54",
-    "#55",
-    "#56",
-    "#57",
     "#58",
+    "#59",
     "#60",
-    "#66",
-    "#67",
+    "#61",
+    "#62",
+    "#64",
+    "#70",
     "#71",
-    "#72",
-    "#73",
-    "#74",
     "#75",
     "#76",
     "#77",
     "#78",
-    "#248",
-    "#255",
-    "#257",
-    "#258",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#252",
     "#259",
-    "#260",
+    "#261",
     "#262",
-    "#265",
+    "#263",
+    "#264",
     "#266",
-    "#267",
-    "#268",
     "#269",
     "#270",
     "#271",
@@ -649,10 +649,10 @@ passed = [
     "#300",
     "#301",
     "#302",
+    "#303",
     "#304",
     "#305",
     "#306",
-    "#307",
     "#308",
     "#309",
     "#310",
@@ -661,7 +661,11 @@ passed = [
     "#313",
     "#314",
     "#315",
+    "#316",
     "#317",
+    "#318",
+    "#319",
+    "#321",
 ]
 failed = ["#22"]
 targets = [
@@ -699,10 +703,10 @@ targets = [
     "#31",
     "#32",
     "#33",
+    "#34",
+    "#35",
+    "#36",
     "#37",
-    "#38",
-    "#39",
-    "#40",
     "#41",
     "#42",
     "#43",
@@ -980,4 +984,8 @@ targets = [
     "#315",
     "#316",
     "#317",
+    "#318",
+    "#319",
+    "#320",
+    "#321",
 ]
