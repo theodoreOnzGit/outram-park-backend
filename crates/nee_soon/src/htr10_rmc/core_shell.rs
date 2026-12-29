@@ -457,7 +457,8 @@ impl CoreShell {
         lat_height: f64,
         bed: PebbleBed,
     ) -> AssembledCore {
-        let geometry = self.openmc_geometry(&bed_lattice).lower().geometry;
+        let model_geometry = self.openmc_geometry(&bed_lattice);
+        let geometry = model_geometry.lower().geometry;
         let Self {
             frame,
             conus_floor,
@@ -478,6 +479,7 @@ impl CoreShell {
         let (c, u) = (geometry.cells.len(), geometry.universes.len());
         AssembledCore {
             geometry,
+            model_geometry,
             tiles,
             cells: c,
             universes: u,

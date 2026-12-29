@@ -44,6 +44,7 @@ use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::{Geometry, GeometryPath};
 use outram_mc_libs::geometry::lattice::Lattice;
 use outram_mc_libs::geometry::position::{Direction, Position};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 
 use super::bed::{
@@ -472,10 +473,29 @@ pub mod mat {
     }
 }
 
+impl AssembledCore {
+    /// `openmc.Model(geometry, settings)` for this core, with `materials` in
+    /// its slots.
+    #[must_use]
+    pub fn model(&self, materials: &[Material], settings: openmc::Settings) -> openmc::Model {
+        let mut model = openmc::Model::new(self.model_geometry.clone(), settings);
+        model.materials = materials.to_vec();
+        // Cell temperatures a caller set on the lowered geometry
+        // (`set_cell_temperatures`) are the run's.
+        for (cell, built) in model.geometry.cells.iter_mut().zip(&self.geometry.cells) {
+            cell.temperature = built.temperature;
+        }
+        model
+    }
+}
+
 /// A built core and the sizes that describe it.
 pub struct AssembledCore {
-    /// The geometry.
+    /// The geometry, lowered: what the drawings and checks read.
     pub geometry: Geometry,
+    /// The same geometry as `openmc.Geometry`, which [`AssembledCore::model`]
+    /// runs, taking cell temperatures from [`Self::geometry`].
+    pub model_geometry: openmc::Geometry,
     /// Hex tiles in the bed lattice (every axial level, conus included).
     pub tiles: usize,
     /// Cells in the geometry.
