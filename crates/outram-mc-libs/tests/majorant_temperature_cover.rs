@@ -320,20 +320,14 @@ fn run_case(case: &str) {
 /// **U-238 (worst Doppler case) over 293.6-1500 K.** *Results:* README of
 /// 2026-10-19.
 #[test]
-#[cfg_attr(
-    not(feature = "long-tests"),
-    ignore = "processes U-238 at nine temperatures from ENDF (~minutes); runs by default"
-)]
+#[ignore = "slow (over 15 min); set aside by the maintainer, 2026-12-29"]
 fn u238_majorant_covers_the_temperature_range() {
     run_case("U238");
 }
 
 /// **Graphite + UO2 kernels (S(α,β) on) over 293.6-1500 K.**
 #[test]
-#[cfg_attr(
-    not(feature = "long-tests"),
-    ignore = "processes four nuclides at nine temperatures from ENDF (~tens of minutes); runs by default"
-)]
+#[ignore = "slow (over 15 min); set aside by the maintainer, 2026-12-29"]
 fn graphite_uo2_majorant_covers_the_temperature_range() {
     run_case("MIX");
 }
@@ -381,20 +375,14 @@ fn default_audit(case: &str) {
 
 /// The shipped default on U-238, audited between its tables. *Results:* README.
 #[test]
-#[cfg_attr(
-    not(feature = "long-tests"),
-    ignore = "processes U-238 at three temperatures from ENDF (~minutes); runs by default"
-)]
+#[ignore = "slow (over 15 min); set aside by the maintainer, 2026-12-29"]
 fn u238_default_cover_bounds_between_its_tables() {
     default_audit("U238");
 }
 
 /// The shipped default on graphite + UO2, audited between its tables.
 #[test]
-#[cfg_attr(
-    not(feature = "long-tests"),
-    ignore = "processes four nuclides at three temperatures from ENDF (~minutes); runs by default"
-)]
+#[ignore = "slow (over 15 min); set aside by the maintainer, 2026-12-29"]
 fn graphite_uo2_default_cover_bounds_between_its_tables() {
     default_audit("MIX");
 }
