@@ -98,11 +98,15 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
         declared(openmc::Cell::new(&fills[2], !&mid).id(12)),
     ])
     .id(1);
-    let mut root = openmc::Cell::new(&universe, -&outer).id(1);
+    // Id 13 so that, in id order, the root comes after the leaves: the cell
+    // filters below name the leaves 0, 1, 2 and the root 3.
+    let mut root = openmc::Cell::new(&universe, -&outer).id(13);
     if delta {
         root = root.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
+        .lower()
+        .geometry
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {

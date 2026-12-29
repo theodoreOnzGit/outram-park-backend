@@ -424,11 +424,15 @@ fn geometry(delta: bool) -> Geometry {
     let t = openmc::at_kelvin(TEMP);
     let cell = |i: usize, region| openmc::Cell::new(&fills[i], region).id(10 + i as i32).temperature(t);
     let pebble = openmc::Universe::new(vec![cell(0, -&fuel), cell(1, !&fuel & -&graphite), cell(2, !&graphite)]).id(1);
-    let mut root = openmc::Cell::new(&pebble, -&outer).id(1);
+    // Id 13 so that, in id order, the root comes after the leaves: the cell
+    // filters below name the leaves 0, 1, 2 and the root 3.
+    let mut root = openmc::Cell::new(&pebble, -&outer).id(13);
     if delta {
         root = root.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
+        .lower()
+        .geometry
 }
 
 fn grid() -> Vec<f64> {

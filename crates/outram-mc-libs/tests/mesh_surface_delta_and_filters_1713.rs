@@ -21,7 +21,7 @@ use petir::mathf::RealMath;
 
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -187,11 +187,15 @@ fn shells(delta: bool) -> Geometry {
         openmc::Cell::new(&fills[2], !&mid).id(12),
     ])
     .id(1);
-    let mut root = openmc::Cell::new(&universe, -&outer).id(1);
+    // Id 13 so that, in id order, the root comes after the leaves: the cell
+    // filters below name the leaves 0, 1, 2 and the root 3.
+    let mut root = openmc::Cell::new(&universe, -&outer).id(13);
     if delta {
         root = root.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
+        .lower()
+        .geometry
 }
 
 fn mesh_tally() -> Tally {
