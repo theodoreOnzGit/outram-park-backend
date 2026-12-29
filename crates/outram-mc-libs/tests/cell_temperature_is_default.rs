@@ -36,6 +36,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill};
@@ -73,14 +74,23 @@ fn source_box() -> SourceBox {
     SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) }
 }
 
-fn k_seq(g: &Geometry, m: &Material) -> f64 {
-    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).sequential().run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
-    .k_mean
+/// The sphere filled with `m` through `Model::new`. A cell with no temperature
+/// runs at `settings.temperature['default']`, set here to `m`'s.
+fn run(cell_t: Option<f64>, m: &Material) -> openmc::Model {
+    let names = nuclides();
+    let names: Vec<&str> = names.iter().map(|n| n.name.as_str()).collect();
+    let geometry = outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(m), cell_t).nuclide_order(&names);
+    let mut settings = openmc::Settings::from_keff(&settings(), source_box());
+    settings.temperature.default_kelvin = m.temperature_kelvin;
+    openmc::Model::new(geometry, settings)
 }
 
-fn k_par(g: &Geometry, m: &Material) -> f64 {
-    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).threads(ThreadCount::Fixed(2)).run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
-    .k_mean
+fn k_seq(cell_t: Option<f64>, m: &Material) -> f64 {
+    match run(cell_t, m).sequential().run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }.k_mean
+}
+
+fn k_par(cell_t: Option<f64>, m: &Material) -> f64 {
+    match run(cell_t, m).threads(ThreadCount::Fixed(2)).run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }.k_mean
 }
 
 fn k_step(g: &Geometry, m: &Material) -> f64 {
@@ -100,25 +110,26 @@ fn constructors_default_a_cell_to_unset() {
 
 #[test]
 fn a_declared_cell_temperature_reaches_every_k_driver_by_default() {
-    let hot_cell = sphere(Some(1200.0));
-    let hot_material = sphere(None);
+    let (hot_cell, hot_material) = (Some(1200.0), None);
     let cold = heu(293.6);
     let hot = heu(1200.0);
 
-    let (a_seq, b_seq) = (k_seq(&hot_cell, &cold), k_seq(&hot_material, &hot));
-    let (a_par, b_par) = (k_par(&hot_cell, &cold), k_par(&hot_material, &hot));
-    let (a_step, b_step) = (k_step(&hot_cell, &cold), k_step(&hot_material, &hot));
+    let (a_seq, b_seq) = (k_seq(hot_cell, &cold), k_seq(hot_material, &hot));
+    let (a_par, b_par) = (k_par(hot_cell, &cold), k_par(hot_material, &hot));
+    let (a_step, b_step) = (k_step(&sphere(hot_cell), &cold), k_step(&sphere(hot_material), &hot));
     println!("seq {a_seq:.6} vs {b_seq:.6}; par {a_par:.6} vs {b_par:.6}; step {a_step:.6} vs {b_step:.6}");
     assert_eq!(a_seq.to_bits(), b_seq.to_bits(), "sequential driver ignored the cell temperature");
     assert_eq!(a_par.to_bits(), b_par.to_bits(), "parallel driver ignored the cell temperature");
     assert_eq!(a_step.to_bits(), b_step.to_bits(), "CsgPowerIteration::step ignored the cell temperature");
 
     // The ablation is explicit, and restores the material's temperature.
-    let ablated = hot_cell.without_cell_temperatures();
+    let ablated = sphere(hot_cell).without_cell_temperatures();
     assert!(ablated.cells.iter().all(|c| c.temperature.is_none()));
-    let unset_seq = k_seq(&sphere(None), &cold);
-    assert_eq!(k_seq(&ablated, &cold).to_bits(), unset_seq.to_bits());
-    assert_eq!(k_par(&ablated, &cold).to_bits(), k_par(&sphere(None), &cold).to_bits());
+    // The ablated geometry is the one with no cell temperature, so every driver
+    // runs it alike; `step` takes the lowered form, so it is run too.
+    assert_eq!(format!("{ablated:?}"), format!("{:?}", sphere(None)));
+    assert_eq!(k_step(&ablated, &cold).to_bits(), k_step(&sphere(None), &cold).to_bits());
+    let unset_seq = k_seq(None, &cold);
 
     // The harness can see 1200 K against 293.6 K.
     assert_ne!(a_seq.to_bits(), unset_seq.to_bits(), "1200 K and 293.6 K gave one k");
@@ -128,8 +139,8 @@ fn a_declared_cell_temperature_reaches_every_k_driver_by_default() {
 fn a_cell_that_agrees_with_its_material_changes_nothing() {
     let m = heu(293.6);
     assert_eq!(
-        k_seq(&sphere(Some(293.6)), &m).to_bits(),
-        k_seq(&sphere(None), &m).to_bits()
+        k_seq(Some(293.6), &m).to_bits(),
+        k_seq(None, &m).to_bits()
     );
 }
 

@@ -29,8 +29,8 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
@@ -42,6 +42,17 @@ use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::stats::correlated_sigma::{TallyBatchLog, TallyBatchRecorder};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 const R: f64 = 8.7407;
 const N_ACTIVE: usize = 6;
@@ -58,8 +69,9 @@ fn heu() -> Material {
     named_material_in(&["U234", "U235", "U238"], 1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)
 }
 
-fn geometry() -> Geometry {
-    outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, true, None)
+/// The sphere, filled with [`heu`]; no cell temperature.
+fn geometry() -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(&heu()), None)
 }
 
 fn flux_tally() -> Tally {
@@ -80,11 +92,11 @@ fn source_box() -> SourceBox {
 type Driver = fn(&KeffSettings, &mut Tally) -> KeffResult;
 
 fn seq(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).sequential().run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
+    match model(geometry(), &nuclides(), source_box(), s).sequential().run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn par(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
+    match model(geometry(), &nuclides(), source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn bits(t: &Tally) -> Vec<(u64, u64, u64)> {
@@ -137,12 +149,12 @@ fn the_fixed_source_driver_logs_each_batch_without_changing_the_tally() {
     // `FixedSourceSettings::cumulative_secondary_cap`).
     let s = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(80, 5).seed(3); s.options.normalise_tallies = false; s.cumulative_secondary_cap = true; s };
     let mut plain = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(s.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut plain));
+    model(geometry(), &nuclides(), source_box(), &KeffSettings::default()).with_settings(s.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut plain));
 
     let log = TallyBatchLog::new();
     let logged_settings = {  let mut s = s; s.options.tally_batch_log = Some(log.clone()); s };
     let mut logged = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(logged_settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut logged));
+    model(geometry(), &nuclides(), source_box(), &KeffSettings::default()).with_settings(logged_settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut logged));
 
     assert_eq!(bits(&plain), bits(&logged));
     assert_eq!(log.len(), 5);

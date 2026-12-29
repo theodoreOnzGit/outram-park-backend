@@ -62,9 +62,9 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -72,6 +72,17 @@ use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 const N_GROUPS: usize = 8;
 /// Fixed seed: both runs must transport identical histories.
@@ -93,8 +104,8 @@ fn materials() -> Vec<Material> {
     ]
 }
 
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
+fn pincell(r_fuel: f64, half: f64, mats: &[openmc::Material]) -> openmc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &mats[0], &mats[1])
 }
 
 /// `n+1` ascending log-spaced edges in eV.
@@ -119,8 +130,8 @@ fn source(r_fuel: f64) -> SourceBox {
 #[test]
 fn scatter_matrix_conserves_events_and_admits_upscatter() {
     let (r_fuel, half) = (0.4, 0.63);
-    let geom = pincell(r_fuel, half);
     let mats = materials();
+    let geom = pincell(r_fuel, half, &mats);
     let nucs = nuclides();
     let edges = log_edges(1.0e-3, 2.0e7, N_GROUPS);
 
@@ -129,7 +140,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
             FilterKind::energy(edges.clone()),
             FilterKind::energy_out(edges.clone()),
         ], vec![ScoreType::ScatterN]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match model(geom.clone(), &nucs, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // ── Run 2: one bin spanning everything, same seed ────────────────────────
     //
@@ -144,7 +155,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
             FilterKind::energy(vec![edges[0], edges[N_GROUPS]]),
             FilterKind::energy_out(vec![edges[0], edges[N_GROUPS]]),
         ], vec![ScoreType::ScatterN]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match model(geom.clone(), &nucs, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let n_active = settings().n_active as u64;
     let m: Vec<f64> = matrix.bins.iter().map(|b| b.mean(n_active)).collect();

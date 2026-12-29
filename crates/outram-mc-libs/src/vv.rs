@@ -409,6 +409,24 @@ pub fn bare_sphere(
     (lowered.geometry, lowered.materials)
 }
 
+/// [`one_sphere`] unlowered, filled with `material` (`None` for void).
+#[must_use]
+pub fn one_sphere_geometry(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    material: Option<&crate::pyapi::Material>,
+    temperature_k: Option<f64>,
+) -> crate::pyapi::Geometry {
+    let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
+    let fill = material.map_or(crate::pyapi::Fill::Void, crate::pyapi::Fill::from);
+    let mut cell = crate::pyapi::Cell::new(fill, -&surface).id(1);
+    if let Some(t) = temperature_k {
+        cell = cell.temperature(uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t));
+    }
+    let materials: Vec<&crate::pyapi::Material> = material.into_iter().collect();
+    crate::pyapi::Geometry::new(vec![cell]).materials(&materials)
+}
+
 /// One sphere at the origin as cell 1, written with `outrammc` and lowered:
 /// filled by the caller's material 0, or void when `filled` is false. A cell
 /// given no temperature keeps none. The drivers take the material itself.
@@ -420,14 +438,28 @@ pub fn one_sphere(
     temperature_k: Option<f64>,
 ) -> crate::geometry::geometry::Geometry {
     let material = crate::pyapi::Material::new("");
-    let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
-    let fill = if filled { crate::pyapi::Fill::from(&material) } else { crate::pyapi::Fill::Void };
-    let mut cell = crate::pyapi::Cell::new(fill, -&surface).id(1);
-    if let Some(t) = temperature_k {
-        cell = cell.temperature(uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t));
-    }
-    let materials: &[&crate::pyapi::Material] = if filled { &[&material] } else { &[] };
-    crate::pyapi::Geometry::new(vec![cell]).materials(materials).lower().geometry
+    one_sphere_geometry(radius_cm, boundary, filled.then_some(&material), temperature_k).lower().geometry
+}
+
+/// [`square_pin_cell`] unlowered, filled with `fuel` and `moderator`.
+#[must_use]
+pub fn square_pin_cell_geometry(
+    r_fuel_cm: f64,
+    half_pitch_cm: f64,
+    temperature_k: f64,
+    fuel: &crate::pyapi::Material,
+    moderator: &crate::pyapi::Material,
+) -> crate::pyapi::Geometry {
+    use crate::pyapi::{cm_exact, Cell, XPlane, YPlane, ZCylinder};
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let pin = ZCylinder(cm_exact(r_fuel_cm));
+    let [x0, x1] = [-half_pitch_cm, half_pitch_cm].map(|x| XPlane(cm_exact(x)).reflective());
+    let [y0, y1] = [-half_pitch_cm, half_pitch_cm].map(|y| YPlane(cm_exact(y)).reflective());
+    crate::pyapi::Geometry::new(vec![
+        Cell::new(fuel, -&pin).id(1).temperature(t),
+        Cell::new(moderator, !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
+    ])
+    .materials(&[fuel, moderator])
 }
 
 /// A reflective square pin cell, infinite in `z`, written with `outrammc` and
@@ -435,19 +467,8 @@ pub fn one_sphere(
 /// outside it material 1. The cylinder is surface 0.
 #[must_use]
 pub fn square_pin_cell(r_fuel_cm: f64, half_pitch_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
-    use crate::pyapi::{cm_exact, Cell, Material, XPlane, YPlane, ZCylinder};
-    let [fuel, moderator] = [Material::new("fuel"), Material::new("moderator")];
-    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
-    let pin = ZCylinder(cm_exact(r_fuel_cm));
-    let [x0, x1] = [-half_pitch_cm, half_pitch_cm].map(|x| XPlane(cm_exact(x)).reflective());
-    let [y0, y1] = [-half_pitch_cm, half_pitch_cm].map(|y| YPlane(cm_exact(y)).reflective());
-    crate::pyapi::Geometry::new(vec![
-        Cell::new(&fuel, -&pin).id(1).temperature(t),
-        Cell::new(&moderator, !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
-    ])
-    .materials(&[&fuel, &moderator])
-    .lower()
-    .geometry
+    let [fuel, moderator] = [crate::pyapi::Material::new("fuel"), crate::pyapi::Material::new("moderator")];
+    square_pin_cell_geometry(r_fuel_cm, half_pitch_cm, temperature_k, &fuel, &moderator).lower().geometry
 }
 
 /// A reflective cube of the caller's material 0 (an infinite medium), written

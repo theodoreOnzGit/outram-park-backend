@@ -41,6 +41,7 @@
 //! `docs/profiling/log_grid_index_1295.md`.
 #![cfg(feature = "std")] // reads ENDF tapes, threads (gh:#1605)
 
+use outram_mc_libs::outrammc as openmc;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -53,6 +54,21 @@ use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, Threa
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
+fn sphere_model(r_cm: f64, fill: &openmc::Material) -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(r_cm, BoundaryType::Vacuum, Some(fill), Some(godiva::TEMPERATURE_K))
+}
 
 fn sphere(r_cm: f64) -> Geometry {
     outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(godiva::TEMPERATURE_K))
@@ -77,7 +93,7 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     vec![
         ("run_keff single", outram_mc_libs::outrammc::BareSphere::new(r, &mat, &single).run(nucs)),
         ("run_keff multi(3)", outram_mc_libs::outrammc::BareSphere::new(r, &mat, &multi).run(nucs)),
-        ("outrammc::Model::run(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
+        ("outrammc::Model::run(3)", match model(sphere_model(r, &godiva::NUCLIDES.iter().fold(openmc::Material::new("Godiva HEU"), |m, &(name, _, n)| m.add_nuclide(name, n))), nucs, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
             "run_keff_delta_in(3)",
             run_keff_delta_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() }),

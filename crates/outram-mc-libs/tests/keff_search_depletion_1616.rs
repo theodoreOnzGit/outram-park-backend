@@ -86,6 +86,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 
 use outram_mc_libs::depletion::chain::DepletionChain;
@@ -98,6 +99,17 @@ use outram_mc_libs::physics::search::{SearchMethod, SearchSettings};
 use outram_mc_libs::physics::search_grsecant::GrSecantSettings;
 use outram_mc_libs::prelude::*;
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 const R_FUEL: f64 = 0.4096;
 const HALF: f64 = 0.63;
 /// B-10 atoms/(b cm) per ppm (by mass) of natural boron in water at
@@ -107,8 +119,8 @@ const K_TOL: f64 = 0.005;
 const TOL_PPM: f64 = 25.0;
 
 /// Reflective square cell with a fuel cylinder (cell 0) in water (cell 1).
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
+fn pincell(r_fuel: f64, half: f64, mats: &[openmc::Material]) -> openmc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &mats[0], &mats[1])
 }
 
 /// The pin cell for one burnable inventory, one boron concentration and a
@@ -146,7 +158,7 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
         lower: Position::new(-R_FUEL, -R_FUEL, -1.0),
         upper: Position::new(R_FUEL, R_FUEL, 1.0),
     };
-    match outram_mc_libs::outrammc::Model::from_parts(&pincell(R_FUEL, HALF), &materials, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+    match model(pincell(R_FUEL, HALF, &materials), &nuclides, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn run_and_gate(control: KeffSearchControl) -> Vec<KeffSearchStep> {

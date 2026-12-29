@@ -82,6 +82,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
@@ -90,6 +91,17 @@ use outram_mc_libs::depletion::operator::{
 };
 use outram_mc_libs::prelude::*;
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 /// Ascending log-spaced group boundaries, `n + 1` of them.
 fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
     (0..=n)
@@ -97,8 +109,8 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
         .collect()
 }
 
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
+fn pincell(r_fuel: f64, half: f64, mats: &[openmc::Material]) -> openmc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &mats[0], &mats[1])
 }
 
 #[test]
@@ -111,7 +123,6 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
         Nuclide::from_core("H1").expect("H1 in CORE"),
     ];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
-    let geom = pincell(r_fuel, half);
 
     const N_GROUPS: usize = 40;
     let edges = log_grid(1.0e-3, 2.0e7, N_GROUPS);
@@ -156,7 +167,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),
         };
-        let _ = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let _ = match model(pincell(r_fuel, half, &materials), &nuclides, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let phi: Vec<f64> = tally
             .bins
             .iter()
