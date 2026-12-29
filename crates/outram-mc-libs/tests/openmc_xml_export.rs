@@ -41,6 +41,25 @@ fn reference(name: &str) -> String {
     }
 }
 
+/// Run `export` into a new temporary directory and keep what it wrote.
+fn written(tag: &str, export: impl FnOnce(&std::path::Path) -> Result<(), openmc::XmlExportError>) -> std::path::PathBuf {
+    let directory = std::env::temp_dir().join(format!("outram_xml_export_{tag}_{}", std::process::id()));
+    if let Err(e) = std::fs::create_dir_all(&directory) {
+        panic!("cannot create {}: {e}", directory.display());
+    }
+    if let Err(e) = export(&directory) {
+        panic!("{e}");
+    }
+    directory
+}
+
+fn read(path: &std::path::Path) -> Result<String, openmc::XmlExportError> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(e) => panic!("{}: {e}", path.display()),
+    }
+}
+
 fn check(name: &str, ours: Result<String, openmc::XmlExportError>) {
     let ours = match ours {
         Ok(text) => text,
@@ -257,12 +276,32 @@ fn pin_cell_model_xml() {
     check("pin_cell.xml", openmc::model_xml(&geometry, &settings));
 }
 
+/// `openmc.Materials([...]).export_to_xml()` on its own.
+#[test]
+fn a_materials_collection_exports_on_its_own() {
+    let water = openmc::Material::new("water").add_nuclide("H1", 0.06);
+    let materials = openmc::Materials::new(&[&water]);
+    let directory = written("materials", |directory| materials.export_to_xml(directory));
+    let ball = openmc::Sphere(cm(1.0)).vacuum();
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&water, -&ball)]);
+    assert_eq!(read(&directory.join("materials.xml")), geometry.materials_xml());
+}
+
 #[test]
 fn pin_cell_separate_files() {
     let (geometry, settings) = pin_cell();
     check("pin_cell_materials.xml", geometry.materials_xml());
     check("pin_cell_geometry.xml", geometry.geometry_xml());
     check("pin_cell_settings.xml", settings.settings_xml());
+
+    // The `export_to_xml` methods write the same text: to a named file, or to
+    // the default name in a directory.
+    let directory = written("pin_cell", |directory| {
+        geometry.export_to_xml(directory)?;
+        settings.export_to_xml(directory.join("settings.xml"))
+    });
+    check("pin_cell_geometry.xml", read(&directory.join("geometry.xml")));
+    check("pin_cell_settings.xml", read(&directory.join("settings.xml")));
 }
 
 #[test]
@@ -484,6 +523,14 @@ fn tallies_model_xml() {
     );
     model.tallies = vec![first, second, third, fourth, fifth];
     check("tallies.xml", model.model_xml());
+
+    // `openmc.Model.export_to_xml(directory)`, against OpenMC's own
+    // `tallies.xml` for the same model.
+    let directory = written("tallies", |directory| model.export_to_xml(directory));
+    check("tallies_separate.xml", read(&directory.join("tallies.xml")));
+    for name in ["settings.xml", "geometry.xml", "materials.xml"] {
+        assert!(directory.join(name).is_file(), "{name} was not written");
+    }
 }
 
 #[test]

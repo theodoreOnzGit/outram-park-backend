@@ -372,3 +372,5 @@ if __name__ == '__main__':
         'pin_cell_materials.xml')
     model.geometry.export_to_xml('pin_cell_geometry.xml')
     model.settings.export_to_xml('pin_cell_settings.xml')
+    openmc.reset_auto_ids()
+    tallies().tallies.export_to_xml('tallies_separate.xml')

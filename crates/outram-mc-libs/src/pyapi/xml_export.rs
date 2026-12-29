@@ -717,6 +717,16 @@ fn material_element(material: &Material, id: i32) -> Element {
 }
 
 /// The `<materials>` and `<geometry>` elements of `geometry`.
+/// The `<materials>` element of `parts`, in id order.
+fn materials_element(parts: &Parts, ids: &Ids) -> Element {
+    let mut materials = Element::new("materials");
+    let mut by_id: Vec<(i32, &Material)> =
+        parts.materials.iter().map(|(&k, m)| (id_of(&ids.materials, k), m)).collect();
+    by_id.sort_by_key(|m| m.0);
+    materials.children = by_id.into_iter().map(|(id, m)| material_element(m, id)).collect();
+    materials
+}
+
 fn geometry_elements(geometry: &Geometry) -> Result<(Element, Element), XmlExportError> {
     let mut parts = Parts::default();
     parts.universe(&geometry.root)?;
@@ -728,11 +738,7 @@ fn geometry_elements(geometry: &Geometry) -> Result<(Element, Element), XmlExpor
     }
     let ids = Ids::new(&parts);
 
-    let mut materials = Element::new("materials");
-    let mut by_id: Vec<(i32, &Material)> =
-        parts.materials.iter().map(|(&k, m)| (id_of(&ids.materials, k), m)).collect();
-    by_id.sort_by_key(|m| m.0);
-    materials.children = by_id.into_iter().map(|(id, m)| material_element(m, id)).collect();
+    let materials = materials_element(&parts, &ids);
 
     // `geometry.py`: the children sorted by (tag, id).
     let mut children: Vec<(&'static str, i32, Element)> = Vec::new();
@@ -1058,7 +1064,69 @@ fn document(header: &str, element: &Element) -> String {
     out
 }
 
+/// Write `text` to `path`, or to `path/name` when `path` is a directory, as
+/// Python's `export_to_xml` methods do.
+#[cfg(feature = "std")]
+fn write_xml(path: &std::path::Path, name: &str, text: String) -> Result<(), XmlExportError> {
+    let path = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
+    match std::fs::write(path, text) {
+        Ok(()) => Ok(()),
+        Err(e) => unsupported(&format!("a file it cannot create: {e}")),
+    }
+}
+
+/// `openmc.Materials([...])`: a collection of materials to export. A model
+/// takes its materials from the geometry; this is for writing `materials.xml`
+/// on its own.
+#[derive(Debug, Clone, Default)]
+pub struct Materials(Vec<Material>);
+
+impl Materials {
+    /// `openmc.Materials([...])`.
+    #[must_use]
+    pub fn new(materials: &[&Material]) -> Self {
+        Materials(materials.iter().map(|m| (*m).clone()).collect())
+    }
+
+    /// The text [`Materials::export_to_xml`] writes.
+    ///
+    /// # Errors
+    ///
+    /// If a material holds something the writer does not write.
+    pub fn materials_xml(&self) -> Result<String, XmlExportError> {
+        let mut parts = Parts::default();
+        for m in &self.0 {
+            if !m.composition.bound.is_empty() {
+                return unsupported(&format!("material '{}', which binds thermal tables per nuclide entry", m.name));
+            }
+            parts.materials.insert(material_key(m), m.clone());
+        }
+        let ids = Ids::new(&parts);
+        Ok(document(HEADER, &materials_element(&parts, &ids)))
+    }
+
+    /// `openmc.Materials.export_to_xml(path)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Materials::materials_xml`], or if the file cannot be written.
+    #[cfg(feature = "std")]
+    pub fn export_to_xml(&self, path: impl AsRef<std::path::Path>) -> Result<(), XmlExportError> {
+        write_xml(path.as_ref(), "materials.xml", self.materials_xml()?)
+    }
+}
+
 impl Geometry {
+    /// `openmc.Geometry.export_to_xml(path)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Geometry::geometry_xml`], or if the file cannot be written.
+    #[cfg(feature = "std")]
+    pub fn export_to_xml(&self, path: impl AsRef<std::path::Path>) -> Result<(), XmlExportError> {
+        write_xml(path.as_ref(), "geometry.xml", self.geometry_xml()?)
+    }
+
     /// `materials.xml`, as `openmc.Materials.export_to_xml` writes it for the
     /// materials of this geometry.
     ///
@@ -1080,6 +1148,16 @@ impl Geometry {
 }
 
 impl Settings {
+    /// `openmc.Settings.export_to_xml(path)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Settings::settings_xml`], or if the file cannot be written.
+    #[cfg(feature = "std")]
+    pub fn export_to_xml(&self, path: impl AsRef<std::path::Path>) -> Result<(), XmlExportError> {
+        write_xml(path.as_ref(), "settings.xml", self.settings_xml()?)
+    }
+
     /// `settings.xml`, as `openmc.Settings.export_to_xml` writes it.
     ///
     /// # Errors
@@ -1346,6 +1424,40 @@ impl Model {
             return unsupported("an entropy mesh or majorants");
         }
         model_with_tallies(geometry, &self.settings, &self.tallies)
+    }
+
+    /// `openmc.Model.export_to_xml(directory)`: writes `settings.xml`,
+    /// `geometry.xml`, `materials.xml` and, when the model has tallies,
+    /// `tallies.xml`, creating the directory if need be. Plots, which the
+    /// Python model also writes, are not part of this model.
+    ///
+    /// # Errors
+    ///
+    /// As [`Model::model_xml`], or if a file cannot be written. Every file is
+    /// built before the first is written.
+    #[cfg(feature = "std")]
+    pub fn export_to_xml(&self, directory: impl AsRef<std::path::Path>) -> Result<(), XmlExportError> {
+        // The checks `model_xml` makes: nothing is left out of a deck.
+        self.model_xml()?;
+        let Some(geometry) = &self.source_geometry else {
+            return unsupported("a model made from lowered parts");
+        };
+        let mut files = alloc::vec![
+            ("settings.xml", self.settings.settings_xml()?),
+            ("geometry.xml", geometry.geometry_xml()?),
+            ("materials.xml", geometry.materials_xml()?),
+        ];
+        if !self.tallies.is_empty() {
+            files.push(("tallies.xml", document(TREE_HEADER, &tallies_element(geometry, &self.tallies)?)));
+        }
+        let directory = directory.as_ref();
+        if let Err(e) = std::fs::create_dir_all(directory) {
+            return unsupported(&format!("a directory it cannot create: {e}"));
+        }
+        for (name, text) in files {
+            write_xml(&directory.join(name), name, text)?;
+        }
+        Ok(())
     }
 
     /// `openmc.Model.export_to_model_xml(path)`.

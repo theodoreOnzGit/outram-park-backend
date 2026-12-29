@@ -207,3 +207,12 @@ Bare sphere r = 8.7407 cm, 2000 particles, 20 batches, 5 inactive.
 (1.0023521808837397 both ways) and a five-score material tally.
 
 Not covered: thermal tables, and any nuclide other than these three.
+
+## `export_to_xml` (2026-12-29)
+
+`Materials`, `Geometry`, `Settings` and `Model` have OpenMC's `export_to_xml`.
+`Model::export_to_xml(directory)` writes `settings.xml`, `geometry.xml`,
+`materials.xml` and `tallies.xml`; plots are not written.
+`tests/openmc_xml_export.rs` compares the written files with OpenMC 0.16.0's
+byte for byte. `make_reference.py`, re-run on 2026-12-29, reproduced every
+earlier reference file exactly and wrote `tallies_separate.xml`.

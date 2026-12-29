@@ -169,7 +169,7 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
 }
 
 pub(crate) mod xml_export;
-pub use xml_export::{model_xml, XmlExportError};
+pub use xml_export::{model_xml, Materials, XmlExportError};
 
 // ---------------------------------------------------------------- materials
 
