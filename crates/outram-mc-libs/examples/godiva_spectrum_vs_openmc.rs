@@ -101,7 +101,6 @@ fn main() {
 mod desktop {
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
     use outram_mc_libs::geometry::surface::BoundaryType;
     use outram_mc_libs::vv::godiva;
@@ -147,10 +146,10 @@ mod desktop {
     /// secondary-energy or reaction sampling, and if it vanishes it is coupled
     /// to leakage and the boundary. `godiva.py --kinf --spectrum` is the
     /// matching arm on the OpenMC side, and sets its sphere the same way.
-    fn godiva_geometry() -> Geometry {
+    fn godiva_geometry() -> outram_mc_libs::outrammc::Geometry {
         let reflective = std::env::var("OURS_KINF").is_ok_and(|v| !v.is_empty() && v != "0");
         let boundary = if reflective { BoundaryType::Reflective } else { BoundaryType::Vacuum };
-        outram_mc_libs::vv::bare_sphere(RADIUS_CM, boundary, TEMP_K, &godiva::NUCLIDES).0
+        outram_mc_libs::vv::bare_sphere_geometry(RADIUS_CM, boundary, TEMP_K, &godiva::NUCLIDES)
     }
 
     pub fn run() {
@@ -187,7 +186,7 @@ mod desktop {
             "{HISTORIES} histories x [{INACTIVE} + {ACTIVE}], tallying flux in {N_BINS} log bins…"
         );
         let t = Instant::now();
-        let k = match outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let k = match { let mut model = outram_mc_libs::outrammc::Model::new(godiva_geometry(), outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = &materials.to_vec(); model }.run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "  k_eff = {:.5} ± {:.5}   ({:.1} s)",
             k.k_mean,

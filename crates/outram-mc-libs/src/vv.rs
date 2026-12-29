@@ -400,13 +400,36 @@ pub fn bare_sphere(
     temperature_k: f64,
     rows: &[(&str, &str, f64)],
 ) -> (crate::geometry::geometry::Geometry, Vec<crate::material::material::Material>) {
+    let lowered = bare_sphere_geometry(radius_cm, boundary, temperature_k, rows).lower();
+    (lowered.geometry, lowered.materials)
+}
+
+/// [`bare_sphere`] as an `openmc.Model` with `settings`.
+#[must_use]
+pub fn bare_sphere_model(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    temperature_k: f64,
+    rows: &[(&str, &str, f64)],
+    settings: crate::pyapi::Settings,
+) -> crate::pyapi::Model {
+    crate::pyapi::Model::new(bare_sphere_geometry(radius_cm, boundary, temperature_k, rows), settings)
+}
+
+/// [`bare_sphere`] unlowered.
+#[must_use]
+pub fn bare_sphere_geometry(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    temperature_k: f64,
+    rows: &[(&str, &str, f64)],
+) -> crate::pyapi::Geometry {
     let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
     let metal = rows
         .iter()
         .fold(crate::pyapi::Material::new("HEU"), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
     let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
-    let lowered = crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface).temperature(t)]).lower();
-    (lowered.geometry, lowered.materials)
+    crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface).temperature(t)])
 }
 
 /// [`one_sphere`] unlowered, filled with `material` (`None` for void).
@@ -787,6 +810,19 @@ pub mod hst009 {
 #[cfg(test)]
 mod icsbep_model_tests {
     use super::{hst009, jemima};
+
+    /// `bare_sphere_model` runs what `bare_sphere` returns.
+    #[test]
+    fn bare_sphere_model_holds_bare_sphere() {
+        use crate::geometry::surface::BoundaryType;
+        let rows = [("U235", "", 0.045)];
+        let settings = crate::pyapi::Settings::eigenvalue(10, 2, 1);
+        let model = super::bare_sphere_model(8.0, BoundaryType::Vacuum, 293.6, &rows, settings);
+        let (geometry, materials) = super::bare_sphere(8.0, BoundaryType::Vacuum, 293.6, &rows);
+        let (ours, ours_materials) = model.parts();
+        assert_eq!(format!("{ours:?}"), format!("{geometry:?}"));
+        assert_eq!(format!("{:?}", ours_materials[0].components), format!("{:?}", materials[0].components));
+    }
 
     /// `model()` runs the same geometry and material numbers as `geometry()`
     /// and `materials()`.

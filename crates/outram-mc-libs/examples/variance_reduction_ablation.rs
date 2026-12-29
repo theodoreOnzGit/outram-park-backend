@@ -36,10 +36,8 @@
 //! ```
 use petir::mathf::RealMath;
 use std::time::Instant;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::material::material::Material;
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -70,8 +68,8 @@ fn heu() -> Option<Vec<Nuclide>> {
         .collect()
 }
 
-fn model() -> (Geometry, Vec<Material>) {
-    outram_mc_libs::vv::bare_sphere(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES)
+fn model(settings: &KeffSettings, src: SourceBox) -> outram_mc_libs::outrammc::Model {
+    outram_mc_libs::vv::bare_sphere_model(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES, outram_mc_libs::outrammc::Settings::from_keff(settings, src))
 }
 
 fn settings(seed: u64, n_particles: usize, vr: VarianceReduction) -> KeffSettings {
@@ -106,7 +104,6 @@ fn main() {
         eprintln!("SKIP: ENDF tapes not in this checkout");
         return;
     };
-    let (geom, mats) = model();
     let src = SourceBox {
         lower: Position::new(-R_FUEL, -R_FUEL, -R_FUEL),
         upper: Position::new(R_FUEL, R_FUEL, R_FUEL),
@@ -129,11 +126,11 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
 
         let t0 = Instant::now();
-        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, VarianceReduction::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let a = match model(&settings(seed, n_particles, VarianceReduction::default()), src).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_analog += t0.elapsed().as_secs_f64();
 
         let t0 = Instant::now();
-        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, survival.clone())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match model(&settings(seed, n_particles, survival.clone()), src).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_survival += t0.elapsed().as_secs_f64();
 
         k_analog.push(a.k_mean);
