@@ -79,15 +79,17 @@
 //! below ~1 deg is supported, not its sign. The "single nearest facet" caveat
 //! below describes the code BEFORE this date.
 //!
-//! ## A caveat that bounds how exact the agreement can be
+//! ## Why this is not a bit-for-bit comparison
 //!
-//! LIGGGHTS' `TriMesh` resolves a particle touching several facets at a shared
-//! edge; this crate's [`MeshWall`] takes only the **single nearest facet**
-//! (documented in its "Honest scope"). On a tessellated cylinder that differs
-//! for particles sitting on a vertical edge between adjacent quads. So this is
-//! a **statistical** comparison of the resulting heap, not a trajectory
-//! comparison, and it is not expected to be bit-identical the way the
-//! primitive-wall cases are.
+//! ~~This crate's [`MeshWall`] takes only the **single nearest facet**, so the
+//! case is not expected to be bit-identical.~~ **CORRECTED 2026-12-29:** the
+//! facet handling has been upstream's since 2026-11-11 (above). What prevents
+//! bit identity now is the start state: `in.repose_lift` fills, settles and
+//! lifts in one run, so LIGGGHTS carries each contact's shear history into the
+//! lift, while the port starts from `lift_init.csv`, which holds positions and
+//! velocities only (no spin, no contact history). The port also does not set
+//! the upstream neighbour order here. Read off the deck and this test; not
+//! re-run.
 //!
 //! ## Results (2026-09-16)
 //!
@@ -222,8 +224,8 @@ fn repose_angle(centres: &[Vec3], min_count: usize) -> Option<(f64, f64, f64)> {
 
 /// Raise the cylinder off a settled column and measure the heap it leaves.
 ///
-/// See the module docs for methodology, the faithfulness argument, and the
-/// mesh-contact caveat that bounds the achievable agreement.
+/// See the module docs for methodology, the faithfulness argument, and why the
+/// comparison is not bit for bit.
 #[test]
 #[cfg_attr(
     not(feature = "long-tests"),
