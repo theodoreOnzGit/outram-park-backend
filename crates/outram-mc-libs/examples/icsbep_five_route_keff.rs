@@ -655,12 +655,7 @@ fn load_ace(dir: &Path, name: &str) -> Nuclide {
 fn drawable(c: &Case) -> Geometry {
     match &c.model {
         Model::Csg(g, _) => g.clone(),
-        Model::Sphere(r) => Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, *r, BoundaryType::Vacuum)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                TEMP_K,
-            )], vec![Universe::new(0, vec![0])], vec![], 0),
+        Model::Sphere(r) => outram_mc_libs::vv::one_sphere(*r, BoundaryType::Vacuum, true, Some(TEMP_K)),
     }
 }
 

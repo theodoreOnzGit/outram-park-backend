@@ -530,12 +530,12 @@ mod tests {
     use outram_mc_libs::outrammc as openmc;
     use outram_mc_libs::physics::transport_csg::distributed::{DistributedPowerIteration, GenerationChunk, SourceSite};
     use std::collections::VecDeque;
-    use outram_mc_libs::geometry::cell::{inside, Cell};
+    
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-    use outram_mc_libs::geometry::universe::Universe;
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
+    use outram_mc_libs::geometry::surface::BoundaryType;
+    
+    use outram_mc_libs::material::material::Material;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::transport_csg::distributed::transport_chunk;
     use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -714,12 +714,7 @@ mod tests {
         Ok(material) => material,
         Err(e) => panic!("test material: {e}"),
     }];
-        let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                293.6,
-            )], vec![Universe::new(0, vec![0])], vec![], 0);
+        let geom = outram_mc_libs::vv::one_sphere(8.7, BoundaryType::Vacuum, true, Some(293.6));
         (geom, mats, nucs)
     }
 
