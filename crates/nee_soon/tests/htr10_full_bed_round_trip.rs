@@ -12,12 +12,15 @@
 //!
 //! Results (2026-12-28): passes.
 //!
-//! **Open: the assembled geometry, run without the file, does not give this
-//! record** (`k` of generation 1 differs by 3e-8). The writer puts one wrapper
-//! universe round the TRISO lattice, which 12530 cells share; adding the same
-//! wrapper to the assembled geometry reproduces the file's `k`, so the extra
-//! coordinate level is the cause. Which of the two OpenMC agrees with without
-//! the wrapper is not yet measured, so this test runs the file's geometry.
+//! The assembled geometry, run without the file, gives a different record (`k`
+//! of generation 1 differs by 3e-8). The writer puts one wrapper universe
+//! round the TRISO lattice, which 12530 cells share, and adding that wrapper to
+//! the assembled geometry reproduces the file's `k`, so the extra coordinate
+//! level is the cause. ~~Which of the two OpenMC agrees with without the
+//! wrapper is not yet measured~~ **CORRECTED 2026-12-29:** shimmed OpenMC
+//! without the wrapper (`short_n09_unwrapped/`) agrees with the run from the
+//! Rust objects line for line, so the difference is the same in both codes.
+//! This test still runs the file's geometry.
 
 #![cfg(feature = "std")]
 
@@ -38,6 +41,8 @@ use std::path::Path;
 
 const OUTRAMMC: &str = include_str!("../../outram-mc-libs/verification_and_validation/seker_bed_openmc/short_n09/outrammc.txt");
 const OPENMC: &str = include_str!("../../outram-mc-libs/verification_and_validation/seker_bed_openmc/short_n09/openmc_petir_shim.txt");
+const UNWRAPPED_OUTRAMMC: &str = include_str!("../../outram-mc-libs/verification_and_validation/seker_bed_openmc/short_n09_unwrapped/outrammc.txt");
+const UNWRAPPED_OPENMC: &str = include_str!("../../outram-mc-libs/verification_and_validation/seker_bed_openmc/short_n09_unwrapped/openmc_petir_shim.txt");
 
 /// The compared lines of a record, without the wall time.
 fn lines(record: &str) -> Vec<String> {
@@ -55,6 +60,8 @@ fn lines(record: &str) -> Vec<String> {
 fn the_committed_records_are_bit_identical() {
     assert_eq!(lines(OPENMC).len(), 40);
     assert_eq!(lines(OUTRAMMC), lines(OPENMC));
+    assert_eq!(lines(UNWRAPPED_OPENMC).len(), 40);
+    assert_eq!(lines(UNWRAPPED_OUTRAMMC), lines(UNWRAPPED_OPENMC));
 }
 
 #[test]
