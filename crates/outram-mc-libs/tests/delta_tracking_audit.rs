@@ -642,9 +642,14 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
 /// was a fixed 2 MeV; `cc6ff987d`), so the walk differs: k 1.065082,
 /// 1 687 741 virtual on the same 3 500 histories. Both arms still equal each
 /// other.
-const PRE_FIX_K_BITS: u64 = 0x3ff1_8101_f362_7443;
+/// **RE-PINNED 2026-12-29 (gh:#2234):** was `0x3ff1_8101_f362_7443`
+/// (1.093996), `2_549_356` virtual; now k 1.051871, `2_191_809` virtual.
+/// Causes: `9b496b75a` (gh:#722, delta flights stop only at the delta
+/// region's boundary), then `ea5398b11` and `6b09ba91d` (windowed
+/// multipole follows OpenMC). Both arms still equal each other.
+const PRE_FIX_K_BITS: u64 = 0x3ff0_d477_2a63_5ab2;
 /// ~~`2_084_393`, `2_000_022`~~ re-pinned 2026-12-22, same cause as the k above.
-const PRE_FIX_VIRTUAL: u64 = 2_549_356;
+const PRE_FIX_VIRTUAL: u64 = 2_191_809;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those

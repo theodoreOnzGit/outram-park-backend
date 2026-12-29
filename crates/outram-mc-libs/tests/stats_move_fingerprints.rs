@@ -20,6 +20,12 @@
 //! mismatch says only that something moved; rerun with `STATS_FP_PRINT=1` and
 //! diff the printed bits to see what.
 //!
+//! **Re-pinned 2026-12-29 (gh:#2234)**, cause found by bisect: windowed
+//! multipole follows OpenMC's arithmetic (`ea5398b11`, `6b09ba91d`, gh:#2201).
+//! `godiva_csg_entropy_trigger` `0x962eeb37d82c7b99` -> `0x4837a9843e7af1c8`,
+//! `fhr_explicit_triso_delta` `0xe186e24459260ba4` -> `0x6a11cd23f13c4cea`,
+//! `csg_nested_lattice_keff` `0xfac75bd9801a38eb` -> `0x572c0c9dc596aa09`.
+//!
 //! | case | exercises |
 //! |---|---|
 //! | Godiva, `run_keff` | `keff.rs` mean/stderr |
@@ -406,7 +412,9 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
         // spectrum, not 2 MeV; NOT rounding): was 0xdc137567a167c475, now 0x962eeb37d82c7b99.
         // Restoring 2 MeV reproduced the old value.
-        0x962eeb37d82c7b99,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0x962eeb37d82c7b99: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x4837a9843e7af1c8,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -543,7 +551,9 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         // Re-pinned 2026-12-23, was 0x6280ad5b7b0d0c9f.
         // gh:#2201: the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`)
         // (exactly zero thousands of times here). k = 0x3ff86e1ab4d81437.
-        0xe186e24459260ba4,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0xe186e24459260ba4: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x6a11cd23f13c4cea,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
@@ -1111,7 +1121,9 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // was 0x5cc6344f31a84758, now 0xfac75bd9801a38eb, k = 0x3ffc019942d7a4ae.
         // No absorption variate when the cross section is zero, and the hex
         // lattice distance as OpenMC calls it; undoing both returns the old pin.
-        0xfac75bd9801a38eb,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0xfac75bd9801a38eb: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x572c0c9dc596aa09,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
