@@ -57,7 +57,6 @@ fn the_outrammc_bed_gives_the_assembly_builders_bits() {
 
     let settings = KeffSettings::new(400, 2, 3).seed(1);
     let before = assembled.to_model(&nuclides, &settings);
-    let from_parts = outram_mc_libs::outrammc::Model::from_parts(&assembled.geometry, &assembled.materials, assembled.source_box, &settings);
     let lowered = new.geometry.lower();
     assert_eq!(lowered.materials.len(), assembled.materials.len());
     for (ours, theirs) in lowered.materials.iter().zip(&assembled.materials) {
@@ -69,7 +68,7 @@ fn the_outrammc_bed_gives_the_assembly_builders_bits() {
         let as_openmc: Vec<u64> = theirs.components.iter().map(|c| (c.atom_density / sum * sum).to_bits()).collect();
         assert_eq!(bits(ours), as_openmc, "{}", theirs.name);
     }
-    let mut after = outram_mc_libs::outrammc::Model::new(new.geometry.clone(), from_parts.settings.clone());
+    let mut after = outram_mc_libs::outrammc::Model::new(new.geometry.clone(), outram_mc_libs::outrammc::Settings::from_keff(&settings, assembled.source_box));
     after.materials = assembled.materials.clone();
     assert_eq!(assembled.source_box.lower.x.to_bits(), new.source_lower[0].to_bits());
     assert_eq!(assembled.source_box.lower.z.to_bits(), new.source_lower[2].to_bits());

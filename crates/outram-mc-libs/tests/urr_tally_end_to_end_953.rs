@@ -72,7 +72,6 @@ use petir::mathf::RealMath;
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::endf::tape::Tape;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -110,8 +109,9 @@ fn nuclide_with_tables(name: &str, file: &str, tables: bool) -> Option<Nuclide> 
     )
 }
 
-fn u238_sphere(r_cm: f64) -> Geometry {
-    outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(TEMP))
+fn u238_sphere(r_cm: f64) -> openmc::Geometry {
+    // A placeholder that only fixes the cell's material index.
+    outram_mc_libs::vv::one_sphere_geometry(r_cm, BoundaryType::Vacuum, Some(&openmc::Material::new("")), Some(TEMP))
 }
 
 fn mean_se(x: &[f64]) -> (f64, f64) {
@@ -185,7 +185,9 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
             let mut tally = Tally::new(953, "window", vec![FilterKind::energy(WINDOW.to_vec())], vec![ScoreType::Absorption]);
             let mut rec = TrackRecorder::new(4 * per_batch, 100_000);
             let settings = outram_mc_libs::outrammc::Settings::fixed_source(per_batch, 1).seed(0x9E37_79B9_7F4A_7C15u64.wrapping_mul(b as u64 + 1) | 1);
-            let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(source.clone()).run_fixed_source_traced(nuclides, Some(&mut tally), Some(&mut rec), None, None);
+            let mut model = openmc::Model::new(geom.clone(), settings.clone()).with_source(source.clone());
+            model.materials = mats.to_vec();
+            let res = model.run_fixed_source_traced(nuclides, Some(&mut tally), Some(&mut rec), None, None);
             // Every history (source neutron or fission secondary) is recorded;
             // both estimators below count all of them per SOURCE neutron.
             assert_eq!(rec.dropped_tracks, 0);

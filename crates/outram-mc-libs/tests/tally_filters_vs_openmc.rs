@@ -109,12 +109,13 @@ fn load_ref(name: &str) -> Vec<Vec<f64>> {
 }
 
 struct Model {
+    deck: openmc::Geometry,
     geom: Geometry,
     materials: Vec<Material>,
     nuclides: Vec<Nuclide>,
 }
 
-fn lattice_geometry() -> Geometry {
+fn lattice_geometry() -> openmc::Geometry {
     let [a, b] = [openmc::Material::new("inner"), openmc::Material::new("outer")];
     let ball = openmc::Sphere(openmc::cm_exact(2.0));
     let [x0, x1] = [-9.0, 9.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
@@ -124,7 +125,7 @@ fn lattice_geometry() -> Geometry {
     let lattice =
         openmc::RectLattice::from_cm([-9.0, -3.0, -3.0], [6.0; 3], vec![vec![vec![tile.clone(); 3]]]);
     let root = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
-    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, root).id(100)]).materials(&[&a, &b]).lower().geometry
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, root).id(100)]).materials(&[&a, &b])
 }
 
 /// Surface order matches the OpenMC script's `surf_all`: sphere, x-9, x+9, y-3,
@@ -140,9 +141,10 @@ fn model() -> Option<&'static Model> {
             1.0e-3,
         )
         .ok()?;
-        let geom = lattice_geometry();
+        let deck = lattice_geometry();
+        let geom = deck.lower().geometry;
         let mat = |id: i32, rho: f64| named_material_in(&["O16"], id, &format!("dilute O16 {id}"), &[("O16", rho)], TEMP_K);
-        Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
+        Some(Model { deck, geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
     .as_ref()
 }
@@ -166,7 +168,9 @@ fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOf
     let src = FixedSource::from(IndependentSource::new().space(stats::Point([site[0], site[1], site[2]])).angle(AngleKind::Monodirectional(MonodirectionalAngle {
             d: Direction { u: site[3], v: site[4], w: site[5] },
         })).energy(EnergyKind::Mono(Monoenergetic { e: site[6] })));
-    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).with_source(src.clone()).run_fixed_source_traced(&m.nuclides, Some(&mut t), None, None, tables.first());
+    let mut model = openmc::Model::new(m.deck.clone(), openmc::Settings::fixed_source(1, 1).seed(1 + i as u64)).with_source(src.clone());
+    model.materials = m.materials.clone();
+    model.run_fixed_source_traced(&m.nuclides, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
 }
 
@@ -651,11 +655,12 @@ fn load_stat(name: &str) -> Vec<(f64, f64)> {
         .collect()
 }
 
-fn ball_geometry() -> Geometry {
-    outram_mc_libs::vv::one_sphere(10.0, BoundaryType::Vacuum, true, None)
+fn ball_geometry() -> openmc::Geometry {
+    // A placeholder that only fixes the cell's material index.
+    outram_mc_libs::vv::one_sphere_geometry(10.0, BoundaryType::Vacuum, Some(&openmc::Material::new("")), None)
 }
 
-fn model_b() -> Option<(Geometry, Vec<Material>)> {
+fn model_b() -> Option<(openmc::Geometry, Vec<Material>)> {
     model()?;
     let geom = ball_geometry();
     let material = named_material_in(&["O16"], 1, "O16 gas", &[("O16", 0.03)], TEMP_K);
@@ -663,8 +668,10 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
 }
 
 /// 20 batches of `per` histories; per-batch tally sums divided by `per`.
-fn run_b(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], tallies: &[Tally], per: usize, seed0: u64) -> Vec<Vec<Vec<f64>>> {
+fn run_b(deck: &openmc::Geometry, materials: &[Material], nuclides: &[Nuclide], tallies: &[Tally], per: usize, seed0: u64) -> Vec<Vec<Vec<f64>>> {
     use outram_mc_libs::rng::lcg::prn;
+    let lowered = deck.lower().geometry;
+    let geom = &lowered;
     let mut seed: u64 = seed0;
     let mut batches: Vec<Vec<Vec<f64>>> = Vec::new();
     for _ in 0..20 {
@@ -768,7 +775,7 @@ fn b_replicates_pooled_vs_openmc() {
 }
 
 /// The pooled worst |z| of the Experiment B replication (collision, legendre).
-fn b_pooled_worst(geom: &Geometry, mats: &[Material], nuc: &[Nuclide]) -> [f64; 2] {
+fn b_pooled_worst(geom: &openmc::Geometry, mats: &[Material], nuc: &[Nuclide]) -> [f64; 2] {
     let tc = tally(vec![FilterKind::Collision(CollisionFilter { bins: vec![0, 1, 2, 3, 4, 5] })], ScoreType::Flux);
     let tl = tally(vec![FilterKind::Legendre(LegendreFilter { order: 3 })], ScoreType::Scatter);
     let names = ["collision", "legendre"];
@@ -815,7 +822,7 @@ fn b_pooled_worst(geom: &Geometry, mats: &[Material], nuc: &[Nuclide]) -> [f64; 
 /// error)` of the batch values per source particle.
 #[allow(clippy::too_many_arguments)]
 fn real_stats(
-    geom: &Geometry,
+    geom: &openmc::Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
     proto: &Tally,
@@ -827,7 +834,9 @@ fn real_stats(
     
     let mut t = proto.clone();
     let src = FixedSource::from(IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).energy(EnergyKind::Mono(Monoenergetic { e: e_ev })));
-    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).with_source(src.clone()).run_fixed_source_traced(nuclides, Some(&mut t), None, None, None);
+    let mut model = openmc::Model::new(geom.clone(), { assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).with_source(src.clone());
+    model.materials = materials.to_vec();
+    model.run_fixed_source_traced(nuclides, Some(&mut t), None, None, None);
     t.bins
         .iter()
         .map(|b| {
@@ -890,7 +899,7 @@ fn real_b_replicates_pooled_vs_openmc() {
 }
 
 /// The pooled worst |z| of the real-transport Experiment B replication.
-fn real_b_pooled_worst(geom: &Geometry, mats: &[Material], nuc: &[Nuclide]) -> f64 {
+fn real_b_pooled_worst(geom: &openmc::Geometry, mats: &[Material], nuc: &[Nuclide]) -> f64 {
     let tc = tally(vec![FilterKind::Collision(CollisionFilter { bins: vec![0, 1, 2, 3, 4, 5] })], ScoreType::Flux);
     let mut ours: Vec<Vec<f64>> = vec![Vec::new(); 6];
     let mut theirs: Vec<Vec<f64>> = vec![Vec::new(); 6];
@@ -921,7 +930,7 @@ fn real_b_pooled_worst(geom: &Geometry, mats: &[Material], nuc: &[Nuclide]) -> f
     worst
 }
 
-fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
+fn model_c() -> Option<(openmc::Geometry, Vec<Material>, Vec<Nuclide>)> {
     let (geom, _) = model_b()?;
     let path = njoy_outram_park_fork::reference_data::reference_endf("n-003_Li_006-ENDF8.0.endf")?;
     let li6 = Nuclide::from_endf_file(
