@@ -46,6 +46,8 @@ pub mod outrammc {
     pub use crate::pyapi::create_triso_lattice;
     pub use crate::pyapi::hex_levels;
     pub use crate::pyapi::{model_xml, Materials, XmlExportError};
+    #[cfg(feature = "std")]
+    pub use crate::pyapi::XmlImportError;
     pub use crate::pyapi::{at_kelvin, cm, cm_exact, Centimetres, rectangular_prism, BoundaryType, Fill, Lowered, Model, RunMode, RunTalliesError, Source, SphereAt, TrackingMode, ZCylinderAt};
     pub use crate::dh_universe::DhTreatment;
     pub use crate::geometry::lattice::HexOrientation;

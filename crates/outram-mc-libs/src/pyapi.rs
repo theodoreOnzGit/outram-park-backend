@@ -169,6 +169,10 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
 }
 
 pub(crate) mod xml_export;
+#[cfg(feature = "std")]
+pub(crate) mod xml_import;
+#[cfg(feature = "std")]
+pub use xml_import::XmlImportError;
 pub use xml_export::{model_xml, Materials, XmlExportError};
 
 // ---------------------------------------------------------------- materials

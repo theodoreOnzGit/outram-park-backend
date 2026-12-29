@@ -19,13 +19,7 @@
 
 #![cfg(feature = "std")]
 
-#[allow(dead_code)]
-#[path = "../examples/seker_bed_xml_keff.rs"]
-mod runner;
-
-use outram_mc_libs::openmc_xml::{self, SourceSpace};
 use outram_mc_libs::outrammc::data::DataLibrary;
-use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::physics::keff::KeffResult;
 use outram_mc_libs::outrammc::{
     self as openmc, cm, FilterKind, HexLattice, MaterialFilter, ScoreType,
@@ -97,33 +91,32 @@ fn same_both_ways(geometry: openmc::Geometry, settings: openmc::Settings, materi
     };
     let internal = bits(&result, &tally);
 
-    let read = match openmc_xml::read_model(&xml) {
+    // `openmc.Model.from_model_xml`, the library's own route to the same deck.
+    let path = std::env::temp_dir().join(format!("outram_from_model_xml_{}_{}.xml", std::process::id(), materials));
+    if let Err(e) = std::fs::write(&path, &xml) {
+        panic!("{}: {e}", path.display());
+    }
+    let mut imported = match openmc::Model::from_model_xml(&path) {
         Ok(model) => model,
         Err(e) => panic!("{e}"),
     };
-    let (read_materials, nuclides) = runner::materials(&read, &library());
-    let Some(SourceSpace::Box { lower, upper, only_fissionable }) = read.settings.source else {
-        panic!("the model has a box source");
+    let data = match DataLibrary::from_xml(library().join("cross_sections.xml")) {
+        Ok(data) => data,
+        Err(e) => panic!("{e}"),
     };
-    let keff = KeffSettings {
-        n_particles: read.settings.particles,
-        n_inactive: read.settings.inactive,
-        n_active: read.settings.batches - read.settings.inactive,
-        seed: read.settings.seed,
-        source_only_fissionable: only_fissionable,
-        ..KeffSettings::default()
+    let nuclides = match imported.load_data(&data) {
+        Ok(nuclides) => nuclides,
+        Err(e) => panic!("{e}"),
     };
-    let model = openmc::Model::from_parts(&read.geometry.geometry, &read_materials, SourceBox { lower, upper }, &keff);
     let mut tally = material_tally(materials);
-    let result = match model.run_tallied(&nuclides, Some(&mut tally)) {
+    let result = match imported.run_tallied(&nuclides, Some(&mut tally)) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
     };
-    let from_xml = bits(&result, &tally);
-
-    assert_eq!(internal.0, from_xml.0, "k by generation");
-    assert_eq!(internal.1, from_xml.1, "combined k");
-    assert_eq!(internal.2, from_xml.2, "tally bins");
+    let imported = bits(&result, &tally);
+    assert_eq!(internal.0, imported.0, "from_model_xml: k by generation");
+    assert_eq!(internal.1, imported.1, "from_model_xml: combined k");
+    assert_eq!(internal.2, imported.2, "from_model_xml: tally bins");
 }
 
 #[test]

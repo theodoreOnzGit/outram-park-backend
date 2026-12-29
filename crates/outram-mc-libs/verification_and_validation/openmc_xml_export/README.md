@@ -216,3 +216,14 @@ Not covered: thermal tables, and any nuclide other than these three.
 `tests/openmc_xml_export.rs` compares the written files with OpenMC 0.16.0's
 byte for byte. `make_reference.py`, re-run on 2026-12-29, reproduced every
 earlier reference file exactly and wrote `tallies_separate.xml`.
+
+## Reading a deck into a runnable model (2026-12-29)
+
+`Model::from_model_xml(path)` and `Model::from_xml(geometry, materials,
+settings)` read OpenMC's decks; `load_data` then loads the nuclear data, as for
+a model built in Rust. Tallies are not read, and only eigenvalue decks are.
+
+**Results, 2026-12-29**, ENDF/B-VIII.0 HDF5 library:
+`tests/internal_vs_xml_path_2234.rs` (both cases) gives k by generation, the
+combined k and the material tally bins of `from_model_xml` bit-identical to the
+model built in Rust.

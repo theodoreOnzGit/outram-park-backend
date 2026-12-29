@@ -276,6 +276,30 @@ fn pin_cell_model_xml() {
     check("pin_cell.xml", openmc::model_xml(&geometry, &settings));
 }
 
+/// `openmc.Model.from_xml` on the three files OpenMC wrote for the pin cell:
+/// the materials and their nuclides arrive as written. No nuclear data is
+/// read; `tests/internal_vs_xml_path_2234.rs` runs an imported model.
+#[test]
+fn a_model_is_read_from_openmc_s_three_files() {
+    let file = |name: &str| {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("verification_and_validation/openmc_xml_export/openmc_inputs")
+            .join(name)
+    };
+    let model = match openmc::Model::from_xml(
+        file("pin_cell_geometry.xml"),
+        file("pin_cell_materials.xml"),
+        file("pin_cell_settings.xml"),
+    ) {
+        Ok(model) => model,
+        Err(e) => panic!("{e}"),
+    };
+    assert_eq!(model.materials.len(), 3);
+    for nuclide in ["U235", "U238", "O16", "H1", "Fe56"] {
+        assert!(model.nuclide_names.iter().any(|n| n == nuclide), "{nuclide}");
+    }
+}
+
 /// `openmc.Materials([...]).export_to_xml()` on its own.
 #[test]
 fn a_materials_collection_exports_on_its_own() {
