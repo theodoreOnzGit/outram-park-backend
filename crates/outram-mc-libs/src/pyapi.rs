@@ -1819,7 +1819,11 @@ impl Geometry {
     /// 1, as the assembly builder's own arrays are (OpenMC, too, indexes by
     /// the order its XML lists, which is id order). Every cell and universe
     /// must have a distinct id.
-    pub(crate) fn in_id_order(mut self) -> Self {
+    ///
+    /// `openmc.Geometry` has no such option: it writes the XML and OpenMC's
+    /// reader does the ordering.
+    #[must_use]
+    pub fn in_id_order(mut self) -> Self {
         self.id_order = true;
         self
     }
