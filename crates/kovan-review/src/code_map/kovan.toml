@@ -28,15 +28,15 @@ hash = "sha256:b7037875f9f4a42742147e5f6e792aae24cae26027e23e7ef72a4aeaff9b9f13"
 doc_hash = "sha256:a04bc968b97767e0023ab391820a1e1d0724ba854d92151442a6a4465b4af225"
 
 [test_run]
-commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
+cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
+cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
 suite = "targeted"
 passed = []
 failed = []
