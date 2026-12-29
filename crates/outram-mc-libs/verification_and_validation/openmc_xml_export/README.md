@@ -122,6 +122,22 @@ above, `tests/openmc_xml_export.rs` repeats this on every run. HST-009 is not
 compared: its `vv` geometry does not declare the water S(a,b) table, which
 the drivers bind separately, so its XML would describe a different model.
 
+## HTR-10 group-constant (MGXS) cells, round trip (2026-12-29)
+
+`nee_soon::htr10_mgxs::cells`, **surface-tracked** builds
+(`majorant_index = usize::MAX`), written by `model_xml` through a temporary
+hook and read and written again by OpenMC v0.16.0; nothing repeats this
+automatically.
+
+| cell | lines | result |
+|---|---|---|
+| single graphite pebble | 370 | identical |
+| single fuel pebble | 1120 | identical |
+| Seker cluster, 1 ring | 1331 | one line differs: we write `n_axial="1"` on a one-level hex lattice; OpenMC's reader collapses such a stack (`lattice.py:1549`) and drops it. OpenMC's own Python API writes `n_axial="1"` for a lattice built with one level (checked), so this is the round trip, not the writer |
+
+The default (delta-tracked) cells are refused, as OpenMC has no delta
+tracking.
+
 ## Reactor models that cannot be exported (2026-12-27)
 
 | model | why |
