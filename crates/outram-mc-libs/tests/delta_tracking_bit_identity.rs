@@ -416,8 +416,7 @@ fn zone(p: Position) -> Option<usize> {
 
 /// Reflective sphere holding universe 1's three concentric zones. `delta`
 /// decides whether the root cell declares delta tracking; otherwise identical.
-fn geometry(delta: bool) -> Geometry {
-    let fills = [openmc::Material::new("fuel"), openmc::Material::new("graphite"), openmc::Material::new("gas")];
+fn geometry(delta: bool, fills: &[openmc::Material]) -> openmc::Geometry {
     let outer = openmc::Sphere(openmc::cm_exact(R_OUT)).reflective();
     let fuel = openmc::Sphere(openmc::cm_exact(R_FUEL));
     let graphite = openmc::Sphere(openmc::cm_exact(R_GRAPHITE));
@@ -431,8 +430,12 @@ fn geometry(delta: bool) -> Geometry {
         root = root.delta_tracked(0);
     }
     openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
-        .lower()
-        .geometry
+}
+
+/// `Model::new` with the nuclides numbered as `nucs` lists them.
+fn run_model(geometry: openmc::Geometry, nucs: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    let names: Vec<&str> = nucs.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
 }
 
 fn grid() -> Vec<f64> {
@@ -495,18 +498,18 @@ fn hybrid_csg_paths_are_bit_identical() {
     let nucs = nuclides();
     let mats = materials();
     let maj = majorant(&mats, &nucs);
-    let geom = geometry(true);
+    let geom = geometry(true, &mats);
     let seq = ComputeType::CpuSingleThread;
     let par = ComputeType::CpuMultiThread(ThreadCount::Fixed(2));
     let n_active = 5_u64;
 
     // Surface tracking on the identical model: the unbiased reference.
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&geometry(false), &mats, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match run_model(geometry(false, &mats), &nucs, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&surf);
     check("surface_seq", fp.0, 0xff6465d7c36acf5e, &describe(&surf));
 
-    let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let a = match run_model(geom.clone(), &nucs, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&a);
     check("hybrid_seq_no_tally", fp.0, 0xaf1c61e16ab89cd7, &describe(&a));
@@ -524,7 +527,7 @@ fn hybrid_csg_paths_are_bit_identical() {
         ),
     ] {
         let mut t = tally();
-        let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let r = match run_model(geom.clone(), &nucs, source(), &settings(seq, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let mut fp = Fp::new();
         fp.keff(&r);
         fp.tally(&t, n_active);
@@ -532,14 +535,14 @@ fn hybrid_csg_paths_are_bit_identical() {
     }
 
     let mut ks = Vec::new();
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_with_progress(&nucs, None, |g| ks.push(g.k)) { Ok(r) => r, Err(e) => e.partial };
+    let r = match run_model(geom.clone(), &nucs, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_with_progress(&nucs, None, |g| ks.push(g.k)) { Ok(r) => r, Err(e) => e.partial };
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
     check("hybrid_seq_progress", fp.0, 0x5907a640a3b75e98, &describe(&r));
 
     let mut t = tally();
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match run_model(geom.clone(), &nucs, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.tally(&t, n_active);
@@ -696,11 +699,11 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
     let nucs = nuclides();
     let mats = materials();
     let maj = majorant(&mats, &nucs);
-    let geom = geometry(true);
+    let geom = geometry(true, &mats);
     let run = |cells: Vec<usize>, est: DeltaTallyEstimator| {
         let _n = cells.len();
         let mut t = Tally::new(677, "cells", vec![FilterKind::cell(cells)], vec![ScoreType::Flux]);
-        match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        match run_model(geom.clone(), &nucs, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()
     };
     for est in [DeltaTallyEstimator::TentativeCollision, DeltaTallyEstimator::RealCollision] {
