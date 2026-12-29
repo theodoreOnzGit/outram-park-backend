@@ -27,7 +27,6 @@ use named_material::named_material;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -36,17 +35,24 @@ use outram_mc_libs::physics::transport_csg::{
     SourceBox,
 };
 
-fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
+fn heu_sphere(r: f64) -> (openmc::Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let nuclides = vec![
         Nuclide::from_core("U234").unwrap(),
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
     let heu = named_material(1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
-    let geom = outram_mc_libs::vv::one_sphere(r, BoundaryType::Vacuum, true, Some(293.6));
+    let surface = openmc::Sphere(openmc::cm_exact(r)).vacuum();
+    let geom = openmc::Geometry::new(vec![openmc::Cell::new(&heu, -&surface).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[&heu])
+        .nuclide_order(&["U234", "U235", "U238"]);
     let h = r / 3f64.sqrt();
     let sb = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
     (geom, vec![heu], nuclides, sb)
+}
+
+fn model(geometry: &openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry.clone(), openmc::Settings::from_keff(settings, source))
 }
 
 #[test]
@@ -55,7 +61,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
     let mut found = None;
     for seed in 1..=50_u64 {
         let settings = KeffSettings::new(3, 2, 3).seed(seed);
-        if let Err(e) = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None) {
+        if let Err(e) = model(&geom, sb, &settings).run_tallied(&nucs, None) {
             assert!(e.generations_completed < e.generations_requested);
             assert_eq!(e.generations_requested, 5);
             assert!(e.to_string().contains("No fission sites banked"));
@@ -69,7 +75,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
     }
     let settings = found.expect("a 0.3 cm HEU sphere at 3 histories keeps its bank for 50 seeds");
     let panicked = std::panic::catch_unwind(|| {
-        match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+        match model(&geom, sb, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     assert!(panicked.is_err(), "outrammc::Model::run must not return a k for an empty bank");
 }
@@ -78,8 +84,8 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
 fn a_surviving_bank_is_unchanged_bit_for_bit() {
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
     let settings = KeffSettings::new(200, 2, 3).seed(3);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None).expect("bank survives");
-    let reference = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ok = model(&geom, sb, &settings).run_tallied(&nucs, None).expect("bank survives");
+    let reference = match model(&geom, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, reference.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), reference.k_mean.to_bits());
 }
@@ -98,8 +104,8 @@ fn seq_reports_the_empty_bank_like_try_run_keff_csg() {
     let mut errs = 0;
     for seed in 1..=50_u64 {
         let s = tiny(seed);
-        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run_tallied(&nucs, None);
-        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None);
+        let a = model(&geom, sb, &s).sequential().run_tallied(&nucs, None);
+        let b = model(&geom, sb, &s).run_tallied(&nucs, None);
         // Same run (single thread), so same verdict, same generation count.
         match (a, b) {
             (Err(a), Err(b)) => {
@@ -120,7 +126,7 @@ fn par_reports_the_empty_bank() {
     let tc = ThreadCount::Fixed(2);
     let err = (1..=50_u64)
         .find_map(|seed| {
-            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).threads(tc).run_tallied(&nucs, None)
+            model(&geom, sb, &tiny(seed)).threads(tc).run_tallied(&nucs, None)
                 .err()
         })
         .expect("a 0.3 cm sphere at 3 histories loses its bank under the parallel driver");
@@ -128,9 +134,9 @@ fn par_reports_the_empty_bank() {
     assert!(err.to_string().contains("No fission sites banked"));
 
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).run_tallied(&nucs, None)
+    let ok = model(&geom, sb, &control()).threads(tc).run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let plain = match model(&geom, sb, &control()).threads(tc).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -140,15 +146,15 @@ fn hybrid_reports_the_empty_bank() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let err = (1..=50_u64)
         .find_map(|seed| {
-            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).run_tallied(&nucs, None).err()
+            model(&geom, sb, &tiny(seed)).run_tallied(&nucs, None).err()
         })
         .expect("a 0.3 cm sphere at 3 histories loses its bank under the hybrid driver");
     assert!(err.to_string().contains("No fission sites banked"));
 
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).run_tallied(&nucs, None)
+    let ok = model(&geom, sb, &control()).run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let plain = match model(&geom, sb, &control()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -156,9 +162,9 @@ fn hybrid_reports_the_empty_bank() {
 #[test]
 fn seq_control_is_bit_identical() {
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().run_tallied(&nucs, None)
+    let ok = model(&geom, sb, &control()).sequential().run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let plain = match model(&geom, sb, &control()).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -179,14 +185,14 @@ fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let one_gen = |seed: u64| KeffSettings::new(3, 0, 1).seed(seed);
     let s = match (1..=50_u64).find(|&seed| {
-        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs).is_err()
+        model(&geom, sb, &one_gen(seed)).sequential().run(&nucs).is_err()
     }) {
         Some(seed) => one_gen(seed),
         None => panic!("setup: no seed of 50 banks nothing in a 0.3 cm sphere at 3 histories"),
     };
-    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run(&nucs).unwrap_err();
+    let plain = model(&geom, sb, &s).sequential().run(&nucs).unwrap_err();
     assert_eq!((plain.generations_completed, plain.generations_requested), (0, 1));
-    let e = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None).unwrap_err();
+    let e = model(&geom, sb, &s).run_tallied(&nucs, None).unwrap_err();
     assert_eq!((e.generations_completed, e.generations_requested), (0, 1));
 }
 
