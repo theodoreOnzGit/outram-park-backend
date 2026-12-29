@@ -80,12 +80,9 @@
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::outrammc as openmc;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::NuclideComponent;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -94,37 +91,7 @@ const SEED: u64 = 20_261_013;
 const HALF: f64 = 5.0;
 
 fn cube() -> Geometry {
-    let p = |k: usize, v: f64| -> SurfaceKind {
-        let bc = BoundaryType::Reflective;
-        match k {
-            0 => SurfaceKind::x_plane(v, bc),
-            1 => SurfaceKind::y_plane(v, bc),
-            _ => SurfaceKind::z_plane(v, bc),
-        }
-    };
-    let surfaces = vec![
-        p(0, -HALF),
-        p(0, HALF),
-        p(1, -HALF),
-        p(1, HALF),
-        p(2, -HALF),
-        p(2, HALF),
-    ];
-    let mut region = Vec::new();
-    for i in 0..6 {
-        region.push(RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: if i % 2 == 0 {
-                HalfSpaceSense::Outside
-            } else {
-                HalfSpaceSense::Inside
-            },
-        });
-        if i > 0 {
-            region.push(RegionToken::Intersection);
-        }
-    }
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::reflective_cube(HALF, 293.6)
 }
 
 /// Behind `long-tests` for its reference data (the Be-9 ENDF tape), not its

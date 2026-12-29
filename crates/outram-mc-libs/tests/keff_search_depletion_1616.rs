@@ -88,7 +88,6 @@
 mod named_material;
 use named_material::named_material_in;
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::integrators::{deplete_independent, Integrator, MicroXs};
 use outram_mc_libs::depletion::keff_search::{
@@ -107,27 +106,9 @@ const B10_PER_PPM: f64 = 1.0e-6 * 6.022_140_76e23 / 10.811 * 0.199 * 1.0e-24;
 const K_TOL: f64 = 0.005;
 const TOL_PPM: f64 = 25.0;
 
-fn half_space(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
-
 /// Reflective square cell with a fuel cylinder (cell 0) in water (cell 1).
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(1, inside(0).tokens(), 0, 293.6);
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        1,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
 }
 
 /// The pin cell for one burnable inventory, one boron concentration and a

@@ -430,6 +430,42 @@ pub fn one_sphere(
     crate::pyapi::Geometry::new(vec![cell]).materials(materials).lower().geometry
 }
 
+/// A reflective square pin cell, infinite in `z`, written with `outrammc` and
+/// lowered: cell 1 inside the cylinder holds the caller's material 0, cell 2
+/// outside it material 1. The cylinder is surface 0.
+#[must_use]
+pub fn square_pin_cell(r_fuel_cm: f64, half_pitch_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    use crate::pyapi::{cm_exact, Cell, Material, XPlane, YPlane, ZCylinder};
+    let [fuel, moderator] = [Material::new("fuel"), Material::new("moderator")];
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let pin = ZCylinder(cm_exact(r_fuel_cm));
+    let [x0, x1] = [-half_pitch_cm, half_pitch_cm].map(|x| XPlane(cm_exact(x)).reflective());
+    let [y0, y1] = [-half_pitch_cm, half_pitch_cm].map(|y| YPlane(cm_exact(y)).reflective());
+    crate::pyapi::Geometry::new(vec![
+        Cell::new(&fuel, -&pin).id(1).temperature(t),
+        Cell::new(&moderator, !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
+    ])
+    .materials(&[&fuel, &moderator])
+    .lower()
+    .geometry
+}
+
+/// A reflective cube of the caller's material 0 (an infinite medium), written
+/// with `outrammc` and lowered, as cell 1.
+#[must_use]
+pub fn reflective_cube(half_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    use crate::pyapi::{cm_exact, Cell, Material, XPlane, YPlane, ZPlane};
+    let fill = Material::new("fill");
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let [x0, x1] = [-half_cm, half_cm].map(|x| XPlane(cm_exact(x)).reflective());
+    let [y0, y1] = [-half_cm, half_cm].map(|y| YPlane(cm_exact(y)).reflective());
+    let [z0, z1] = [-half_cm, half_cm].map(|z| ZPlane(cm_exact(z)).reflective());
+    crate::pyapi::Geometry::new(vec![Cell::new(&fill, !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(1).temperature(t)])
+        .materials(&[&fill])
+        .lower()
+        .geometry
+}
+
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {

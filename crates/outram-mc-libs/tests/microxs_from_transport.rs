@@ -18,7 +18,6 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
 use outram_mc_libs::depletion::microxs_transport::get_microxs_and_flux;
@@ -31,26 +30,7 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 }
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    );
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        1,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
 }
 
 #[test]
@@ -62,7 +42,6 @@ fn microxs_and_flux_by_material_from_transport() {
     ];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
     let geom = pincell(r_fuel, half);
-    let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
         named_material_in(&["U235", "U238", "H1"], 1, "fuel", &[("U235", 1.0e-3), ("U238", 2.2e-2)], 293.6),
         named_material_in(&["U235", "U238", "H1"], 2, "moderator", &[("H1", 6.6e-2)], 293.6),

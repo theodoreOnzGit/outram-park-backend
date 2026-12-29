@@ -55,7 +55,6 @@
 
 use outram_mc_libs::outrammc as openmc;
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 use std::sync::Arc;
 
 use nee_soon::genfoam_xs::{to_nuclear_data_input, CM_INV_TO_M_INV, CM_TO_M};
@@ -66,12 +65,9 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::diffusion::{
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::CrossSectionData;
 use outram_foam_basic_lib::interface::one_dimensional_meshing::create_one_d_mesh;
 use outram_foam_basic_lib::prelude::{BoundaryCondition, FvMesh};
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -104,22 +100,7 @@ fn materials() -> Vec<Material> {
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so
 /// the Monte Carlo eigenvalue is `k_inf` with no leakage to model.
 fn infinite_medium() -> Geometry {
-    let refl = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-HALF, refl),
-        SurfaceKind::x_plane(HALF, refl),
-        SurfaceKind::y_plane(-HALF, refl),
-        SurfaceKind::y_plane(HALF, refl),
-        SurfaceKind::z_plane(-HALF, refl),
-        SurfaceKind::z_plane(HALF, refl),
-    ];
-    let inside = Cell::material(
-        1,
-        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
-        0,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![inside], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::reflective_cube(HALF, 293.6)
 }
 
 /// ~~800 particles, 60 active batches~~ **CHANGED 2026-12-24**: at 48 000
