@@ -91,6 +91,7 @@ use kopitiam_neovim::editor::{Editor, EditorResponse};
 
 use crate::autocomplete::{self, Candidate};
 
+mod highlight;
 mod vim;
 use crate::index::KnowledgeIndex;
 use crate::research_record::ResearchRecordIndex;
@@ -1505,37 +1506,6 @@ impl KvimEditorState {
             band(range, Color32::from_rgba_unmultiplied(255, 230, 60, 48));
         }
 
-        if let Some((from, to)) = self.editor.selection() {
-            let (start, end) = if (from.line, from.col) <= (to.line, to.col) {
-                (from, to)
-            } else {
-                (to, from)
-            };
-            for line in start.line..=end.line {
-                let col_start = if line == start.line { start.col } else { 0 };
-                let line_len = self.editor.buffer().line_len(line);
-                let col_end = if line == end.line {
-                    end.col.max(col_start + 1)
-                } else {
-                    line_len.max(col_start + 1)
-                };
-                let y = rect.min.y + line as f32 * line_height;
-                let x0 = rect.min.x + self.x_of(ui, Position::new(line, col_start));
-                // Past the last character (an empty line, or the cursor
-                // cell at the end) the selection is one cell wide.
-                let x1 = if col_end > line_len {
-                    rect.min.x + self.x_of(ui, Position::new(line, line_len)) + char_width
-                } else {
-                    rect.min.x + self.x_of(ui, Position::new(line, col_end))
-                };
-                painter.rect_filled(
-                    Rect::from_min_max(Pos2::new(x0, y), Pos2::new(x1, y + line_height)),
-                    0.0,
-                    Color32::from_rgba_unmultiplied(100, 140, 220, 90),
-                );
-            }
-        }
-
         // Syntax colours for a code buffer (#857); the lexer carries block
         // comments and raw strings from line to line, so it runs from the top.
         let spans: Vec<Vec<HighlightSpan>> =
@@ -1545,6 +1515,25 @@ impl KvimEditorState {
         let clip = ui.clip_rect();
         let first = (((clip.min.y - rect.min.y) / line_height).floor().max(0.0)) as usize;
         let last = ((((clip.max.y - rect.min.y) / line_height).ceil().max(0.0)) as usize).min(line_count);
+        let lit = |span: highlight::Span, fill: Color32| {
+            let y = rect.min.y + span.line as f32 * line_height;
+            let len = self.editor.buffer().line_len(span.line);
+            let x0 = rect.min.x + self.x_of(ui, Position::new(span.line, span.from));
+            // Past the last character (an empty line) a span is one cell wide.
+            let x1 = if span.to > len {
+                rect.min.x + self.x_of(ui, Position::new(span.line, len)) + char_width
+            } else {
+                rect.min.x + self.x_of(ui, Position::new(span.line, span.to))
+            };
+            painter.rect_filled(Rect::from_min_max(Pos2::new(x0, y), Pos2::new(x1, y + line_height)), 0.0, fill);
+        };
+        let shown = |s: &highlight::Span| (first..last).contains(&s.line);
+        for span in self.selection_spans().into_iter().filter(shown) {
+            lit(span, bugis::style::editor_selection_fill());
+        }
+        for span in self.match_spans(first..last) {
+            lit(span, bugis::style::editor_match_fill());
+        }
         for line in first..last {
             let Some(text) = self.editor.buffer().line(line) else {
                 continue;
