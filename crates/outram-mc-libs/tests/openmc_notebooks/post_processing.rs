@@ -108,7 +108,6 @@ use crate::named_material::named_material_in;
 use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -118,6 +117,10 @@ use outram_mc_libs::tally::filter::MeshFilter;
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::io::Write;
+
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn heu_fuel() -> Material {
@@ -138,20 +141,19 @@ fn nuclides() -> Vec<Nuclide> {
 /// moderator, `2·half` wide in x/y and z ∈ [−zmax, zmax], all six faces
 /// reflective. Both cells carry the z-plane half-spaces so the particle reflects
 /// off them. Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
-fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
-    let [fuel_m, moder_m] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+fn reflective_box(r_fuel: f64, half: f64, zmax: f64, materials: &[openmc::Material]) -> openmc::Geometry {
+    let [fuel_m, moder_m] = [&materials[0], &materials[1]];
     let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
     let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [z0, z1] = [-zmax, zmax].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let t = openmc::at_kelvin(293.6);
     openmc::Geometry::new(vec![
-        openmc::Cell::new(&fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
-        openmc::Cell::new(&moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
+        openmc::Cell::new(fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
+        openmc::Cell::new(moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
     ])
-    .materials(&[&fuel_m, &moder_m])
-    .lower()
-    .geometry
+    .materials(&[fuel_m, moder_m])
+    .nuclide_order(&["U234", "U235", "U238", "H1"])
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).
@@ -192,7 +194,7 @@ fn post_processing_statepoint() {
     let half = 0.63;
     let r_fuel = 0.4;
     let zmax = 10.0;
-    let geom = reflective_box(r_fuel, half, zmax);
+    let geom = reflective_box(r_fuel, half, zmax, &materials);
 
     // 4×4×1 RegularMesh over the pitch square, full z span.
     let nx = 4usize;
@@ -215,7 +217,7 @@ fn post_processing_statepoint() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;
@@ -368,7 +370,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
     let moderator = named_material_in(&["U234", "U235", "U238", "H1"], 2, "H moderator", &[("H1", 6.6e-2)], 293.6);
     let materials = vec![heu_fuel(), moderator];
     let (half, r_fuel, zmax) = (0.63_f64, 0.4_f64, 10.0_f64);
-    let geom = reflective_box(r_fuel, half, zmax);
+    let geom = reflective_box(r_fuel, half, zmax, &materials);
     let settings = KeffSettings::new(500, 20, 35);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -zmax),
@@ -382,9 +384,9 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
                 dimension: [n, n, 1],
             }))], vec![ScoreType::Flux]);
     let mut mesh = mesh_tally(4);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut mesh)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut cells = Tally::new(2, "cells", vec![FilterKind::cell(vec![0, 1])], vec![ScoreType::Flux]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut cells)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let m: Vec<f64> = mesh.bins.iter().map(|b| b.mean(n_active)).collect();
     let c: Vec<f64> = cells.bins.iter().map(|b| b.mean(n_active)).collect();

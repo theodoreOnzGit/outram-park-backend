@@ -85,7 +85,6 @@ use crate::named_material::named_material_in;
 use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -105,6 +104,10 @@ const TEMP: f64 = 293.6; // K
 // Material indices into the `materials()` array.
 const MAT_FUEL: usize = 0;
 const MAT_MODER: usize = 1;
+
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
 
 /// The names of [`cluster_nuclides`], in order.
 const CLUSTER: [&str; 5] = ["U234", "U235", "U238", "H1", "O16"];
@@ -158,10 +161,10 @@ fn pin_center(i: usize) -> (f64, f64) {
 /// (material [`MAT_MODER`]) = complement of all pins ∩ inside the tube. Outside
 /// the tube is undefined ⇒ the vacuum boundary lets neutrons leak (a k_eff /
 /// leakage calc, not k_inf).
-fn cluster_geometry() -> Geometry {
-    let [fuel, moderator] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+fn cluster_geometry(materials: &[openmc::Material]) -> openmc::Geometry {
+    let [fuel, moderator] = [&materials[MAT_FUEL], &materials[MAT_MODER]];
     let fills: Vec<&openmc::Material> =
-        (0..=MAT_FUEL.max(MAT_MODER)).map(|i| if i == MAT_FUEL { &fuel } else { &moderator }).collect();
+        (0..=MAT_FUEL.max(MAT_MODER)).map(|i| if i == MAT_FUEL { fuel } else { moderator }).collect();
     let pins: Vec<openmc::Surface> = (0..N_PINS)
         .map(|i| {
             let (x0, y0) = pin_center(i);
@@ -171,10 +174,10 @@ fn cluster_geometry() -> Geometry {
     let tube = openmc::ZCylinder(openmc::cm_exact(R_TUBE)).vacuum();
     let t = openmc::at_kelvin(TEMP);
     let mut cells: Vec<openmc::Cell> =
-        pins.iter().zip(1..).map(|(s, id)| openmc::Cell::new(&fuel, -s).id(id).temperature(t)).collect();
+        pins.iter().zip(1..).map(|(s, id)| openmc::Cell::new(fuel, -s).id(id).temperature(t)).collect();
     let outside_pins = pins[1..].iter().fold(!&pins[0], |r, s| r & !s);
-    cells.push(openmc::Cell::new(&moderator, outside_pins & -&tube).id(N_PINS as i32 + 1).temperature(t));
-    openmc::Geometry::new(cells).materials(&fills).lower().geometry
+    cells.push(openmc::Cell::new(moderator, outside_pins & -&tube).id(N_PINS as i32 + 1).temperature(t));
+    openmc::Geometry::new(cells).materials(&fills).nuclide_order(&CLUSTER)
 }
 
 /// PARTIAL-LIVE (op-6tz.11 / op-6tz.7): a CANDU-like concentric-ring fuel-pin
@@ -186,7 +189,7 @@ fn cluster_geometry() -> Geometry {
 fn candu_cluster_per_pin_flux_tally() {
     let nuclides = cluster_nuclides();
     let mats = materials();
-    let geom = cluster_geometry();
+    let geom = cluster_geometry(&mats);
 
     // Per-pin fuel tally: CellFilter over the 7 fuel cells (indices 0..7).
     let filter = CellFilter {
@@ -211,7 +214,7 @@ fn candu_cluster_per_pin_flux_tally() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     // bins layout: cell-major, [pin0-flux, pin0-nufis, pin1-flux, pin1-nufis, …].

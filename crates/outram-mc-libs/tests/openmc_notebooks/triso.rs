@@ -147,6 +147,10 @@ const PACK_R: f64 = 0.04; // tractable kernel radius (see module V&V note)
 const PACK_PF: f64 = 0.30; // the notebook's target packing fraction
 const PACK_SEED: u64 = 20240715;
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// HEU kernel + H-1 matrix nuclide array: [U234, U235, U238, H1].
 fn triso_nuclides() -> Vec<Nuclide> {
     vec![
@@ -174,26 +178,31 @@ fn triso_majorant(materials: &[Material], nuclides: &[Nuclide]) -> Majorant {
 
 /// Build the 3-D reflective **regular** TRISO lattice geometry (one kernel per
 /// tile) — used only by the nested-navigation test.
-fn triso_geometry() -> Geometry {
-    let [kernel_m, matrix_m] = [openmc::Material::new("kernel"), openmc::Material::new("matrix")];
+fn triso_model_geometry() -> openmc::Geometry {
+    let fills = triso_materials();
+    let [kernel_m, matrix_m] = [&fills[0], &fills[1]];
     let ball = openmc::Sphere(openmc::cm_exact(R_KERNEL));
     let [x0, x1] = [-HALF, HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [y0, y1] = [-HALF, HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [z0, z1] = [-HALF, HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let t = openmc::at_kelvin(293.6);
     let tile = openmc::Universe::new(vec![
-        openmc::Cell::new(&kernel_m, -&ball).id(2).temperature(t),
-        openmc::Cell::new(&matrix_m, !&ball).id(3).temperature(t),
+        openmc::Cell::new(kernel_m, -&ball).id(2).temperature(t),
+        openmc::Cell::new(matrix_m, !&ball).id(3).temperature(t),
     ])
     .id(1);
     let lattice =
         openmc::RectLattice::from_cm([-HALF; 3], [PITCH; 3], vec![vec![vec![tile.clone(); N]; N]; N]).outer(&tile);
     let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
     openmc::Geometry::new(vec![openmc::Cell::new(&lattice, walls).id(1)])
-        .materials(&[&kernel_m, &matrix_m])
+        .materials(&[kernel_m, matrix_m])
         .in_id_order()
-        .lower()
-        .geometry
+        .nuclide_order(&["U234", "U235", "U238", "H1"])
+}
+
+/// [`triso_model_geometry`] lowered, for the navigation checks.
+fn triso_geometry() -> Geometry {
+    triso_model_geometry().lower().geometry
 }
 
 /// A homogeneous single-material reflective cube (half-width `half`) — a CSG
@@ -201,6 +210,16 @@ fn triso_geometry() -> Geometry {
 /// the unbiasedness cross-check. Material index 0 fills it.
 fn reflective_cube(half: f64) -> Geometry {
     outram_mc_libs::vv::reflective_cube(half, 293.6)
+}
+
+/// [`reflective_cube`] filled with `material` (U-235 only), unlowered.
+fn cube_model_geometry(half: f64, material: &openmc::Material) -> openmc::Geometry {
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-half, half].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    openmc::Geometry::new(vec![openmc::Cell::new(material, !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[material])
+        .nuclide_order(&["U235"])
 }
 
 /// LIVE: `Geometry::locate` must descend the nested lattice (root box → lattice
@@ -346,12 +365,12 @@ fn triso_nested_lattice_surface_vs_delta_keff() {
     let settings = KeffSettings::new(1200, 15, 40);
 
     // Surface tracking over the reflective nested lattice.
-    let geom = triso_geometry();
+    let geom = triso_model_geometry();
     let src = SourceBox {
         lower: Position::new(-HALF, -HALF, -HALF),
         upper: Position::new(HALF, HALF, HALF),
     };
-    let ks = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ks = match model(geom, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Delta tracking over the identical medium: a point is fuel (material 0) iff it
     // lies inside the kernel sphere of its lattice tile, else matrix (material 1) —
@@ -489,12 +508,12 @@ fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let settings = KeffSettings::new(1500, 15, 40);
 
     // Surface tracking over the reflective cube.
-    let geom = reflective_cube(half);
+    let geom = cube_model_geometry(half, &materials[0]);
     let src = SourceBox {
         lower: Position::new(-half, -half, -half),
         upper: Position::new(half, half, half),
     };
-    let ks = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ks = match model(geom, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Delta tracking over the *same* geometry (homogeneous ⇒ material_at ≡ 0).
     let kd = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &maj, |_p| Some(0usize), &settings);
@@ -787,13 +806,13 @@ fn corner_reflective_cube_surface_tracking_unbiased() {
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
     let settings = KeffSettings::new(1500, 15, 40);
 
-    let geom = reflective_cube(half);
+    let geom = cube_model_geometry(half, &materials[0]);
     let src = SourceBox {
         lower: Position::new(-half, -half, -half),
         upper: Position::new(half, half, half),
     };
     let t0 = std::time::Instant::now();
-    let ks = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ks = match model(geom, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let elapsed = t0.elapsed();
 
     let kd = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &maj, |_p| Some(0usize), &settings);

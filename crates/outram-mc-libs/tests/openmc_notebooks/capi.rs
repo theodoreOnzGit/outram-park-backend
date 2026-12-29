@@ -84,8 +84,8 @@
 //! thing this test asserts — are unchanged.
 
 use crate::named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -93,6 +93,10 @@ use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
 
 /// Radius of the finite HEU cylinder \[cm\] — small enough to leak substantially
 /// (nominal-density k below 1) so the density edit has room to raise k.
@@ -122,8 +126,11 @@ fn heu_nuclides() -> Vec<Nuclide> {
 /// A finite homogeneous HEU cylinder (radius [`R_CYL`]) with a **vacuum** radial
 /// boundary, infinite in z. One cell (index 0), material index 0. Outside the
 /// cylinder is undefined ⇒ the vacuum boundary lets neutrons leak (radially).
-fn cylinder_geometry() -> Geometry {
-    outram_mc_libs::vv::one_cylinder(R_CYL, 293.6)
+fn cylinder_geometry(material: &openmc::Material) -> openmc::Geometry {
+    let surface = openmc::ZCylinder(openmc::cm_exact(R_CYL)).vacuum();
+    openmc::Geometry::new(vec![openmc::Cell::new(material, -&surface).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[material])
+        .nuclide_order(&["U234", "U235", "U238"])
 }
 
 /// Run the in-memory model once and return `(k ± σ, fuel-cell flux sum,
@@ -134,8 +141,7 @@ fn run_and_read(
     nuclides: &[Nuclide],
     settings: &KeffSettings,
 ) -> (f64, f64, f64, f64) {
-    let geom = cylinder_geometry();
-    let materials = vec![material];
+    let geom = cylinder_geometry(&material);
 
     // Single-cell flux + ν-fission tally (the "introspection" surface).
     let filter = CellFilter {
@@ -156,7 +162,7 @@ fn run_and_read(
         lower: Position::new(-R_CYL, -R_CYL, -1.0),
         upper: Position::new(R_CYL, R_CYL, 1.0),
     };
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom, src, settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     // bins: [flux, nu_fission]
     (
         result.k_mean,

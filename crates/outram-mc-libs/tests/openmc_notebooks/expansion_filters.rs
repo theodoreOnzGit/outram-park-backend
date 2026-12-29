@@ -90,7 +90,6 @@
 use crate::named_material::named_material_in;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -99,6 +98,10 @@ use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{LegendreAxis, SpatialLegendreFilter};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::io::Write;
+
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn heu_fuel() -> Material {
@@ -121,20 +124,19 @@ fn nuclides() -> Vec<Nuclide> {
 /// faces reflective ⇒ an infinite-medium, spatially uniform flux. Both cells carry
 /// the z-plane half-spaces so the particle reflects off them.
 /// Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
-fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
-    let [fuel_m, moder_m] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+fn reflective_box(r_fuel: f64, half: f64, zmax: f64, materials: &[openmc::Material]) -> openmc::Geometry {
+    let [fuel_m, moder_m] = [&materials[0], &materials[1]];
     let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
     let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [z0, z1] = [-zmax, zmax].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let t = openmc::at_kelvin(293.6);
     openmc::Geometry::new(vec![
-        openmc::Cell::new(&fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
-        openmc::Cell::new(&moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
+        openmc::Cell::new(fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
+        openmc::Cell::new(moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
     ])
-    .materials(&[&fuel_m, &moder_m])
-    .lower()
-    .geometry
+    .materials(&[fuel_m, moder_m])
+    .nuclide_order(&["U234", "U235", "U238", "H1"])
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).
@@ -167,7 +169,7 @@ fn expansion_moment_filters() {
     let half = 0.63;
     let r_fuel = 0.4;
     let zmax = 10.0;
-    let geom = reflective_box(r_fuel, half, zmax);
+    let geom = reflective_box(r_fuel, half, zmax, &materials);
 
     // Legendre expansion of the axial flux: order 4, z axis, over [-zmax, zmax].
     let order = 4usize;
@@ -187,7 +189,7 @@ fn expansion_moment_filters() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;

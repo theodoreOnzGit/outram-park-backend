@@ -126,6 +126,10 @@ const U_PIN: usize = 1; // fuel (U235) + water
 const U_BIG_PIN: usize = 2; // fuel2 (U238) + water
 const U_OUTER: usize = 3; // all water
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// The three notebook materials. Atom densities \[atoms/barn·cm\] from the
 /// notebook densities: U235/U238 metal at 10 g/cm³, and light water at 1 g/cm³
 /// with H:O = 2:1.
@@ -183,9 +187,8 @@ fn notebook_hex_lattice() -> HexLattice {
 /// 1 = big-pin cylinder (r = 0.5, transmissive, tile-local); 2 = outer boundary
 /// (r = 5, vacuum). The pin/outer universes tile all space with two water cells
 /// so `find_cell` always resolves.
-fn notebook_geometry() -> Geometry {
-    let fills: Vec<openmc::Material> =
-        (0..=MAT_FUEL.max(MAT_WATER).max(MAT_FUEL2)).map(|i| openmc::Material::new(&format!("m{i}"))).collect();
+fn notebook_geometry() -> openmc::Geometry {
+    let fills = materials();
     let pin_or = openmc::ZCylinder(openmc::cm_exact(R_PIN));
     let big_or = openmc::ZCylinder(openmc::cm_exact(R_BIG_PIN));
     let rim = openmc::ZCylinder(openmc::cm_exact(R_OUTER)).vacuum();
@@ -212,8 +215,7 @@ fn notebook_geometry() -> Geometry {
     openmc::Geometry::new(vec![openmc::Cell::new(&lattice, -&rim).id(1)])
         .materials(&materials)
         .in_id_order()
-        .lower()
-        .geometry
+        .nuclide_order(&["U235", "U238", "H1", "O16"])
 }
 
 /// LIVE: the `hexagonal-lattice` notebook is a **geometry demo** (no k-eff), so
@@ -222,7 +224,7 @@ fn notebook_geometry() -> Geometry {
 /// boundary is lost. See the module V&V note.
 #[test]
 fn hexagonal_lattice_geometry() {
-    let geom = notebook_geometry();
+    let geom = notebook_geometry().lower().geometry;
     let lat = notebook_hex_lattice(); // a mirror copy for index/centre bookkeeping
     let u = Direction::new(1.0, 0.0, 0.0);
     let n = (2 * N_RINGS - 1) as i32;
@@ -344,7 +346,6 @@ fn hexagonal_lattice_geometry() {
 #[test]
 fn hexagonal_lattice_keff_smoke() {
     let geom = notebook_geometry();
-    let mats = materials();
     let nucs = nuclides();
 
     let settings = KeffSettings::new(300, 15, 25);
@@ -355,7 +356,7 @@ fn hexagonal_lattice_keff_smoke() {
     };
 
     let t = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom, src, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t.elapsed();
 
     eprintln!(

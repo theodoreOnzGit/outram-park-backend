@@ -78,8 +78,8 @@ use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
 
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -87,6 +87,10 @@ use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::arithmetic::DerivedTally;
 use outram_mc_libs::tally::filter::EnergyFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
+
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
 
 /// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm, as the fissile fuel.
 fn heu_fuel() -> Material {
@@ -106,8 +110,17 @@ fn nuclides() -> Vec<Nuclide> {
 /// Square reflective pin cell: HEU fuel cylinder (radius `r_fuel`) in an H-1
 /// moderator, `2·half` wide, reflective x/y, infinite in z. Cell 0 = fuel
 /// (material 0), cell 1 = moderator (material 1).
-fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
-    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
+fn pincell_geometry(r_fuel: f64, half: f64, materials: &[openmc::Material]) -> openmc::Geometry {
+    let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&materials[0], -&pin).id(1).temperature(t),
+        openmc::Cell::new(&materials[1], !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
+    ])
+    .materials(&[&materials[0], &materials[1]])
+    .nuclide_order(&["U234", "U235", "U238", "H1"])
 }
 
 /// `n`-bin log-spaced energy grid from `e_lo` to `e_hi` \[eV\] (`n+1` ascending edges).
@@ -147,7 +160,7 @@ fn tally_arithmetic_derived() {
 
     let half = 0.63;
     let r_fuel = 0.4;
-    let geom = pincell_geometry(r_fuel, half);
+    let geom = pincell_geometry(r_fuel, half, &materials);
 
     // 8 log energy bins, scoring flux + fission (track-length).
     let n_groups = 8usize;
@@ -164,7 +177,7 @@ fn tally_arithmetic_derived() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
     let n_active = settings.n_active as u64;
 
