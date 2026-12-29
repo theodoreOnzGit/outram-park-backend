@@ -117,19 +117,16 @@
 //! Results by environment:
 //! `verification_and_validation/acceptance_testing/README.md`.
 
-use outram_mc_libs::geometry::cell::inside;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -755,12 +752,7 @@ fn main() {
         };
         eprintln!("  VARIANT: {v} (solution sphere alone, {bc:?} boundary)");
         let r = 11.5177;
-        let g = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                TEMP_K,
-            )], vec![Universe::new(0, vec![0])], vec![], 0);
+        let g = outram_mc_libs::vv::one_sphere(r, bc, true, Some(TEMP_K));
         c.materials.truncate(1);
         c.model = Model::Csg(
             g,
