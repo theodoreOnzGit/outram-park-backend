@@ -78,12 +78,9 @@
 
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere as SphereSurface, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material as LowMaterial, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -237,43 +234,19 @@ fn leu_cell(data: NuclearData, fuel_k: f64) -> Model {
 /// lowering's surface and token order.
 fn hand_built_cell() -> (Geometry, SourceBox) {
     let h = 0.5 * CELL_SIDE;
-    let bc = BoundaryType::Reflective;
-    let half = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
-    let and = RegionToken::Intersection;
-    let water_region = vec![
-        half(0, o),
-        half(1, o),
-        half(2, i),
-        and,
-        half(3, o),
-        and,
-        half(4, i),
-        and,
-        half(5, o),
-        and,
-        half(6, i),
-        and,
-        and,
-    ];
-    let geometry = Geometry::new(vec![
-            SurfaceKind::Sphere(SphereSurface {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: FUEL_R,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::x_plane(-h, bc),
-            SurfaceKind::x_plane(h, bc),
-            SurfaceKind::y_plane(-h, bc),
-            SurfaceKind::y_plane(h, bc),
-            SurfaceKind::z_plane(-h, bc),
-            SurfaceKind::z_plane(h, bc),
-        ], vec![
-            Cell::material(1, vec![half(0, i)], 0, T_HOT),
-            Cell::material(2, water_region, 1, T_ROOM),
-        ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
+    let [fuel_m, water_m] = [openmc::Material::new("fuel"), openmc::Material::new("water")];
+    let fuel = openmc::Sphere(openmc::cm_exact(FUEL_R));
+    let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let water = !&fuel & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let geometry = openmc::Geometry::new(vec![
+        openmc::Cell::new(&fuel_m, -&fuel).id(1).temperature(openmc::at_kelvin(T_HOT)),
+        openmc::Cell::new(&water_m, water).id(2).temperature(openmc::at_kelvin(T_ROOM)),
+    ])
+    .materials(&[&fuel_m, &water_m])
+    .lower()
+    .geometry;
     let src = SourceBox {
         lower: Position::new(-FUEL_R, -FUEL_R, -FUEL_R),
         upper: Position::new(FUEL_R, FUEL_R, FUEL_R),

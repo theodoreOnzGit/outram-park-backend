@@ -314,12 +314,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
 }
 
 fn sphere(r_cm: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            293.6,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(293.6))
 }
 
 #[test]

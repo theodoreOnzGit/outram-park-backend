@@ -15,15 +15,12 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::scoring::{SegmentPoint};
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -165,7 +162,6 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
         named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 4.0e-4), ("U238", 4.0e-3), ("C0", 5.0e-2)], T_COLD),
         named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], T_COLD),
@@ -181,20 +177,21 @@ fn log_grid(n: usize) -> Vec<f64> {
 /// Reflective sphere r = 5 cm: fuel r < 2, graphite 2 < r < 3, gas outside.
 /// `delta`: the root cell declares delta tracking against majorant 0.
 fn shells(delta: bool) -> Geometry {
-    let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = (outside(1) & inside(2)).tokens();
-    let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
-    Geometry::new(vec![
-            sphere(5.0, BoundaryType::Reflective),
-            sphere(2.0, BoundaryType::Transmissive),
-            sphere(3.0, BoundaryType::Transmissive),
-        ], vec![
-            Cell::material(10, inside(1).tokens(), 0, None::<f64>),
-            Cell::material(11, shell, 1, None::<f64>),
-            Cell::material(12, outside(2).tokens(), 2, None::<f64>),
-            if delta { root.delta_tracked(0) } else { root },
-        ], vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])], vec![], 0)
+    let fills = [openmc::Material::new("inner"), openmc::Material::new("shell"), openmc::Material::new("outer")];
+    let outer = openmc::Sphere(openmc::cm_exact(5.0)).reflective();
+    let inner = openmc::Sphere(openmc::cm_exact(2.0));
+    let mid = openmc::Sphere(openmc::cm_exact(3.0));
+    let universe = openmc::Universe::new(vec![
+        openmc::Cell::new(&fills[0], -&inner).id(10),
+        openmc::Cell::new(&fills[1], !&inner & -&mid).id(11),
+        openmc::Cell::new(&fills[2], !&mid).id(12),
+    ])
+    .id(1);
+    let mut root = openmc::Cell::new(&universe, -&outer).id(1);
+    if delta {
+        root = root.delta_tracked(0);
+    }
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry
 }
 
 fn mesh_tally() -> Tally {

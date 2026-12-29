@@ -52,15 +52,12 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::outrammc::stats;
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
@@ -76,7 +73,7 @@ use outram_mc_libs::tally::history_events::{history_events, score_history};
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 const TEMP_K: f64 = 293.6;
 
@@ -117,6 +114,19 @@ struct Model {
     nuclides: Vec<Nuclide>,
 }
 
+fn lattice_geometry() -> Geometry {
+    let [a, b] = [openmc::Material::new("inner"), openmc::Material::new("outer")];
+    let ball = openmc::Sphere(openmc::cm_exact(2.0));
+    let [x0, x1] = [-9.0, 9.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [y0, y1] = [-3.0, 3.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-3.0, 3.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let tile = openmc::Universe::new(vec![openmc::Cell::new(&a, -&ball).id(1), openmc::Cell::new(&b, !&ball).id(2)]).id(1);
+    let lattice =
+        openmc::RectLattice::from_cm([-9.0, -3.0, -3.0], [6.0; 3], vec![vec![vec![tile.clone(); 3]]]);
+    let root = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, root).id(100)]).materials(&[&a, &b]).lower().geometry
+}
+
 /// Surface order matches the OpenMC script's `surf_all`: sphere, x-9, x+9, y-3,
 /// y+3, z-3, z+3.
 fn model() -> Option<&'static Model> {
@@ -130,27 +140,7 @@ fn model() -> Option<&'static Model> {
             1.0e-3,
         )
         .ok()?;
-        let bc = BoundaryType::Vacuum;
-        let surfaces = vec![
-            SurfaceKind::sphere(0.0, 0.0, 0.0, 2.0, BoundaryType::Transmissive),
-            SurfaceKind::x_plane(-9.0, bc),
-            SurfaceKind::x_plane(9.0, bc),
-            SurfaceKind::y_plane(-3.0, bc),
-            SurfaceKind::y_plane(3.0, bc),
-            SurfaceKind::z_plane(-3.0, bc),
-            SurfaceKind::z_plane(3.0, bc),
-        ];
-        
-        let _hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
-        let root = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
-        let geom = Geometry::new(surfaces, vec![
-                Cell::fill(100, root, CellFill::Lattice(0), Position::ZERO),
-                Cell::material(1, inside(0).tokens(), 0, None::<f64>),
-                Cell::material(2, outside(0).tokens(), 1, None::<f64>),
-            ], vec![
-                Universe::new(0, vec![0]),
-                Universe::new(1, vec![1, 2]),
-            ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
+        let geom = lattice_geometry();
         let mat = |id: i32, rho: f64| named_material_in(&["O16"], id, &format!("dilute O16 {id}"), &[("O16", rho)], TEMP_K);
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
@@ -661,15 +651,13 @@ fn load_stat(name: &str) -> Vec<(f64, f64)> {
         .collect()
 }
 
+fn ball_geometry() -> Geometry {
+    outram_mc_libs::vv::one_sphere(10.0, BoundaryType::Vacuum, true, None)
+}
+
 fn model_b() -> Option<(Geometry, Vec<Material>)> {
     model()?;
-    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)];
-    let geom = Geometry::new(surfaces, vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            None::<f64>,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = ball_geometry();
     let material = named_material_in(&["O16"], 1, "O16 gas", &[("O16", 0.03)], TEMP_K);
     Some((geom, vec![material]))
 }
@@ -836,7 +824,7 @@ fn real_stats(
     per: usize,
     seed: u64,
 ) -> Vec<(f64, f64)> {
-    use outram_mc_libs::source::angle::IsotropicAngle;
+    
     let mut t = proto.clone();
     let src = FixedSource::from(IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).energy(EnergyKind::Mono(Monoenergetic { e: e_ev })));
     outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).with_source(src.clone()).run_fixed_source_traced(nuclides, Some(&mut t), None, None, None);
