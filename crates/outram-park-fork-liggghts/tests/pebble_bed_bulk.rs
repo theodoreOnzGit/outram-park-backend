@@ -23,6 +23,11 @@
 //! separately and **statistically** — a step-by-step trajectory comparison is
 //! not a meaningful test for it, and claiming one would be dishonest.
 //!
+//! **CORRECTED 2026-12-29:** a trajectory comparison is meaningful when the
+//! port sums contacts in upstream's neighbour order:
+//! `htr10_conus_massflow_stress_cross_code.rs` is bit-identical on 27 554
+//! pebbles. This test does not set that order yet (gh:#2240).
+//!
 //! ## Methodology
 //!
 //! Cylindrical container `R = 30 mm` (`D/d = 6`), 354 pebbles `d = 10 mm`,
