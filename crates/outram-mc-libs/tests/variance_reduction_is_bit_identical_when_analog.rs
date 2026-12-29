@@ -229,6 +229,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -239,6 +240,17 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 const R_FUEL: f64 = 8.7407;
 const TEMP: f64 = 293.6;
@@ -381,7 +393,7 @@ fn the_analog_path_is_bit_identical_to_the_pre_258_build() {
          maintainer decision and every recorded V&V number needs re-measuring"
     );
 
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &st).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_new(outram_mc_libs::vv::one_sphere_geometry(R_FUEL, BoundaryType::Vacuum, Some(&mats[0]), Some(TEMP)), &nucs, source(), &st).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!("k_mean = {:.17e} (recorded {K_MEAN_PRE_258:.17e})", r.k_mean);
     println!("k_std = {:.17e} (recorded {K_STD_PRE_258:.17e})", r.k_std);
     println!("first generation = {:.17e} (recorded {K_GEN_FIRST_PRE_258:.17e})", r.k_by_generation[0]);
@@ -424,7 +436,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
     };
     let (geom, mats) = model();
 
-    let analog = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let analog = match model_new(outram_mc_libs::vv::one_sphere_geometry(R_FUEL, BoundaryType::Vacuum, Some(&mats[0]), Some(TEMP)), &nucs, source(), &settings()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let biased_settings = KeffSettings {
         variance_reduction: VarianceReduction {
             survival_biasing: true,
@@ -433,7 +445,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
         ..settings()
     };
     assert!(!biased_settings.variance_reduction.is_analog());
-    let biased = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &biased_settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let biased = match model_new(outram_mc_libs::vv::one_sphere_geometry(R_FUEL, BoundaryType::Vacuum, Some(&mats[0]), Some(TEMP)), &nucs, source(), &biased_settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "analog k = {:.6} +/- {:.6}; survival-biased k = {:.6} +/- {:.6}",

@@ -39,6 +39,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -56,6 +57,17 @@ use outram_mc_libs::rng::openmc_seeding::{
 
 const REFERENCE: &str =
     include_str!("../verification_and_validation/upstream_openmc_seeding/reference.txt");
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 fn field<'a>(line: &'a str, key: &str) -> &'a str {
     line.split_whitespace()
@@ -186,7 +198,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+    match model_new(outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(&mats[0]), Some(293.6)), &nucs, src, settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {
