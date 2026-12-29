@@ -80,17 +80,23 @@
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::outrammc as openmc;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_261_013;
+/// `openmc.Model(geometry, settings)` with `materials` in the geometry's slots.
+fn infinite_model(geometry: &outram_mc_libs::outrammc::Geometry, materials: &[outram_mc_libs::material::material::Material], settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+    let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), settings);
+    model.materials = materials.to_vec();
+    model
+}
+
 const HALF: f64 = 5.0;
 
-fn cube() -> Geometry {
-    outram_mc_libs::vv::reflective_cube(HALF, 293.6)
+fn cube() -> outram_mc_libs::outrammc::Geometry {
+    outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6)
 }
 
 /// Behind `long-tests` for its reference data (the Be-9 ENDF tape), not its
@@ -122,9 +128,9 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
     let ce_settings = KeffSettings::new(2000, 20, 80).seed(SEED);
     let groups = GroupStructure::log_spaced(1.0e-3, 2.0e7, 4).expect("groups");
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ce = match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&ce_settings, src)).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&ce_settings, src)).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(
         &groups,
         &["HEU + Be".to_string()],
@@ -158,8 +164,8 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
             .map(|m| m.without_scattering_multiplicity())
             .collect(),
     );
-    let on = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&on_lib);
-    let off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&off_lib);
+    let on = outram_mc_libs::outrammc::Model::new(geom.clone(), mg_settings.clone().source(src)).run_mg(&on_lib);
+    let off = outram_mc_libs::outrammc::Model::new(geom.clone(), mg_settings.clone().source(src)).run_mg(&off_lib);
     let pcm = |a: f64| a * 1e5;
     let sig = |a: f64, b: f64| (a * a + b * b).sqrt();
     println!(

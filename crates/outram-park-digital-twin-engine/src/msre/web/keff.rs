@@ -151,9 +151,21 @@ pub fn entropy_mesh() -> RegularMesh {
     RegularMesh { lower_left: [b.lower.x, b.lower.y, b.lower.z], upper_right: [b.upper.x, b.upper.y, b.upper.z], dimension: [ENTROPY_BINS; 3] }
 }
 
+impl Model {
+    /// `openmc.Model(geometry, settings)` with this model's materials.
+    #[must_use]
+    pub fn openmc_model(&self, settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+        let mut model = outram_mc_libs::outrammc::Model::new(self.model_geometry.clone(), settings);
+        model.materials = self.materials.clone();
+        model
+    }
+}
+
 /// The assembled model one worker transports.
 pub struct Model {
     pub geometry: Geometry,
+    /// [`Self::geometry`] before lowering, which [`Model::openmc_model`] runs.
+    pub model_geometry: outram_mc_libs::outrammc::Geometry,
     pub materials: Vec<Material>,
     pub nuclides: Vec<Nuclide>,
     pub salt_k: f64,
@@ -322,7 +334,9 @@ impl KeffWorker {
         let n_loaded = nuclides.len();
         let (materials, nuclides) = assign_material_sab(&materials, &nuclides, &tables, &entries)?;
         let a = Assembly { nuclides: n_loaded, materials: materials.len(), secs: now_s() - t0 };
-        self.model = Some(Model { geometry: study.geometry(), materials, nuclides, salt_k: plan.salt_k });
+        let model_geometry = study.openmc_geometry();
+        let geometry = model_geometry.lower().geometry;
+        self.model = Some(Model { geometry, model_geometry, materials, nuclides, salt_k: plan.salt_k });
         Ok(a)
     }
 

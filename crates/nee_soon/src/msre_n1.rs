@@ -1747,6 +1747,12 @@ impl Study {
 
     /// The assembled geometry, in [`StudyPlan::materials`]' order.
     pub fn geometry(&self) -> Geometry {
+        self.openmc_geometry().lower().geometry
+    }
+
+    /// [`Self::geometry`] as `openmc.Geometry`, for `openmc.Model`.
+    #[must_use]
+    pub fn openmc_geometry(&self) -> openmc::Geometry {
         let (t_k, t_g) = (kelvin_from_f(self.salt_f), kelvin_from_f(self.graphite_f));
         let dims = Dims::at(self.salt_f, self.graphite_f);
         let base = materials_with_dims(MoTreatment::Natural, self.salt_f, dims).len();
@@ -1761,7 +1767,7 @@ impl Study {
         if let Some(z) = self.salt_level_cm {
             core = core.salt_level(z);
         }
-        core.geometry()
+        core.openmc_geometry(&[])
     }
 }
 

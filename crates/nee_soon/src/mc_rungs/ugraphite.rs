@@ -21,7 +21,7 @@
 use crate::nostd_prelude::*;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::material::material::Material;
-use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube;
+use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube_model_geometry;
 use outram_mc_libs::vv::ugraphite as vv;
 
 pub use vv::TEMPERATURE_K;
@@ -60,7 +60,12 @@ pub fn materials() -> Vec<Material> {
 
 /// The reflective cube filled with material 0.
 pub fn build_geometry() -> Geometry {
-    homogeneous_cube(HALF_CM, 0, TEMPERATURE_K)
+    openmc_geometry().lower().geometry
+}
+
+/// [`build_geometry`] as `openmc.Geometry`, for `openmc.Model`.
+pub fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry {
+    homogeneous_cube_model_geometry(HALF_CM, 0, TEMPERATURE_K)
 }
 
 #[cfg(test)]

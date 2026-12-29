@@ -127,7 +127,7 @@ pub fn run_case(
         CaseModel::FullCore { layers } => {
             let core = assemble_explicit_triso(RINGS, layers, 0);
             let (s, e) = (fissile_source_box(&core), fissile_entropy_mesh(&core));
-            (core.geometry, s, e)
+            (core.model_geometry, s, e)
         }
         CaseModel::Cell(kind) => {
             let cell = match kind {
@@ -135,7 +135,7 @@ pub fn run_case(
                 CellKind::SekerCluster { rings } => Htr10Cell::seker_cluster(rings),
             };
             let (s, e) = (cell.source_box(), cell.entropy_mesh());
-            (cell.geometry, s, e)
+            (cell.model_geometry, s, e)
         }
     };
     let majorant = bed_majorant(&mats, &nucs);
@@ -213,7 +213,7 @@ pub fn run_case(
 /// One transport pass, reporting every tenth of its generations.
 #[allow(clippy::too_many_arguments)]
 fn transport(
-    geometry: &outram_mc_libs::geometry::geometry::Geometry,
+    geometry: &outram_mc_libs::outrammc::Geometry,
     mats: &[outram_mc_libs::material::material::Material],
     nucs: &[outram_mc_libs::material::nuclide::Nuclide],
     majorant: &outram_mc_libs::pebble_beds::delta_tracking::Majorant,
@@ -227,7 +227,9 @@ fn transport(
 ) -> (KeffResult, f64) {
     let t = Instant::now();
     let step = (generations / 10).max(1);
-    let res = match outram_mc_libs::outrammc::Model::from_parts(geometry, mats, source, settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(entropy)).run_with_progress(nucs, Some(tally), |g: GenerationProgress| {
+    let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), outram_mc_libs::outrammc::Settings::from_keff(settings, source));
+    model.materials = mats.to_vec();
+    let res = match model.majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(entropy)).run_with_progress(nucs, Some(tally), |g: GenerationProgress| {
             if (g.index + 1) % step == 0 {
                 say(&format!(
                     "{label} pass: generation {}/{generations}, k {:.5}, {:.0} s",

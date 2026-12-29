@@ -30,7 +30,7 @@ use outram_mc_libs::vv::ugraphite as vv;
 // The model half (tapes, indices, mixture, materials, cube) moved to
 // `nee_soon::mc_rungs::ugraphite` (gh:#1742, 2026-11-25); the data builder,
 // which processes through the browser's cache, stays here.
-pub use nee_soon::mc_rungs::ugraphite::{build_geometry, materials, HALF_CM, JOBS, N_U235, N_U238, TEMPERATURE_K};
+pub use nee_soon::mc_rungs::ugraphite::{build_geometry, openmc_geometry, materials, HALF_CM, JOBS, N_U235, N_U238, TEMPERATURE_K};
 
 /// Incremental processing, one job per call, as `load_nuclides` in
 /// `examples/common/ugraphite_common.rs` does from files: RECONR + BROADR to

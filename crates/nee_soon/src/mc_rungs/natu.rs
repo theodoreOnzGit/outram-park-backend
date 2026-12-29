@@ -88,8 +88,8 @@ impl CsgModel for Natu {
     fn materials() -> Vec<Material> {
         vec![material()]
     }
-    fn geometry() -> Geometry {
-        geometry()
+    fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry {
+        model_geometry()
     }
     fn source_box() -> SourceBox {
         SourceBox { lower: Position::new(-HALF_X, -HALF_YZ, -HALF_YZ), upper: Position::new(HALF_X, HALF_YZ, HALF_YZ) }

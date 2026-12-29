@@ -64,7 +64,6 @@ use outram_mc_libs::outrammc as openmc;
 
 use petir::mathf::RealMath;
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -96,8 +95,15 @@ fn materials() -> Vec<Material> {
     ]
 }
 
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    outram_mc_libs::vv::square_pin_cell(r_fuel, half, 293.6)
+/// `openmc.Model(geometry, settings)` with `materials` in the geometry's slots.
+fn pin_model(geometry: &outram_mc_libs::outrammc::Geometry, materials: &[Material], settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+    let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), settings);
+    model.materials = materials.to_vec();
+    model
+}
+
+fn pincell(r_fuel: f64, half: f64) -> outram_mc_libs::outrammc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &outram_mc_libs::outrammc::Material::new("fuel"), &outram_mc_libs::outrammc::Material::new("moderator"))
 }
 
 fn settings() -> KeffSettings {
@@ -120,10 +126,10 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 
     // Two passes over the same model at the same seed.
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let mc = match pin_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match pin_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,
@@ -336,9 +342,9 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ce = match pin_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match pin_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(&groups, &names, &scalar, &matrix, settings().n_active as u64)
         .expect("condensation");
     assert!(lib.zones.iter().all(|z| z.sigma.is_some()), "condense carries sigma");
@@ -360,12 +366,12 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
     );
     assert!(fast_mult >= 1.0);
     let mg_settings = outram_mc_libs::outrammc::Settings::eigenvalue(2000, 70, 20).seed(SEED);
-    let mg = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&mg_lib);
+    let mg = outram_mc_libs::outrammc::Model::new(geom.clone(), mg_settings.clone().source(src)).run_mg(&mg_lib);
     // The ablation, for the multiplicity's worth on this cell.
     let ablated = lib
         .to_physics_mg_without_multiplicity()
         .expect("ablation converts");
-    let mg_off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&ablated);
+    let mg_off = outram_mc_libs::outrammc::Model::new(geom.clone(), mg_settings.clone().source(src)).run_mg(&ablated);
     println!(
         "MG k without multiplicity = {:.5} +/- {:.5}; with minus without = {:+.0} pcm",
         mg_off.k_mean,

@@ -43,7 +43,7 @@ use outram_mc_libs::outrammc as openmc;
 
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -63,7 +63,7 @@ const HALF: f64 = 10.0;
 const VOLUME_M3: f64 = 0.008;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
-    let geometry = outram_mc_libs::vv::reflective_cube(HALF, 293.6);
+    let geometry = outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
     let materials = vec![match openmc::Material::new("uranium").id(1).set_densities(&["U235", "U238"], &[2.0e-2, 2.5e-2]).bind_names(&["U235", "U238"]) {

@@ -73,7 +73,7 @@ use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::{
     lumped_cell_mesh, LumpedThermal, RegionKernel,
 };
 use outram_foam_basic_lib::prelude::{BoundaryCondition, Field, PatchField, VolScalarField};
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -231,6 +231,13 @@ pub struct McGenFoamDirect {
 }
 
 impl McGenFoamDirect {
+    /// `openmc.Model(geometry, settings)` with this driver's materials.
+    fn model(&self) -> outram_mc_libs::outrammc::Model {
+        let mut model = outram_mc_libs::outrammc::Model::new(self.geometry.clone(), outram_mc_libs::outrammc::Settings::from_keff(&self.settings, self.source));
+        model.materials = self.materials.clone();
+        model
+    }
+
     /// A direct coupling of `geometry` to a GeN-Foam lumped thermal region.
     ///
     /// `power` is the reactor's thermal power, which drives the thermal model;
@@ -356,9 +363,9 @@ impl McGenFoamDirect {
             // 1. Transport at the current fuel temperature.
             let t_before = self.settings.temperature_k;
             let mc = if self.majorants.is_empty() {
-                match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+                match self.model().run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
             } else {
-                match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+                match self.model().majorants(&self.majorants).run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
             };
 
             // 2. Hand the power density to the coupling region, in the field

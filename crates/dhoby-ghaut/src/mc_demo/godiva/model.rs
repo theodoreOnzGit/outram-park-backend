@@ -26,7 +26,7 @@ use outram_mc_libs::vv::godiva;
 // The model half (tapes, U-235's index, the sphere) moved to
 // `nee_soon::mc_rungs::godiva` (gh:#1742, 2026-11-25); the data builder,
 // which processes through the browser's cache, stays here.
-pub use nee_soon::mc_rungs::godiva::{build_geometry, JOBS, N_U235, RADIUS_CM, TEMPERATURE_K};
+pub use nee_soon::mc_rungs::godiva::{build_geometry, openmc_geometry, JOBS, N_U235, RADIUS_CM, TEMPERATURE_K};
 
 /// Incremental processing, one [`Job`] per call.
 pub struct DataBuilder {

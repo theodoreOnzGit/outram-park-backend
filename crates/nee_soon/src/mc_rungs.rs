@@ -103,7 +103,12 @@ pub trait CsgModel {
         None
     }
     fn materials() -> Vec<Material>;
-    fn geometry() -> Geometry;
+    /// The case as `openmc.Geometry`, for `openmc.Model`.
+    fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry;
+    /// [`Self::openmc_geometry`], lowered.
+    fn geometry() -> Geometry {
+        Self::openmc_geometry().lower().geometry
+    }
     /// Where the first generation of a k-eigenvalue run starts.
     fn source_box() -> SourceBox;
     /// The box the source-entropy mesh covers: every place a fission can

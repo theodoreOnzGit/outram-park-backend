@@ -210,6 +210,11 @@ pub fn s_particle(i: usize) -> usize { 8 + 5 * i }
 /// The materials here only fix which index each cell holds; their
 /// compositions are [`NuclearData::assemble`]'s, which needs the loaded AWRs.
 pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
+    openmc_geometry(centres).lower().geometry
+}
+
+/// [`build_geometry`] as `openmc.Geometry`, for `openmc.Model`.
+pub fn openmc_geometry(centres: &[(f64, f64)]) -> outram_mc_libs::outrammc::Geometry {
     let materials = MATERIAL_NAMES.map(openmc::Material::new);
     let p = half_pitch();
     let reflect = |s: Surface| s.boundary_type(BoundaryType::Reflective);
@@ -243,7 +248,7 @@ pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
             cells.push(cell(m, region));
         }
     }
-    openmc::Geometry::new(cells).materials(&materials.each_ref()).lower().geometry
+    openmc::Geometry::new(cells).materials(&materials.each_ref())
 }
 
 // ─── Nuclear data ────────────────────────────────────────────────────────────

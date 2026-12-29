@@ -65,7 +65,6 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::diffusion::{
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::CrossSectionData;
 use outram_foam_basic_lib::interface::one_dimensional_meshing::create_one_d_mesh;
 use outram_foam_basic_lib::prelude::{BoundaryCondition, FvMesh};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -97,10 +96,17 @@ fn materials() -> Vec<Material> {
     }]
 }
 
+/// `openmc.Model(geometry, settings)` with `materials` in the geometry's slots.
+fn infinite_model(geometry: &outram_mc_libs::outrammc::Geometry, materials: &[Material], settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+    let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), settings);
+    model.materials = materials.to_vec();
+    model
+}
+
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so
 /// the Monte Carlo eigenvalue is `k_inf` with no leakage to model.
-fn infinite_medium() -> Geometry {
-    outram_mc_libs::vv::reflective_cube(HALF, 293.6)
+fn infinite_medium() -> outram_mc_libs::outrammc::Geometry {
+    outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6)
 }
 
 /// ~~800 particles, 60 active batches~~ **CHANGED 2026-12-24**: at 48 000
@@ -141,10 +147,10 @@ fn genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs() {
 
     // ── 1. Monte Carlo: the reference eigenvalue, and the MGXS ───────────────
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let mc = match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,

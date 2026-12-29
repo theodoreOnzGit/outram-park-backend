@@ -148,9 +148,26 @@ impl<C: CsgCase> RungBuilder for Builder<C> {
     }
 }
 
+/// `openmc.Model(geometry)` for watched neutrons; [`watch_model`] completes it.
+#[must_use]
+pub fn watch_base(geometry: outram_mc_libs::outrammc::Geometry) -> outram_mc_libs::outrammc::Model {
+    outram_mc_libs::outrammc::Model::new(geometry, outram_mc_libs::outrammc::Settings::fixed_source(1, 1))
+}
+
+/// The model one watched neutron runs: `base`'s geometry with `materials`,
+/// `settings` and a point `source`.
+#[must_use]
+pub fn watch_model(base: &outram_mc_libs::outrammc::Model, materials: &[Material], settings: outram_mc_libs::outrammc::Settings, source: FixedSource) -> outram_mc_libs::outrammc::Model {
+    let mut model = base.clone().with_settings(settings).with_source(source);
+    model.materials = materials.to_vec();
+    model
+}
+
 /// A case with its data processed and its geometry assembled.
 pub struct Physics {
     pub geometry: Geometry,
+    /// [`watch_base`] of [`Self::geometry`].
+    pub watch: outram_mc_libs::outrammc::Model,
     pub materials: Vec<Material>,
     pub nuclides: Vec<Nuclide>,
     pub source_box: SourceBox,
@@ -159,7 +176,7 @@ pub struct Physics {
 
 impl Physics {
     pub fn new<C: CsgCase>(nuclides: Vec<Nuclide>) -> Self {
-        Self { geometry: C::geometry(), materials: C::materials(), nuclides, source_box: C::source_box(), temperature_k: C::TEMPERATURE_K }
+        Self { geometry: C::geometry(), watch: watch_base(C::openmc_geometry()), materials: C::materials(), nuclides, source_box: C::source_box(), temperature_k: C::TEMPERATURE_K }
     }
 }
 
@@ -186,7 +203,7 @@ impl Chain {
         let birth_energy_ev = u235.sample_fission_energy(e_in, &mut self.rng);
         let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(splitmix(&mut self.rng)); s.max_secondaries = 0; s };
         let mut recorder = TrackRecorder::new(1, C::MAX_STATES);
-        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).with_settings(settings.clone()).with_source(FixedSource::Point { r: birth, energy_ev: birth_energy_ev }).run_fixed_source_traced(&phys.nuclides, None, Some(&mut recorder), None, None);
+        watch_model(&phys.watch, &phys.materials, settings.clone(), FixedSource::Point { r: birth, energy_ev: birth_energy_ev }).run_fixed_source_traced(&phys.nuclides, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

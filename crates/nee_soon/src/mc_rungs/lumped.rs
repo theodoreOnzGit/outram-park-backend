@@ -18,7 +18,7 @@ use crate::nostd_prelude::*;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
-use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_geometry;
+use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_model_geometry;
 use outram_mc_libs::vv::ugraphite as vv;
 
 pub use super::ugraphite::TEMPERATURE_K;
@@ -46,8 +46,13 @@ pub fn materials() -> Vec<Material> {
 /// The cell, as `ws_cell(r, R)` in the example: lump (material 0) to `r`,
 /// graphite (material 1) to `R` in two shells, white boundary at `R`.
 pub fn build_geometry() -> Geometry {
+    openmc_geometry().lower().geometry
+}
+
+/// [`build_geometry`] as `openmc.Geometry`, for `openmc.Model`.
+pub fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry {
     let (r, big_r) = (LUMP_R_CM, cell_r());
-    fhr_pebble_geometry(0.0, r, 0.5 * (r + big_r), big_r, 0, 1, 1, BoundaryType::White, TEMPERATURE_K)
+    fhr_pebble_model_geometry(0.0, r, 0.5 * (r + big_r), big_r, 0, 1, 1, BoundaryType::White, TEMPERATURE_K)
 }
 
 #[cfg(test)]
