@@ -15,17 +15,14 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use std::time::Instant;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::REBOUND_MAJORANT_MARGIN;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
@@ -42,10 +39,6 @@ fn nuclides() -> Vec<Nuclide> {
         .iter()
         .map(|n| Nuclide::from_core(n).expect("embedded evaluation"))
         .collect()
-}
-
-fn comp(nuclide_idx: usize, atom_density: f64) -> NuclideComponent {
-    NuclideComponent::new(nuclide_idx, atom_density)
 }
 
 /// Fuel (LEU in graphite), graphite, dilute graphite "gas".
@@ -81,45 +74,35 @@ fn shells(r_out: f64, middle: Middle, delta: bool) -> Geometry {
 
 /// [`shells`] with every material cell declaring `cell_t` (`None`: unset).
 fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Geometry {
-    let sphere = |r, bc| {
-        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
+    // Cell temperatures are unset (`None`) unless given: every test here sets
+    // the temperature on the MATERIAL. Since GitHub #313 a declared cell
+    // temperature overrides the material's, so the former literal 293.6 K
+    // turned the hot-material runs cold while the majorant was still built over
+    // the hot materials (2432 violations, 2026-11-14).
+    let fills = [openmc::Material::new("fuel"), openmc::Material::new("middle"), openmc::Material::new("outer")];
+    let outer = openmc::Sphere(openmc::cm_exact(r_out)).reflective();
+    let inner = openmc::Sphere(openmc::cm_exact(2.0));
+    let mid = openmc::Sphere(openmc::cm_exact(3.0));
+    let declared = |cell: openmc::Cell| match cell_t {
+        Some(t) => cell.temperature(openmc::at_kelvin(t)),
+        None => cell,
     };
-    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = (outside(1) & inside(2)).tokens();
-    let root = Cell::fill(
-        1,
-        inside(0).tokens(),
-        CellFill::Universe(1),
-        Position::ZERO,
-    );
-    Geometry {
-        surfaces: vec![
-            sphere(r_out, BoundaryType::Reflective),
-            sphere(2.0, BoundaryType::Transmissive),
-            sphere(3.0, BoundaryType::Transmissive),
-        ],
-        cells: vec![
-            // Cell temperatures are unset (`None`): every test here sets the
-            // temperature on the MATERIAL. Since GitHub #313 a declared cell
-            // temperature overrides the material's, so the former literal 293.6 K
-            // turned the hot-material runs cold while the majorant was still built
-            // over the hot materials (2432 violations, 2026-11-14).
-            Cell::material(10, inside(1).tokens(), 0, cell_t),
-            match middle {
-                Middle::Graphite => Cell::material(11, shell, 1, cell_t),
-                Middle::Void => Cell::fill(11, shell, CellFill::Void, Position::ZERO),
-            },
-            Cell::material(12, outside(2).tokens(), 2, cell_t),
-            if delta { root.delta_tracked(0) } else { root },
-        ],
-        universes: vec![
-            Universe::new(0, vec![3]),
-            Universe::new(1, vec![0, 1, 2]),
-        ],
-        lattices: vec![],
-        root_universe: 0,
-        albedos: Vec::new(),
+    let shell = !&inner & -&mid;
+    let middle_cell = match middle {
+        Middle::Graphite => declared(openmc::Cell::new(&fills[1], shell).id(11)),
+        Middle::Void => openmc::Cell::new(openmc::Fill::Void, shell).id(11),
+    };
+    let universe = openmc::Universe::new(vec![
+        declared(openmc::Cell::new(&fills[0], -&inner).id(10)),
+        middle_cell,
+        declared(openmc::Cell::new(&fills[2], !&mid).id(12)),
+    ])
+    .id(1);
+    let mut root = openmc::Cell::new(&universe, -&outer).id(1);
+    if delta {
+        root = root.delta_tracked(0);
     }
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {

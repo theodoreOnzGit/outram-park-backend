@@ -65,27 +65,16 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material;
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
 /// Inner sphere radius \[cm\] of the nested universe used throughout.
 const R_INNER: f64 = 1.0;
 /// Outer (root) sphere radius \[cm\].
 const R_ROOT: f64 = 10.0;
-
-fn sphere(x0: f64, y0: f64, z0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(x0, y0, z0, r, bc)
-}
-
-fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
 
 /// A two-level geometry: a root sphere filled by a universe that holds a small
 /// sphere of material 0 in a sea of material 1.
@@ -94,41 +83,20 @@ fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
 /// cell's translation. The identity under test is that
 /// `nested(ZERO, t) == nested(t, ZERO)`.
 fn nested(surface_centre: Position, translation: Position) -> Geometry {
-    Geometry {
-        surfaces: vec![
-            // 0 — root boundary, always at the origin, never translated.
-            sphere(0.0, 0.0, 0.0, R_ROOT, BoundaryType::Vacuum),
-            // 1 — the inner sphere, declared inside the nested universe.
-            sphere(
-                surface_centre.x,
-                surface_centre.y,
-                surface_centre.z,
-                R_INNER,
-                BoundaryType::Transmissive,
-            ),
-        ],
-        cells: vec![
-            // 0 — root fill cell, inside surface 0, filled by universe 1.
-            Cell::fill(
-                1,
-                inside(0).tokens(),
-                CellFill::Universe(1),
-                translation,
-            ),
-            // 1 — inner: material 0.
-            Cell::material(2, inside(1).tokens(), 0, 293.6),
-            // 2 — outer: material 1. Unbounded in the nested universe; clipped
-            //     by cell 0's own region, exactly as OpenMC does it.
-            Cell::material(3, outside(1).tokens(), 1, 293.6),
-        ],
-        universes: vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-        ],
-        lattices: vec![],
-        root_universe: 0,
-        albedos: Vec::new(),
-    }
+    let [a, b] = [openmc::Material::new("inner"), openmc::Material::new("outer")];
+    let root = openmc::Sphere(openmc::cm_exact(R_ROOT)).vacuum();
+    let c = surface_centre;
+    let inner = openmc::SphereAt([c.x, c.y, c.z].map(openmc::cm_exact), openmc::cm_exact(R_INNER));
+    let t = openmc::at_kelvin(293.6);
+    let universe = openmc::Universe::new(vec![
+        openmc::Cell::new(&a, -&inner).id(2).temperature(t),
+        openmc::Cell::new(&b, !&inner).id(3).temperature(t),
+    ])
+    .id(1);
+    openmc::Geometry::new(vec![openmc::Cell::new(&universe, -&root).id(1).translation_at(translation)])
+        .materials(&[&a, &b])
+        .lower()
+        .geometry
 }
 
 /// The translations swept by every equivalence test: zero, each axis alone,
@@ -536,43 +504,6 @@ fn surface_crossing_agrees_under_translation() {
 /// `lower_left` by `+t`.
 #[test]
 fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
-    /// 2x2x1 rectangular lattice of unit pitch; tile universes alternate
-    /// between a material-0 universe and a material-1 universe so the tile
-    /// index is observable in the located material.
-    fn lattice_geom(lower_left: Position, translation: Position) -> Geometry {
-        Geometry {
-            surfaces: vec![sphere(0.0, 0.0, 0.0, R_ROOT, BoundaryType::Vacuum)],
-            cells: vec![
-                Cell::fill(
-                    1,
-                    inside(0).tokens(),
-                    CellFill::Lattice(0),
-                    translation,
-                ),
-                // Universe 1 tile — all material 0.
-                Cell::material(2, vec![], 0, 293.6),
-                // Universe 2 tile — all material 1.
-                Cell::material(3, vec![], 1, 293.6),
-            ],
-            universes: vec![
-                Universe::new(0, vec![0]),
-                Universe::new(1, vec![1]),
-                Universe::new(2, vec![2]),
-            ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 1,
-                n: [2, 2, 1],
-                lower_left,
-                pitch: [1.0, 1.0, 1.0],
-                // (ix, iy) -> universe: checkerboard.
-                universes: vec![1, 2, 2, 1],
-                outer: Some(1),
-            })],
-            root_universe: 0,
-            albedos: Vec::new(),
-        }
-    }
-
     // ~~An empty region means "contains everything" only if the RPN evaluator
     // says so; it returns false on an empty stack. So give the tile cells a
     // region that is always true by using the root sphere's inside~~
@@ -659,47 +590,11 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
 /// commit before `c8d421ac9`.
 #[test]
 fn keff_is_bit_identical_under_the_translation_identity() {
-    use outram_mc_libs::material::material::Material;
+    
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::physics::transport_csg::{SourceBox};
 
-    /// ICSBEP HEU-MET-FAST-001 sphere radius \[cm\].
-    const R_FUEL: f64 = 8.7407;
-    /// Vacuum boundary, far enough out that the translated ball still fits.
-    const R_OUTER: f64 = 30.0;
-
-    /// A bare HEU ball living in a nested universe, either translated by `t` or
-    /// declared at `t` — the same two constructions as everywhere above.
-    fn ball(surface_centre: Position, translation: Position) -> Geometry {
-        Geometry::new(vec![
-                sphere(0.0, 0.0, 0.0, R_OUTER, BoundaryType::Vacuum),
-                sphere(
-                    surface_centre.x,
-                    surface_centre.y,
-                    surface_centre.z,
-                    R_FUEL,
-                    BoundaryType::Transmissive,
-                ),
-            ], vec![
-                Cell::fill(
-                    1,
-                    inside(0).tokens(),
-                    CellFill::Universe(1),
-                    translation,
-                ),
-                Cell::material(2, inside(1).tokens(), 0, 293.6),
-                Cell::fill(
-                    3,
-                    outside(1).tokens(),
-                    CellFill::Void,
-                    Position::ZERO,
-                ),
-            ], vec![
-                Universe::new(0, vec![0]),
-                Universe::new(1, vec![1, 2]),
-            ], vec![], 0)
-    }
 
     let nuclides = vec![
         Nuclide::from_core("U234").unwrap(),
@@ -757,4 +652,52 @@ fn keff_is_bit_identical_under_the_translation_identity() {
          control {:.6} differs as required",
         translated.k_mean, moved.k_mean, untranslated.k_mean
     );
+}
+
+/// 2x2x1 rectangular lattice of unit pitch; tile universes alternate
+/// between a material-0 universe and a material-1 universe so the tile
+/// index is observable in the located material.
+fn lattice_geom(lower_left: Position, translation: Position) -> Geometry {
+    let [a, b] = [openmc::Material::new("a"), openmc::Material::new("b")];
+    let t = openmc::at_kelvin(293.6);
+    let tile = |id, fill| {
+        openmc::Universe::new(vec![openmc::Cell::new(fill, openmc::Region::all()).id(id + 1).temperature(t)]).id(id)
+    };
+    let [u1, u2] = [tile(1, &a), tile(2, &b)];
+    // Rows are written top down, as in OpenMC.
+    let lattice = openmc::RectLattice::from_cm(
+        [lower_left.x, lower_left.y, lower_left.z],
+        [1.0; 3],
+        vec![vec![vec![u2.clone(), u1.clone()], vec![u1.clone(), u2]]],
+    )
+    .outer(&u1);
+    let root = openmc::Sphere(openmc::cm_exact(R_ROOT)).vacuum();
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, -&root).id(1).translation_at(translation)])
+        .materials(&[&a, &b])
+        .lower()
+        .geometry
+}
+
+
+/// ICSBEP HEU-MET-FAST-001 sphere radius \[cm\].
+const R_FUEL: f64 = 8.7407;
+/// Vacuum boundary, far enough out that the translated ball still fits.
+const R_OUTER: f64 = 30.0;
+
+/// A bare HEU ball living in a nested universe, either translated by `t` or
+/// declared at `t` — the same two constructions as everywhere above.
+fn ball(surface_centre: Position, translation: Position) -> Geometry {
+    let fill = openmc::Material::new("Godiva HEU");
+    let outer = openmc::Sphere(openmc::cm_exact(R_OUTER)).vacuum();
+    let c = surface_centre;
+    let fuel = openmc::SphereAt([c.x, c.y, c.z].map(openmc::cm_exact), openmc::cm_exact(R_FUEL));
+    let universe = openmc::Universe::new(vec![
+        openmc::Cell::new(&fill, -&fuel).id(2).temperature(openmc::at_kelvin(293.6)),
+        openmc::Cell::new(openmc::Fill::Void, !&fuel).id(3),
+    ])
+    .id(1);
+    openmc::Geometry::new(vec![openmc::Cell::new(&universe, -&outer).id(1).translation_at(translation)])
+        .materials(&[&fill])
+        .lower()
+        .geometry
 }

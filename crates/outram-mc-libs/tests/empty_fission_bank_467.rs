@@ -24,12 +24,10 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material;
-use outram_mc_libs::geometry::cell::{inside, outside, CellFill};
-use outram_mc_libs::geometry::cell::Cell;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -192,6 +190,20 @@ fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     assert_eq!((e.generations_completed, e.generations_requested), (0, 1));
 }
 
+fn void_shell_geometry() -> Geometry {
+    let fill = openmc::Material::new("fill");
+    let inner = openmc::Sphere(openmc::cm_exact(8.74));
+    let outer = openmc::Sphere(openmc::cm_exact(20.0)).vacuum();
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fill, -&inner).id(1).temperature(t),
+        openmc::Cell::new(openmc::Fill::Void, !&inner & -&outer).id(2).temperature(t),
+    ])
+    .materials(&[&fill])
+    .lower()
+    .geometry
+}
+
 /// gh:#2197: `source_only_fissionable: false` places sites where OpenMC's
 /// unrestricted `box` source does, fuel or not. The box here lies wholly in the
 /// void around a fuel sphere, so the default keeps no point and the
@@ -200,19 +212,7 @@ fn a_bank_that_dies_in_the_last_generation_is_an_error() {
 fn an_unrestricted_source_keeps_points_outside_the_fuel() {
     use outram_mc_libs::physics::transport_csg::CsgPowerIteration;
     let (_, mats, nucs, _) = heu_sphere(8.74);
-    let void = Geometry::new(
-        vec![
-            SurfaceKind::sphere(0.0, 0.0, 0.0, 8.74, BoundaryType::Transmissive),
-            SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Vacuum),
-        ],
-        vec![
-            Cell::material(1, inside(0).tokens(), 0, 293.6),
-            Cell { fill: CellFill::Void, ..Cell::material(2, (outside(0) & inside(1)).tokens(), 0, 293.6) },
-        ],
-        vec![Universe::new(0, vec![0, 1])],
-        vec![],
-        0,
-    );
+    let void = void_shell_geometry();
     let in_void = SourceBox { lower: Position::new(10.0, 0.0, 0.0), upper: Position::new(11.0, 1.0, 1.0) };
     let sites = |only| {
         let settings = KeffSettings { n_particles: 5, source_only_fissionable: only, ..KeffSettings::default() };

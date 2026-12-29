@@ -57,17 +57,14 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::scoring::{ScorePoint};
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
 use outram_blender::unstructured::{Element, ElementKind, LengthUnit, UnstructuredMesh};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounded_delta_flight_visiting, DeltaStep, Majorant};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -340,14 +337,10 @@ fn endf(name: &str, file: &str) -> Option<Nuclide> {
 fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
     let h = 0.5 * a;
     let r = bcc_radius(a);
-    let mut surfaces = vec![
-        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::x_plane(h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(h, BoundaryType::Reflective),
-    ];
+    let [fuel, gas] = [openmc::Material::new("fuel"), openmc::Material::new("gas")];
+    let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let mut centres = vec![(0.0, 0.0, 0.0)];
     for sx in [-h, h] {
         for sy in [-h, h] {
@@ -356,45 +349,22 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
             }
         }
     }
-    let first_sphere = surfaces.len();
-    for &(x0, y0, z0) in &centres {
-        surfaces.push(SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive));
+    let spheres: Vec<openmc::Surface> = centres
+        .iter()
+        .map(|&(x, y, z)| openmc::SphereAt([x, y, z].map(openmc::cm_exact), openmc::cm_exact(r)))
+        .collect();
+    let t = openmc::at_kelvin(TEMP);
+    let mut inner: Vec<openmc::Cell> =
+        spheres.iter().zip(10..).map(|(s, id)| openmc::Cell::new(&fuel, -s).id(id).temperature(t)).collect();
+    let between = spheres[1..].iter().fold(!&spheres[0], |region, s| region & !s);
+    inner.push(openmc::Cell::new(&gas, between).id(30).temperature(t));
+    let lattice_cell = openmc::Universe::new(inner).id(1);
+    let cube = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let mut root = openmc::Cell::new(&lattice_cell, cube).id(1);
+    if delta {
+        root = root.delta_tracked(0);
     }
-    let hs = |i: usize, sense| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense,
-    };
-    // Universe 1: nine sphere cells (pebble, material 0) and the gas between
-    // them (material 1). The spheres do not overlap (centre-corner 0.866 a,
-    // corner-corner a, both > 2 r = 0.835 a).
-    let mut cells = Vec::new();
-    let mut inner = Vec::new();
-    for k in 0..centres.len() {
-        inner.push(cells.len());
-        cells.push(Cell::material(
-            10 + k as i32,
-            inside(first_sphere + k).tokens(),
-            0,
-            TEMP,
-        ));
-    }
-    let mut gas_region = outside(first_sphere).tokens();
-    for k in 1..centres.len() {
-        gas_region.push(hs(first_sphere + k, HalfSpaceSense::Outside));
-        gas_region.push(RegionToken::Intersection);
-    }
-    inner.push(cells.len());
-    cells.push(Cell::material(30, gas_region, 1, TEMP));
-    // Universe 0: the reflective cube filled with universe 1.
-    let mut cube = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    cube.shrink_to_fit();
-    let root = Cell::fill(1, cube, CellFill::Universe(1), Position::ZERO);
-    let root_idx = cells.len();
-    cells.push(if delta { root.delta_tracked(0) } else { root });
-    Geometry::new(surfaces, cells, vec![
-            Universe::new(0, vec![root_idx]),
-            Universe::new(1, inner),
-        ], vec![], 0)
+    openmc::Geometry::new(vec![root]).materials(&[&fuel, &gas]).lower().geometry
 }
 
 const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];
