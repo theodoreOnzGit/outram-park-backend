@@ -186,7 +186,7 @@ mod desktop {
             "{HISTORIES} histories x [{INACTIVE} + {ACTIVE}], tallying flux in {N_BINS} log bins…"
         );
         let t = Instant::now();
-        let k = match { let mut model = outram_mc_libs::outrammc::Model::new(godiva_geometry(), outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = &materials.to_vec(); model }.run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let k = match { let mut model = outram_mc_libs::outrammc::Model::new(godiva_geometry(), outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = materials.to_vec(); model }.run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "  k_eff = {:.5} ± {:.5}   ({:.1} s)",
             k.k_mean,

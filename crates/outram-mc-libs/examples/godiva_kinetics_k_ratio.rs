@@ -112,6 +112,7 @@ fn main() {
     // The check that has to come FIRST: a zero beta on this path means the
     // evaluations carry no MT=455, not that the system has no delayed
     // neutrons.
+    let (_, mats) = outram_mc_libs::vv::bare_sphere(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES);
     let complete = kinetics::delayed_data_is_complete(&mats, &nucs);
     println!("GitHub #262 — Godiva beta_eff and Lambda by the k-ratio route");
     println!("  delayed data complete for every fissionable nuclide: {complete}");
