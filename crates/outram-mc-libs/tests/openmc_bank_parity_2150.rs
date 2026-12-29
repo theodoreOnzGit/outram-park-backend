@@ -49,11 +49,8 @@
 use outram_mc_libs::outrammc as openmc;
 use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::{self, cm};
@@ -920,51 +917,35 @@ fn fhr_materials() -> Vec<Material> {
 /// reflective sphere r = 3 -> pebble universe (fuel zone r < 1.9, graphite to
 /// 2.0, FLiBe) -> a 4x4x4 `create_triso_lattice` -> the particle.
 fn fhr_geometry(centres: &[Position]) -> Geometry {
-    use outram_mc_libs::geometry::cell::CellFill;
-    use outram_mc_libs::geometry::lattice::Lattice;
-    use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
-    let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
-    let h = |surface_idx: usize, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let both = |a, b| vec![a, b, RegionToken::Intersection];
-    let sphere = |r: f64, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    // 0 fuel zone, 1 pebble, 2 the deck's outermost (never reached), 3 the
-    // reflective boundary, 4..=8 the particle's layers.
-    let mut surfaces = vec![
-        sphere(1.9, BoundaryType::Transmissive),
-        sphere(2.0, BoundaryType::Transmissive),
-        sphere(4.0, BoundaryType::Vacuum),
-        sphere(3.0, BoundaryType::Reflective),
-    ];
-    for r_um in [215.0, 315.0, 350.0, 385.0, 700.0] {
-        surfaces.push(sphere(1e-4 * r_um, BoundaryType::Transmissive));
+    // Slots as `fhr_materials` lists them: kernel, buffer, IPyC, SiC, OPyC,
+    // graphite, FLiBe.
+    let fills = ["kernel", "buffer", "IPyC", "SiC", "OPyC", "graphite", "FLiBe"].map(openmc::Material::new);
+    // Surfaces in the order they are numbered: fuel zone, pebble, the deck's
+    // outermost (never reached), the reflective boundary, the particle layers.
+    let zone = openmc::Sphere(openmc::cm_exact(1.9));
+    let pebble = openmc::Sphere(openmc::cm_exact(2.0));
+    let outermost = openmc::Sphere(openmc::cm_exact(4.0)).vacuum();
+    let wall = openmc::Sphere(openmc::cm_exact(3.0)).reflective();
+    let layers = [215.0, 315.0, 350.0, 385.0, 700.0].map(|r_um| openmc::Sphere(openmc::cm_exact(1e-4 * r_um)));
+    let t = openmc::at_kelvin(FHR_TEMP_K);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let mut shells = vec![cell(6, 0, -&layers[0])];
+    for i in 1..layers.len() {
+        shells.push(cell(6 + i as i32, i, !&layers[i - 1] & -&layers[i]));
     }
-    let t = FHR_TEMP_K;
-    let origin = Position::new(0.0, 0.0, 0.0);
-    let mut cells = vec![
-        Cell::fill(1, vec![h(3, inside)], CellFill::Universe(1), origin),
-        Cell::fill(2, vec![h(0, inside)], CellFill::Universe(2), origin),
-        Cell::material(3, both(h(1, inside), h(0, outside)), 5, t),
-        Cell::material(4, both(h(1, outside), h(2, inside)), 6, t),
-        Cell::fill(5, vec![h(0, inside)], CellFill::Lattice(0), origin),
-        Cell::material(6, vec![h(4, inside)], 0, t),
-        Cell::material(7, both(h(4, outside), h(5, inside)), 1, t),
-        Cell::material(8, both(h(5, outside), h(6, inside)), 2, t),
-        Cell::material(9, both(h(6, outside), h(7, inside)), 3, t),
-        Cell::material(10, both(h(7, outside), h(8, inside)), 4, t),
-    ];
+    let particle = openmc::Universe::new(shells).id(3);
     let pitch = (1.9 - -1.9) / 4.0;
-    let lattice = create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: 425.0e-4, universe: 3 }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-1.9, -1.9, -1.9), pitch: [pitch; 3], shape: [4, 4, 4] }, 5, t, TrisoLatticeBase { surface: surfaces.len(), cell: cells.len(), universe: 4, lattice_id: 1 });
-    assert_eq!(lattice.partly_outside, 0);
-    let mut universes = vec![
-        Universe::new(0, vec![0]),
-        Universe::new(1, vec![1, 2, 3]),
-        Universe::new(2, vec![4]),
-        Universe::new(3, vec![5, 6, 7, 8, 9]),
-    ];
-    surfaces.extend(lattice.surfaces);
-    cells.extend(lattice.cells);
-    universes.extend(lattice.universes);
-    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lattice.lattice)], 0)
+    let lattice =
+        openmc::create_triso_lattice(centres, 425.0e-4, &particle, [-1.9; 3], [pitch; 3], [4; 3], &fills[5]);
+    let fuel_zone = openmc::Universe::new(vec![openmc::Cell::new(&lattice, -&zone).id(5)]).id(2);
+    let ball = openmc::Universe::new(vec![
+        openmc::Cell::new(&fuel_zone, -&zone).id(2),
+        cell(3, 5, -&pebble & !&zone),
+        cell(4, 6, !&pebble & -&outermost),
+    ])
+    .id(1);
+    let materials: Vec<&openmc::Material> = fills.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&ball, -&wall).id(1)]).materials(&materials).lower().geometry
 }
 
 /// One nuclide processed by the port at 600 K, written to `dir` as ACE (the

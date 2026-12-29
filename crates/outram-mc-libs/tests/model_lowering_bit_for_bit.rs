@@ -34,13 +34,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::geometry::cell::Cell;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as SphereSurface, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
@@ -100,18 +96,7 @@ fn low_tier() -> Vec<Nuclide> {
 #[test]
 fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let r = godiva::RADIUS_CM;
-    let hand = Geometry::new(vec![SurfaceKind::Sphere(SphereSurface {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc: BoundaryType::Vacuum,
-        })], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            godiva::TEMPERATURE_K,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let hand = outram_mc_libs::vv::one_sphere(r, BoundaryType::Vacuum, true, Some(293.6));
     let nuclides = low_tier();
     let (n, inactive, active, seed) = (400, 5, 10, 7);
     let low = LowKeffSettings {
