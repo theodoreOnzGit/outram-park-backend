@@ -38,7 +38,12 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_boron_bearing_material_carries_natural_b11",
     "crates/nee_soon/src/htr10_rmc/tests.rs::every_stated_quantity_closes_against_its_derivation",
     "crates/nee_soon/tests/htr10_correct_physics_is_default.rs::the_default_materials_carry_c13_helium_and_nickel",
+    "crates/nee_soon/tests/htr10_full_bed_round_trip.rs::the_model_run_from_its_xml_gives_the_record",
     "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::block_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::cluster_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::core_matches_openmc",
+    "crates/nee_soon/tests/httr_ladder_openmc.rs::pin_matches_openmc",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::natural_carbon_is_split_c12_c13_and_conserved",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::the_atom_densities_match_values_computed_independently_from_table_2",
     "crates/outram-mc-libs/src/pebble_beds/htr10/tests.rs::the_boron_readings_are_genuinely_different_compositions",
@@ -563,23 +568,23 @@ passed = [
     "#32",
     "#33",
     "#34",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
     "#41",
     "#42",
     "#43",
     "#44",
     "#45",
     "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
 ]
 failed = []
 
 [targeted_run]
-commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
+cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
 suite = "targeted"
 passed = [
     "#0",
@@ -594,7 +599,7 @@ passed = [
     "#15",
     "#17",
     "#19",
-    "#35",
+    "#36",
 ]
 failed = ["#13"]
 targets = [
@@ -620,6 +625,11 @@ targets = [
     "#19",
     "#31",
     "#35",
-    "#47",
-    "#48",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#52",
+    "#53",
 ]
