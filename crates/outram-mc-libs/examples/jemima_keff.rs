@@ -279,7 +279,6 @@ fn main() {
 
     // Oralloy (~16 % enriched; U-238 is 83 % of the heavy metal) and the
     // natural uranium reflector (99.3 % U-238): `vv::jemima::MATERIALS`.
-    let materials = jemima::materials();
 
     let geom = jemima::geometry();
     check_geometry(&geom);
@@ -313,7 +312,7 @@ fn main() {
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);
-    let mut result = match jemima::model(outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match jemima::model(outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     ens.push((result.k_mean - 1.0) * 1.0e5);
     outram_mc_libs::vv::report_transport_losses("jemima_keff seed 1", &result);
     outram_mc_libs::vv::report_source_convergence("jemima_keff seed 1", &result, settings.n_inactive);

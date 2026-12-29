@@ -13,7 +13,7 @@ use std::time::Instant;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::outrammc::{self as openmc, Lowered, Model};
+use outram_mc_libs::outrammc::{self as openmc, Model};
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::SourceBox;

@@ -192,7 +192,7 @@ mod desktop {
     use outram_mc_libs::physics::transport_csg::SourceBox;
     use outram_mc_libs::pebble_beds::delta_tracking::{bounding_audit_line, Majorant};
     use outram_mc_libs::pebble_beds::fhr_pebble::{
-        fhr_pebble_geometry, homogenise_by_volume, rpt_fuel_outer_radius, ExplicitTrisoPebble,
+        fhr_pebble_model_geometry, homogenise_by_volume, rpt_fuel_outer_radius, ExplicitTrisoPebble,
         TrisoSpec,
     };
     use outram_mc_libs::pebble_beds::crp_packing::pack_spheres_crp;
@@ -747,7 +747,7 @@ mod desktop {
             }
             let r_rpt_fuel_csg =
                 rpt_fuel_outer_radius(R_RPT_INNER, R_FUEL_ZONE, spec.packing_fraction);
-            let pebble_csg = fhr_pebble_geometry(
+            let pebble_csg = fhr_pebble_model_geometry(
                 R_RPT_INNER,
                 r_rpt_fuel_csg,
                 R_PEBBLE,
@@ -766,7 +766,7 @@ mod desktop {
                 },
                 ..Default::default()
             };
-            let r = outram_mc_libs::outrammc::Model::from_geometry(&pebble_csg, &mats).run_reactor_physics(&nucs, &cfg)
+            let r = { let mut model = outram_mc_libs::outrammc::Model::new(pebble_csg, outram_mc_libs::outrammc::Settings::from_keff(&cfg.keff, cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(&nucs, &cfg)
                 .expect("CSG reactor physics");
             eprintln!(
                 "  k_eff (ring-RPT, CSG sphere) = {:.5} ± {:.5}",
@@ -876,7 +876,7 @@ mod desktop {
         // 4. Ring-RPT pebble through the real CSG sphere geometry — this is
         //    directly comparable to the OpenMC RPT number (reflective sphere
         //    r = 3, no cube-corner coolant), and yields the six factors + spectrum.
-        let pebble = fhr_pebble_geometry(
+        let pebble = fhr_pebble_model_geometry(
             R_RPT_INNER,
             r_rpt_fuel,
             R_PEBBLE,
@@ -895,7 +895,7 @@ mod desktop {
             },
             ..Default::default()
         };
-        let rpt_csg = outram_mc_libs::outrammc::Model::from_geometry(&pebble, &mats).run_reactor_physics(&nucs, &rp_cfg)
+        let rpt_csg = { let mut model = outram_mc_libs::outrammc::Model::new(pebble, outram_mc_libs::outrammc::Settings::from_keff(&rp_cfg.keff, rp_cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(&nucs, &rp_cfg)
             .expect("ring-RPT CSG pebble reactor physics");
         eprintln!(
             "  k_eff (ring-RPT pebble, CSG sphere) = {:.5} ± {:.5}   leak {:.2e}",

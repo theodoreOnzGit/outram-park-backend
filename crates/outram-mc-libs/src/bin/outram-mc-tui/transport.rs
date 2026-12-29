@@ -91,7 +91,7 @@ pub fn run_case(preset: GeometryPreset, settings: RunSettings) -> Result<RunOutc
             source,
         } => {
             let (mut tally, edges) = new_spectrum_tally();
-            let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, source, &keff_settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+            let result = match { let mut model = outram_mc_libs::outrammc::Model::new(geom, outram_mc_libs::outrammc::Settings::from_keff(&keff_settings, source)); model.materials = materials.clone(); model }.run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
             let overlay = SpectrumOverlay::finish(
                 &tally,
                 &edges,

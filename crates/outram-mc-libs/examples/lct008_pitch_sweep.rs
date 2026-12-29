@@ -330,7 +330,7 @@ fn main() {
             ..Default::default()
         };
         let t = Instant::now();
-        let rep = outram_mc_libs::outrammc::Model::from_geometry(&geom, &materials).run_reactor_physics(&nuclides, &cfg)
+        let rep = { let mut model = outram_mc_libs::outrammc::Model::new(outram_mc_libs::vv::lct008::pin_cell_geometry(0.5 * pitch, R_FUEL, R_CLAD, TEMP_K), outram_mc_libs::outrammc::Settings::from_keff(&cfg.keff, cfg.source_box)); model.materials = materials.to_vec(); model }.run_reactor_physics(&nuclides, &cfg)
             .unwrap_or_else(|e| panic!("reactor-physics run at pitch {pitch}: {e:?}"));
         let secs = t.elapsed().as_secs_f64();
         let sf = &rep.six_factors;

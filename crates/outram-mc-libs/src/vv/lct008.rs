@@ -480,6 +480,14 @@ pub struct Model {
     uni_ids: Vec<i32>,
 }
 
+/// The case as a model: [`build_geometry_and_model`]'s geometry, rows top
+/// down, with `materials`. The geometry is read from the case's XML and its
+/// cells renumbered to `materials`' order, so it is set on the model directly.
+pub fn model(case: Case, materials: &[Material], source: SourceBox, settings: &crate::physics::keff::KeffSettings) -> openmc::Model {
+    let (geometry, _) = build_geometry_and_model(case, materials, true);
+    openmc::Model::from_parts(&geometry, materials, source, settings)
+}
+
 /// The case's CSG: surfaces, the nested lattices and the cells, in card
 /// order, with the lattice bookkeeping [`check_geometry`] needs.
 /// `reverse_rows` reads `<universes>` top row first (OpenMC's order, the
@@ -812,6 +820,11 @@ pub fn pin_source_box(r_fuel: f64) -> SourceBox {
 /// origin: fuel to `r_fuel`, clad to `r_clad`, water outside, every cell at
 /// `temp_k`.
 pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
+    pin_cell_geometry(half, r_fuel, r_clad, temp_k).lower().geometry
+}
+
+/// [`pin_cell`] unlowered, for `openmc.Model`.
+pub fn pin_cell_geometry(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> openmc::Geometry {
     // Placeholders that only fix the indices: 0 water, 1 fuel, 2 clad.
     let [water, fuel, clad] = ["water", "fuel", "clad"].map(openmc::Material::new);
     let fuel_surface = ZCylinder(cm_exact(r_fuel));
@@ -830,8 +843,6 @@ pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
         cell(&water, !&clad_surface),
     ])
     .materials(&[&water, &fuel, &clad])
-    .lower()
-    .geometry
 }
 
 #[cfg(test)]

@@ -15,7 +15,6 @@
 
 #![allow(dead_code)]
 
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -163,7 +162,7 @@ pub fn physics_config(seed: u64, source: SourceBox) -> ReactorPhysicsConfig {
 /// material here ([`UgData::bind`]); the fold of the thermal absorption reads
 /// its densities by role, so it follows the carbon onto its bound copies.
 pub fn run_case(
-    geom: &Geometry,
+    geom: &outram_mc_libs::outrammc::Geometry,
     mats: &[Material],
     data: &UgData,
     seed: u64,
@@ -181,7 +180,7 @@ pub fn run_case(
         },
     );
     let t0 = Instant::now();
-    let report = outram_mc_libs::outrammc::Model::from_geometry(geom, mats).run_reactor_physics(nuclides, &cfg).expect("reactor physics");
+    let report = { let mut model = outram_mc_libs::outrammc::Model::new(geom.clone(), outram_mc_libs::outrammc::Settings::from_keff(&cfg.keff, cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(nuclides, &cfg).expect("reactor physics");
     let wall_s = t0.elapsed().as_secs_f64();
     let sf = &report.six_factors;
     match split {

@@ -36,7 +36,6 @@
 //! used instead and the approximation is documented on the preset's `blurb()`
 //! and in the crate README.
 
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -222,7 +221,7 @@ impl GeometryPreset {
 pub enum BuiltCase {
     /// General CSG geometry, run through `outrammc::Model::run` (tally-capable).
     Csg {
-        geom: Geometry,
+        geom: openmc::Geometry,
         materials: Vec<Material>,
         nuclides: Vec<Nuclide>,
         source: SourceBox,
@@ -292,7 +291,7 @@ fn csg_case(geometry: openmc::Geometry, lower: [f64; 3], upper: [f64; 3]) -> Res
     let [x0, y0, z0] = lower;
     let [x1, y1, z1] = upper;
     Ok(BuiltCase::Csg {
-        geom: lowered.geometry,
+        geom: geometry,
         materials: lowered.materials,
         nuclides,
         source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },

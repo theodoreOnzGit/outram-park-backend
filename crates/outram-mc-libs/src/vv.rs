@@ -498,6 +498,12 @@ pub fn square_pin_cell(r_fuel_cm: f64, half_pitch_cm: f64, temperature_k: f64) -
 /// with `outrammc` and lowered, as cell 1.
 #[must_use]
 pub fn reflective_cube(half_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    reflective_cube_geometry(half_cm, temperature_k).lower().geometry
+}
+
+/// [`reflective_cube`] unlowered, for `openmc.Model`.
+#[must_use]
+pub fn reflective_cube_geometry(half_cm: f64, temperature_k: f64) -> crate::pyapi::Geometry {
     use crate::pyapi::{cm_exact, Cell, Material, XPlane, YPlane, ZPlane};
     let fill = Material::new("fill");
     let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
@@ -506,8 +512,6 @@ pub fn reflective_cube(half_cm: f64, temperature_k: f64) -> crate::geometry::geo
     let [z0, z1] = [-half_cm, half_cm].map(|z| ZPlane(cm_exact(z)).reflective());
     crate::pyapi::Geometry::new(vec![Cell::new(&fill, !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(1).temperature(t)])
         .materials(&[&fill])
-        .lower()
-        .geometry
 }
 
 /// An infinite cylinder about `z` of the caller's material 0 as cell 1, vacuum

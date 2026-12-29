@@ -277,7 +277,7 @@ mod energy_only_slowing_down;
 mod ugraphite_common;
 
 use energy_only_slowing_down::{slow_down, KernelOptions};
-use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube;
+use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube_model_geometry;
 use std::time::Instant;
 use ugraphite_common::{
     env_or, htr10_pebble_mix, load_nuclides, natural_mix, print_case, run_case, FuelSplit, Mix,
@@ -291,7 +291,7 @@ const HALF_CM: f64 = 50.0;
 
 /// The homogeneous medium: one material filling the reflective cube.
 fn run_homogeneous(label: &str, mix: Mix, data: &UgData, seed: u64) -> CaseResult {
-    let geom = homogeneous_cube(HALF_CM, 0, TEMP_K);
+    let geom = homogeneous_cube_model_geometry(HALF_CM, 0, TEMP_K);
     let mats = vec![mix.material(1, label)];
     run_case(&geom, &mats, data, seed, HALF_CM, FuelSplit::ByNuclide(mix))
 }

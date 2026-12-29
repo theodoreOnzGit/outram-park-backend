@@ -262,7 +262,6 @@ fn main() {
 
     // Three concentric spheres: solution, aluminium tank, water reflector,
     // vacuum at R_REFLECTOR (`vv::hst009::geometry`).
-    let geom = hst009::geometry();
 
     // Defaults 5000 x [40 + 120]; OUTRAM_NPART / OUTRAM_NINACTIVE /
     // OUTRAM_NACTIVE override them for profiling (`vv::bench_run_size`).
@@ -289,7 +288,7 @@ fn main() {
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);
-    let mut result = match { let mut model = hst009::model(outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = materials.clone(); model }.run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match { let mut model = hst009::model(outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = materials.clone(); model }.run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     ens.push((result.k_mean - 1.0) * 1.0e5);
     outram_mc_libs::vv::report_transport_losses("hst009_keff seed 1", &result);
     outram_mc_libs::vv::report_source_convergence("hst009_keff seed 1", &result, settings.n_inactive);

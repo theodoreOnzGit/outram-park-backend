@@ -144,7 +144,7 @@ mod desktop {
     use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
     use outram_mc_libs::physics::transport_csg::SourceBox;
     use outram_mc_libs::pebble_beds::fhr_pebble::{
-        fhr_pebble_geometry, homogenise_by_volume, rpt_fuel_outer_radius, TrisoSpec,
+        fhr_pebble_model_geometry, homogenise_by_volume, rpt_fuel_outer_radius, TrisoSpec,
     };
     use outram_mc_libs::geometry::position::Position;
     use outram_mc_libs::geometry::surface::BoundaryType;
@@ -503,7 +503,7 @@ mod desktop {
             p: Vec::new(),
             eps: Vec::new(),
         };
-        let pebble = fhr_pebble_geometry(
+        let pebble = fhr_pebble_model_geometry(
             R_RPT_INNER,
             r_fuel,
             R_PEBBLE,
@@ -525,7 +525,7 @@ mod desktop {
                 ..Default::default()
             };
             let r =
-                outram_mc_libs::outrammc::Model::from_geometry(&pebble, mats).run_reactor_physics(nucs, &cfg).expect("CSG reactor physics");
+                { let mut model = outram_mc_libs::outrammc::Model::new(pebble.clone(), outram_mc_libs::outrammc::Settings::from_keff(&cfg.keff, cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(nucs, &cfg).expect("CSG reactor physics");
             let (_e2, _f2, p2, eps2) = r.six_factors.two_group_openmc_convention();
             eprintln!(
                 "    {label} seed {seed:>3}: kfull = {:.15} k = {:.5} ± {:.5}, p = {p2:.4}, \

@@ -210,7 +210,10 @@ enum Model {
     /// Bare homogeneous sphere, `run_keff` (as `godiva_keff_endf_local.rs`).
     Sphere(f64),
     /// CSG geometry with a source box, `outrammc::Model::run`.
-    Csg(Geometry, SourceBox),
+    Csg(outram_mc_libs::outrammc::Geometry, SourceBox),
+    /// An LCT-008 case, whose geometry is read from its XML
+    /// (`vv::lct008::model`); the field is the lowered geometry, for drawing.
+    Lct008(Geometry, SourceBox),
 }
 
 struct Case {
@@ -246,7 +249,7 @@ fn case(name: &str) -> Case {
             materials: vv::jemima::MATERIALS.iter().map(|(n, c)| (*n, c.to_vec())).collect(),
             sab_on_h1: false,
             sab_graphite: false,
-            model: Model::Csg(vv::jemima::geometry(), vv::jemima::source_box()),
+            model: Model::Csg(vv::jemima::openmc_geometry(), vv::jemima::source_box()),
             defaults: (5000, 40, 120),
         },
         // HEU-SOL-THERM-009 case 1: `vv::hst009`, the model `hst009_keff.rs`
@@ -256,7 +259,7 @@ fn case(name: &str) -> Case {
             materials: vv::hst009::MATERIALS.iter().map(|(n, c)| (*n, c.to_vec())).collect(),
             sab_on_h1: true,
             sab_graphite: false,
-            model: Model::Csg(vv::hst009::geometry(), vv::hst009::source_box()),
+            model: Model::Csg(vv::hst009::openmc_geometry(), vv::hst009::source_box()),
             defaults: (5000, 40, 120),
         },
         "lct008" => lct008_lattice_case(),
@@ -327,9 +330,7 @@ fn msre_cell_case() -> Case {
         openmc::Cell::new(&salt, fuel).id(1).temperature(kelvin),
         openmc::Cell::new(&cgb, graphite).id(2).temperature(kelvin),
     ])
-    .materials(&[&salt, &cgb])
-    .lower()
-    .geometry;
+    .materials(&[&salt, &cgb]);
     Case {
         materials: vec![
             (
@@ -420,7 +421,7 @@ fn lct008_lattice_case() -> Case {
         materials,
         sab_on_h1,
         sab_graphite: false,
-        model: Model::Csg(
+        model: Model::Lct008(
             geom,
             SourceBox {
                 lower: Position::new(
@@ -651,7 +652,8 @@ fn load_ace(dir: &Path, name: &str) -> Nuclide {
 /// very `Geometry` its runs use.
 fn drawable(c: &Case) -> Geometry {
     match &c.model {
-        Model::Csg(g, _) => g.clone(),
+        Model::Csg(g, _) => g.clone().lower().geometry,
+        Model::Lct008(g, _) => g.clone(),
         Model::Sphere(r) => outram_mc_libs::vv::one_sphere(*r, BoundaryType::Vacuum, true, Some(TEMP_K)),
     }
 }
@@ -752,7 +754,7 @@ fn main() {
         };
         eprintln!("  VARIANT: {v} (solution sphere alone, {bc:?} boundary)");
         let r = 11.5177;
-        let g = outram_mc_libs::vv::one_sphere(r, bc, true, Some(TEMP_K));
+        let g = outram_mc_libs::vv::one_sphere_geometry(r, bc, Some(&outram_mc_libs::outrammc::Material::new("")), Some(TEMP_K));
         c.materials.truncate(1);
         c.model = Model::Csg(
             g,
@@ -1048,7 +1050,12 @@ fn main() {
         let t = Instant::now();
         let r: KeffResult = match &c.model {
             Model::Sphere(radius) => outram_mc_libs::outrammc::BareSphere::new(*radius, &materials[0], &s).run(&nuclides),
-            Model::Csg(g, src) => match outram_mc_libs::outrammc::Model::from_parts(g, &materials, *src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") },
+            Model::Csg(g, src) => {
+                let mut model = outram_mc_libs::outrammc::Model::new(g.clone(), outram_mc_libs::outrammc::Settings::from_keff(&s, *src));
+                model.materials = materials.clone();
+                match model.run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+            }
+            Model::Lct008(_, src) => match outram_mc_libs::vv::lct008::model(lct008_model::active_case(), &materials, *src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") },
         };
         let wall = t.elapsed().as_secs_f64();
         eprintln!(
@@ -1183,7 +1190,7 @@ mod draw_tests {
         let g = drawable(&case("godiva"));
         assert_eq!(g.cells.len(), 1);
         match &g.surfaces[0] {
-            SurfaceKind::Sphere(s) => assert!((s.r - 8.7407).abs() < 1e-12),
+            outram_mc_libs::geometry::surface::SurfaceKind::Sphere(s) => assert!((s.r - 8.7407).abs() < 1e-12),
             _ => panic!("Godiva is drawn as a sphere"),
         }
         // ~~6~~ **RE-PINNED 2026-11-18 (gh:#1647):** 7 since the MSRE
