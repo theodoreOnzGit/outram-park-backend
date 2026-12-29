@@ -27,7 +27,6 @@ use outram_mc_libs::outrammc as openmc;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::speed::SpeedTier;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -42,13 +41,28 @@ const NAMES: [&str; 3] = ["U235", "H1", "O16"];
 /// H-1's place in [`NAMES`].
 const H1: usize = 1;
 
-fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
+/// The three spheres filled with `materials`.
+fn geometry(materials: &[Material]) -> openmc::Geometry {
+    let inner = openmc::Sphere(openmc::cm_exact(14.0));
+    let shell = openmc::Sphere(openmc::cm_exact(15.0));
+    let outer = openmc::Sphere(openmc::cm_exact(40.0)).vacuum();
+    let t = ThermodynamicTemperature::new::<kelvin>(T);
+    let cell = |i: usize, region| openmc::Cell::new(&materials[i], region).id(i as i32 + 1).temperature(t);
+    openmc::Geometry::new(vec![
+        cell(0, -&inner),
+        cell(1, !&inner & -&shell),
+        cell(2, !&shell & -&outer),
+    ])
+    .materials(&[&materials[0], &materials[1], &materials[2]])
+}
+
+fn model() -> (Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
     model_with(false)
 }
 
 /// `endf`: H-1 and O-16 reconstructed from the ENDF/B-VIII.0 tapes (the
 /// pointwise tier the benchmark examples use), tsl-HinH2O from its tape.
-fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
+fn model_with(endf: bool) -> (Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
     let (nuclides, table) = if endf {
         let load = |name: &str, file: &str| {
             let p = reference_endf(file).expect("tape");
@@ -79,22 +93,9 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
         mat(2, "shell (no H)", &[("O16", 4.0e-2)]),
         mat(3, "reflector", &[("H1", 6.7e-2), ("O16", 3.3e-2)]),
     ];
-    let inner = openmc::Sphere(openmc::cm_exact(14.0));
-    let shell = openmc::Sphere(openmc::cm_exact(15.0));
-    let outer = openmc::Sphere(openmc::cm_exact(40.0)).vacuum();
-    let t = ThermodynamicTemperature::new::<kelvin>(T);
-    let cell = |i: usize, region| openmc::Cell::new(&materials[i], region).id(i as i32 + 1).temperature(t);
-    let geom = openmc::Geometry::new(vec![
-        cell(0, -&inner),
-        cell(1, !&inner & -&shell),
-        cell(2, !&shell & -&outer),
-    ])
-    .materials(&[&materials[0], &materials[1], &materials[2]])
-    .lower()
-    .geometry;
     let h = 14.0 / 3f64.sqrt();
     let src = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
-    (geom, materials, nuclides, table, src)
+    (materials, nuclides, table, src)
 }
 
 #[test]
@@ -112,8 +113,11 @@ fn the_same_on_pointwise_endf_data() {
 }
 
 fn bit_identical(endf: bool) {
-    let (geom, materials, nuclides, table, src) = model_with(endf);
+    let (materials, nuclides, table, src) = model_with(endf);
     let settings = KeffSettings { temperature_k: T, ..KeffSettings::new(300, 3, 6).seed(7) };
+    let outram = |g: openmc::Geometry| openmc::Model::new(g, openmc::Settings::from_keff(&settings, src));
+    // Old: H-1 bound at its own entry. New: a second H-1 entry carries the table.
+    let geom = geometry(&materials).nuclide_order(&NAMES);
 
     // Old: H-1 bound at its own entry; solution and reflector reference it.
     let mut old_nucs = nuclides.clone();
@@ -121,7 +125,7 @@ fn bit_identical(endf: bool) {
     {
         old_nucs[H1] = old_nucs[H1].clone().with_thermal_scattering(table.clone());
     }
-    let old = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).sequential().run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let old = match outram(geom.clone()).sequential().run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // New: the same two materials name the table.
     let entries = MaterialSab::for_materials_containing(&materials, H1, 0, &[]);
@@ -130,11 +134,17 @@ fn bit_identical(endf: bool) {
         assign_material_sab(&materials, &nuclides, std::slice::from_ref(&table), &entries).unwrap();
     assert!(new_nucs[..3].iter().all(|n| !n.has_thermal_scattering()), "originals stay free");
     assert!(new_nucs[3].has_thermal_scattering());
+    let tabled: Vec<Material> = materials
+        .iter()
+        .enumerate()
+        .map(|(i, m)| if i == 1 { m.clone() } else { m.clone().add_s_alpha_beta(&table.name) })
+        .collect();
+    let new_geom = geometry(&tabled).nuclide_slots(&[("U235", None), ("H1", None), ("O16", None), ("H1", Some(table.name.as_str()))]);
     assert!(
         new_mats[1].components.iter().all(|c| !new_nucs[c.nuclide_idx].has_thermal_scattering()),
         "the hydrogen-free shell references no bound entry"
     );
-    let new = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).sequential().run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let new = match outram(new_geom.clone()).sequential().run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "old (nuclide-level) k = {:.5} +/- {:.5}; new (per-material) k = {:.5} +/- {:.5}",
@@ -145,20 +155,20 @@ fn bit_identical(endf: bool) {
 
     // The other drivers too (hst009_keff runs `outrammc::Model::run`).
     let tc = ThreadCount::Fixed(2);
-    let op = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).threads(tc).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let np = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).threads(tc).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let op = match outram(geom.clone()).threads(tc).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let np = match outram(new_geom.clone()).threads(tc).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(op.k_by_generation, np.k_by_generation, "par");
-    let oh = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let nh = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let oh = match outram(geom.clone()).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let nh = match outram(new_geom.clone()).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(oh.k_by_generation, nh.k_by_generation, "hybrid");
-    let oc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let nc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let oc = match outram(geom.clone()).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let nc = match outram(new_geom.clone()).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(oc.k_by_generation, nc.k_by_generation, "outrammc::Model::run");
 }
 
 #[test]
 fn for_materials_containing_honours_the_exceptions() {
-    let (_, materials, _, _, _) = model();
+    let (materials, _, _, _) = model();
     let all = MaterialSab::for_materials_containing(&materials, H1, 0, &[]);
     let but_reflector = MaterialSab::for_materials_containing(&materials, H1, 0, &[2]);
     assert_eq!(all.len(), 2);

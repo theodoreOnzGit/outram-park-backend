@@ -71,6 +71,17 @@ use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 /// Inner sphere radius \[cm\] of the nested universe used throughout.
 const R_INNER: f64 = 1.0;
 /// Outer (root) sphere radius \[cm\].
@@ -616,8 +627,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         upper: Position::new(t.x + R_FUEL, t.y + R_FUEL, t.z + R_FUEL),
     };
 
-    let translated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, t), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let moved = match outram_mc_libs::outrammc::Model::from_parts(&ball(t, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let translated = match model(ball(Position::ZERO, t, &materials[0]), &nuclides, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let moved = match model(ball(t, Position::ZERO, &materials[0]), &nuclides, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert_eq!(
         translated.k_mean.to_bits(),
@@ -639,7 +650,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
 
     // Negative control at the transport level: the untranslated geometry must
     // NOT reproduce this k, or the whole comparison is vacuous.
-    let untranslated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let untranslated = match model(ball(Position::ZERO, Position::ZERO, &materials[0]), &nuclides, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_ne!(
         untranslated.k_mean.to_bits(),
         translated.k_mean.to_bits(),
@@ -686,18 +697,15 @@ const R_OUTER: f64 = 30.0;
 
 /// A bare HEU ball living in a nested universe, either translated by `t` or
 /// declared at `t` — the same two constructions as everywhere above.
-fn ball(surface_centre: Position, translation: Position) -> Geometry {
-    let fill = openmc::Material::new("Godiva HEU");
+fn ball(surface_centre: Position, translation: Position, fill: &openmc::Material) -> openmc::Geometry {
     let outer = openmc::Sphere(openmc::cm_exact(R_OUTER)).vacuum();
     let c = surface_centre;
     let fuel = openmc::SphereAt([c.x, c.y, c.z].map(openmc::cm_exact), openmc::cm_exact(R_FUEL));
     let universe = openmc::Universe::new(vec![
-        openmc::Cell::new(&fill, -&fuel).id(2).temperature(openmc::at_kelvin(293.6)),
+        openmc::Cell::new(fill, -&fuel).id(2).temperature(openmc::at_kelvin(293.6)),
         openmc::Cell::new(openmc::Fill::Void, !&fuel).id(3),
     ])
     .id(1);
     openmc::Geometry::new(vec![openmc::Cell::new(&universe, -&outer).id(1).translation_at(translation)])
-        .materials(&[&fill])
-        .lower()
-        .geometry
+        .materials(&[fill])
 }

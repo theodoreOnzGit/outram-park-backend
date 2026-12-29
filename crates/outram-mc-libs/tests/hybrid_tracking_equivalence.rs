@@ -78,6 +78,12 @@ use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(geometry: openmc::Geometry, nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 const R_FUEL: f64 = 8.7407; // Godiva's critical radius, a known-multiplying body
 const TEMP: f64 = 293.6;
 
@@ -102,14 +108,13 @@ fn fuel() -> Material {
 /// A bare sphere of fuel. `delta` decides whether the fuel region declares
 /// delta tracking; the geometry is otherwise IDENTICAL, so any difference in
 /// `k` is the tracking method and nothing else.
-fn sphere_geometry(delta: bool) -> Geometry {
-    let fill = openmc::Material::new("core");
+fn sphere_geometry(delta: bool, fill: &openmc::Material) -> openmc::Geometry {
     let surface = openmc::Sphere(openmc::cm_exact(R_FUEL)).vacuum();
-    let mut core = openmc::Cell::new(&fill, -&surface).id(1).temperature(openmc::at_kelvin(TEMP));
+    let mut core = openmc::Cell::new(fill, -&surface).id(1).temperature(openmc::at_kelvin(TEMP));
     if delta {
         core = core.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![core]).materials(&[&fill]).lower().geometry
+    openmc::Geometry::new(vec![core]).materials(&[fill])
 }
 
 fn settings(seed: u64) -> KeffSettings {
@@ -141,8 +146,8 @@ fn hybrid_and_surface_tracking_agree() {
     let mats = vec![fuel()];
     let maj = Majorant::over_indices(&mats, &[0], &nucs, &energy_grid(), 0.3);
 
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(false), &mats, source(), &settings(1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(true), &mats, source(), &settings(1)).majorants(&[maj]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(sphere_geometry(false, &mats[0]), &nucs, source(), &settings(1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match model(sphere_geometry(true, &mats[0]), &nucs, source(), &settings(1)).majorants(&[maj]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let dk = (hyb.k_mean - surf.k_mean) * 1.0e5;
     let sigma = ((surf.k_std.r_powi(2) + hyb.k_std.r_powi(2)).sqrt()) * 1.0e5;
@@ -190,9 +195,9 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     let absorber = named_material_in(&["U235", "U238"], 2, "absorber outside the region", &[("U235", 5.0)], TEMP);
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
-    let geom = sphere_geometry(true);
-    let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[local]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[global]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let geom = sphere_geometry(true, &mats[0]);
+    let a = match model(geom.clone(), &nucs, source(), &settings(2)).majorants(&[local]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let b = match model(geom.clone(), &nucs, source(), &settings(2)).majorants(&[global]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "region-local majorant : {:>12} virtual collisions",
