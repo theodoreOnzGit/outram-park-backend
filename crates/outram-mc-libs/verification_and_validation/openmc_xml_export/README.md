@@ -138,6 +138,25 @@ automatically.
 The default (delta-tracked) cells are refused, as OpenMC has no delta
 tracking.
 
+## All reactor round trips repeated (2026-12-29)
+
+At the commit that adds this section, with `openmc_inputs/roundtrip.py` and
+OpenMC v0.16.0: **all identical**.
+
+| file | written by | lines |
+|---|---|---|
+| EBR-II | `nee_soon` `tests/openmc_xml_reactor_exports.rs` (`OPENMC_XML_EXPORT`) | 333 |
+| MSRE (full shield, rods 20 in / out / 40 in, salt to 100 cm) | same | 373 |
+| HTTR pin, block, cluster, full core | `tests/httr_ladder_openmc.rs -- --ignored` (`HTTR_LADDER_EXPORT`) | 15493, 15539, 62404, 186613 |
+| HTR-10 core, 9 layers, surface tracked | `tests/htr10_core_openmc_xml.rs` (`HTR10_XML_EXPORT`) | 40658 |
+| Seker bed, one layer, surface tracked | `examples/seker_bed_surface_xml.rs` | 8174 |
+
+The MGXS cells were not repeated: neither their source nor the writer has
+changed in behaviour since their round trip above. The example
+`htr10_cell_openmc_xml_export` is a different, hand-formatted writer for deck
+generation; OpenMC reads its files but writes them out differently, so it is
+not part of this comparison.
+
 ## Reactor models that cannot be exported (2026-12-27)
 
 | model | why |
