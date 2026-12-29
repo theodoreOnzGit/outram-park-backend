@@ -82,7 +82,6 @@ use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::NuclideComponent;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -111,7 +110,6 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         Nuclide::from_core("U238").expect("U238"),
         Nuclide::from_endf_file(&be9, "Be9", uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6), 1.0e-3).expect("Be-9 processes"),
     ];
-    let comp = |i: usize, n: f64| NuclideComponent::new(i, n);
     let mats = vec![match openmc::Material::new("HEU + Be").id(1).set_densities(&["U234", "U235", "U238", "Be9"], &[4.9184e-5, 4.4994e-3, 2.4984e-4, 0.1]).bind_names(&["U234", "U235", "U238", "Be9"]) {
         Ok(material) => material,
         Err(e) => panic!("test material: {e}"),
