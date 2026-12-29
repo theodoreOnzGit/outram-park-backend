@@ -53,12 +53,10 @@
 //! k∞ = 1.10000** is a closed-form property of the MGXS set, not a measurement —
 //! it did not move.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::Cell;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
@@ -84,16 +82,15 @@ fn two_group_set() -> Mgxs {
 /// With `Reflective` it is a zero-leakage infinite-medium stand-in; with `Vacuum`
 /// it leaks.
 fn cube(a: f64, bc: BoundaryType) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::x_plane(-a, bc),
-        SurfaceKind::x_plane(a, bc),
-        SurfaceKind::y_plane(-a, bc),
-        SurfaceKind::y_plane(a, bc),
-        SurfaceKind::z_plane(-a, bc),
-        SurfaceKind::z_plane(a, bc),
-    ];
-    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let [x0, x1] = [-a, a].map(|x| openmc::XPlane(openmc::cm_exact(x)).boundary_type(bc));
+    let [y0, y1] = [-a, a].map(|y| openmc::YPlane(openmc::cm_exact(y)).boundary_type(bc));
+    let [z0, z1] = [-a, a].map(|z| openmc::ZPlane(openmc::cm_exact(z)).boundary_type(bc));
+    let fill = openmc::Material::new("fill");
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[&fill])
+        .lower()
+        .geometry
 }
 
 /// LIVE: multigroup k∞ against the analytic 2-group infinite-medium eigenvalue.

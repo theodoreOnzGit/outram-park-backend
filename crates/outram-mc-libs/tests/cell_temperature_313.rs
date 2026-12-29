@@ -20,23 +20,14 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::CellFill;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::{
     bind_cell_temperatures, cell_temperature_mismatches,
 };
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
-
-fn sphere(r: f64) -> SurfaceKind {
-    SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)
-}
-
-fn inside(s: usize) -> Vec<RegionToken> {
-    vec![RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside }]
-}
 
 fn material(t: f64) -> Material {
     named_material(1, "m", &[("U235", 0.02)], t)
@@ -45,10 +36,12 @@ fn material(t: f64) -> Material {
 /// Two nested-by-hand cells (regions need not partition for this test: only
 /// the fill and temperature fields are read).
 fn geometry(t_a: f64, t_b: f64) -> Geometry {
-    Geometry::new(vec![sphere(1.0), sphere(2.0)], vec![
-            Cell::material(1, inside(0), 0, t_a),
-            Cell::material(2, inside(1), 0, t_b),
-        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let fill = openmc::Material::new("m");
+    let cell = |id, r: f64, t: f64| {
+        let s = openmc::Sphere(openmc::cm_exact(r)).vacuum();
+        openmc::Cell::new(&fill, -&s).id(id).temperature(openmc::at_kelvin(t))
+    };
+    openmc::Geometry::new(vec![cell(1, 1.0, t_a), cell(2, 2.0, t_b)]).materials(&[&fill]).lower().geometry
 }
 
 #[test]

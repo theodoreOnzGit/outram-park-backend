@@ -39,14 +39,12 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -62,70 +60,27 @@ enum Arm {
     QuarterVacuum,
 }
 
-fn hs(i: usize, s: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx: i, sense: s }
-}
-
-/// RPN for the intersection of the half-spaces: every token after the first is
-/// followed by an `Intersection`. Without them `Cell::contains` tests only the
-/// last token (found 2026-11-14 when the first picture showed a plane, not a
-/// cylinder).
-fn all_of(tokens: Vec<RegionToken>) -> Vec<RegionToken> {
-    let mut out = Vec::new();
-    for (i, t) in tokens.into_iter().enumerate() {
-        out.push(t);
-        if i > 0 {
-            out.push(RegionToken::Intersection);
-        }
-    }
-    out
-}
-
 fn model(arm: Arm) -> (Geometry, SourceBox) {
-    let cyl = SurfaceKind::z_cylinder(0.0, 0.0, R, BoundaryType::Vacuum);
-    let zlo = SurfaceKind::z_plane(-HALF_H, BoundaryType::Vacuum);
-    let zhi = SurfaceKind::z_plane(HALF_H, BoundaryType::Vacuum);
+    let fill = openmc::Material::new("fill");
+    let cyl = openmc::ZCylinder(openmc::cm_exact(R)).vacuum();
+    let [zlo, zhi] = [-HALF_H, HALF_H].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let barrel = -&cyl & !&zlo & -&zhi;
     let h = 4.0;
-    match arm {
-        Arm::Full => {
-            let g = Geometry::new(vec![cyl, zlo, zhi], vec![Cell::material(
-                    1,
-                    all_of(vec![
-                        hs(0, HalfSpaceSense::Inside),
-                        hs(1, HalfSpaceSense::Outside),
-                        hs(2, HalfSpaceSense::Inside),
-                    ]),
-                    0,
-                    293.6,
-                )], vec![Universe::new(0, vec![0])], vec![], 0);
-            (g, SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) })
-        }
+    let (region, lower) = match arm {
+        Arm::Full => (barrel, Position::new(-h, -h, -h)),
         Arm::QuarterPeriodic | Arm::QuarterVacuum => {
             let (bc_y, bc_x) = match arm {
                 Arm::QuarterPeriodic => (BoundaryType::PeriodicWith(4), BoundaryType::PeriodicWith(3)),
                 _ => (BoundaryType::Vacuum, BoundaryType::Vacuum),
             };
-            let g = Geometry::new(vec![
-                    cyl,
-                    zlo,
-                    zhi,
-                    SurfaceKind::y_plane(0.0, bc_y),
-                    SurfaceKind::x_plane(0.0, bc_x),
-                ], vec![Cell::material(
-                    1,
-                    all_of(vec![
-                        hs(0, HalfSpaceSense::Inside),
-                        hs(1, HalfSpaceSense::Outside),
-                        hs(2, HalfSpaceSense::Inside),
-                        hs(3, HalfSpaceSense::Outside),
-                        hs(4, HalfSpaceSense::Outside),
-                    ]),
-                    0,
-                    293.6,
-                )], vec![Universe::new(0, vec![0])], vec![], 0);
-            (g, SourceBox { lower: Position::new(0.0, 0.0, -h), upper: Position::new(h, h, h) })
+            let y = openmc::YPlane(openmc::cm_exact(0.0)).boundary_type(bc_y);
+            let x = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(bc_x);
+            (barrel & !&y & !&x, Position::new(0.0, 0.0, -h))
         }
-    }
+    };
+    let cell = openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6));
+    let geometry = openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry;
+    (geometry, SourceBox { lower, upper: Position::new(h, h, h) })
 }
 
 fn materials() -> (Vec<Material>, Vec<Nuclide>) {

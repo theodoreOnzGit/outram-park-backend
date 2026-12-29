@@ -68,13 +68,10 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -106,14 +103,13 @@ fn fuel() -> Material {
 /// delta tracking; the geometry is otherwise IDENTICAL, so any difference in
 /// `k` is the tracking method and nothing else.
 fn sphere_geometry(delta: bool) -> Geometry {
-    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)];
-    let inside = inside(0).tokens();
-    let core = if delta {
-        Cell::material(1, inside, 0, TEMP).delta_tracked(0)
-    } else {
-        Cell::material(1, inside, 0, TEMP)
-    };
-    Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0)
+    let fill = openmc::Material::new("core");
+    let surface = openmc::Sphere(openmc::cm_exact(R_FUEL)).vacuum();
+    let mut core = openmc::Cell::new(&fill, -&surface).id(1).temperature(openmc::at_kelvin(TEMP));
+    if delta {
+        core = core.delta_tracked(0);
+    }
+    openmc::Geometry::new(vec![core]).materials(&[&fill]).lower().geometry
 }
 
 fn settings(seed: u64) -> KeffSettings {

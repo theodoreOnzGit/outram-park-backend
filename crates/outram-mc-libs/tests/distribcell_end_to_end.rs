@@ -32,15 +32,10 @@
 //!
 //! Printed at run time.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
 use outram_mc_libs::tally::filter::{Filter, FilterEvent, FilterKind};
@@ -53,33 +48,18 @@ const PITCH: f64 = 5.0;
 /// Root universe: one cell filled by a 1 × 4 × 1 lattice; every tile is
 /// universe 1, whose single cell (index 1) is the target.
 fn lattice_geometry() -> Geometry {
-    // The outer box, vacuum on every face.
     let half_y = 0.5 * PITCH * N_TILES as f64;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-0.5 * PITCH, BoundaryType::Vacuum),
-        SurfaceKind::x_plane(0.5 * PITCH, BoundaryType::Vacuum),
-        SurfaceKind::y_plane(-half_y, BoundaryType::Vacuum),
-        SurfaceKind::y_plane(half_y, BoundaryType::Vacuum),
-        SurfaceKind::z_plane(-0.5 * PITCH, BoundaryType::Vacuum),
-        SurfaceKind::z_plane(0.5 * PITCH, BoundaryType::Vacuum),
-    ];
-    let mut region = (outside(0) & inside(1)).tokens();
-    for s in 2..6 {
-        region.push(RegionToken::HalfSpace {
-            surface_idx: s,
-            sense: if s % 2 == 0 { HalfSpaceSense::Outside } else { HalfSpaceSense::Inside },
-        });
-        region.push(RegionToken::Intersection);
-    }
-    // The tile cell: everything (the lattice bounds it).
-    let tile_region = inside(1).tokens();
-    Geometry::new(surfaces, vec![
-            Cell::fill(1, region, CellFill::Lattice(0), Position::ZERO),
-            Cell::fill(2, tile_region, CellFill::Void, Position::ZERO),
-        ], vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1]),
-        ], vec![Lattice::Rect(RectLattice::new(1, [1, N_TILES, 1], Position::new(-0.5 * PITCH, -half_y, -0.5 * PITCH), [PITCH, PITCH, PITCH], vec![1; N_TILES]))], 0)
+    let [x0, x1] = [-0.5, 0.5].map(|f| openmc::XPlane(openmc::cm_exact(f * PITCH)).vacuum());
+    let [y0, y1] = [-half_y, half_y].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-0.5, 0.5].map(|f| openmc::ZPlane(openmc::cm_exact(f * PITCH)).vacuum());
+    let tile = openmc::Universe::new(vec![openmc::Cell::new(openmc::Fill::Void, -&x1).id(2)]).id(1);
+    let lattice = openmc::RectLattice::from_cm(
+        [-0.5 * PITCH, -half_y, -0.5 * PITCH],
+        [PITCH; 3],
+        vec![vec![vec![tile.clone()]; N_TILES]],
+    );
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, region).id(1)]).lower().geometry
 }
 
 /// **THE GATE.** A distribcell tally distinguishes the four instances.

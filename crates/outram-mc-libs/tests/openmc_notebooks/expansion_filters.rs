@@ -88,13 +88,10 @@
 //! ~1% level and ~2–3σ from zero.
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -118,44 +115,6 @@ fn nuclides() -> Vec<Nuclide> {
     ]
 }
 
-/// Half-space tokens that intersect the reflective x/y/z box (surfaces 1..=6).
-/// Prepending the cylinder half-space + one `Intersection` per added token builds
-/// the fuel / moderator regions.
-fn box_walls() -> Vec<RegionToken> {
-    vec![
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Outside,
-        }, // x > -half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Inside,
-        }, // x < +half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 3,
-            sense: HalfSpaceSense::Outside,
-        }, // y > -half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 4,
-            sense: HalfSpaceSense::Inside,
-        }, // y < +half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 5,
-            sense: HalfSpaceSense::Outside,
-        }, // z > -zmax
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 6,
-            sense: HalfSpaceSense::Inside,
-        }, // z < +zmax
-        RegionToken::Intersection,
-    ]
-}
-
 /// Fully-reflective HEU box: fuel cylinder (radius `r_fuel`) in an H-1 moderator,
 /// `2·half` wide in x/y with reflective planes and reflective z planes at `±zmax`
 /// (a finite axial span so the Legendre expansion has a bounded interval). All six
@@ -163,36 +122,19 @@ fn box_walls() -> Vec<RegionToken> {
 /// the z-plane half-spaces so the particle reflects off them.
 /// Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
 fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-zmax, BoundaryType::Reflective),
-        SurfaceKind::z_plane(zmax, BoundaryType::Reflective),
-    ];
-
-    // Fuel: inside the cylinder, capped in z by the reflective z planes.
-    let mut fuel_region = inside(0).tokens();
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 5,
-        sense: HalfSpaceSense::Outside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 6,
-        sense: HalfSpaceSense::Inside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    let fuel = Cell::material(1, fuel_region, 0, 293.6);
-
-    // Moderator: outside the cylinder AND inside the reflective x/y/z box.
-    let mut moder_region = outside(0).tokens();
-    moder_region.extend(box_walls());
-    let moder = Cell::material(2, moder_region, 1, 293.6);
-
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let [fuel_m, moder_m] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+    let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-zmax, zmax].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
+        openmc::Cell::new(&moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
+    ])
+    .materials(&[&fuel_m, &moder_m])
+    .lower()
+    .geometry
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).

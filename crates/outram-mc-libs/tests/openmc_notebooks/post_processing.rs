@@ -105,14 +105,11 @@
 //! are unaffected.
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -142,39 +139,19 @@ fn nuclides() -> Vec<Nuclide> {
 /// reflective. Both cells carry the z-plane half-spaces so the particle reflects
 /// off them. Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
 fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-zmax, BoundaryType::Reflective),
-        SurfaceKind::z_plane(zmax, BoundaryType::Reflective),
-    ];
-
-    // Fuel: inside the cylinder, capped in z.
-    let mut fuel_region = inside(0).tokens();
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 5,
-        sense: HalfSpaceSense::Outside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 6,
-        sense: HalfSpaceSense::Inside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    let fuel = Cell::material(1, fuel_region, 0, 293.6);
-
-    // Moderator: outside the cylinder AND inside the reflective x/y/z box.
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
-        1,
-        293.6,
-    );
-
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let [fuel_m, moder_m] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+    let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-zmax, zmax].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
+        openmc::Cell::new(&moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
+    ])
+    .materials(&[&fuel_m, &moder_m])
+    .lower()
+    .geometry
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).

@@ -466,6 +466,18 @@ pub fn reflective_cube(half_cm: f64, temperature_k: f64) -> crate::geometry::geo
         .geometry
 }
 
+/// An infinite cylinder about `z` of the caller's material 0 as cell 1, vacuum
+/// outside, written with `outrammc` and lowered.
+#[must_use]
+pub fn one_cylinder(radius_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    let fill = crate::pyapi::Material::new("fill");
+    let surface = crate::pyapi::ZCylinder(crate::pyapi::cm_exact(radius_cm)).vacuum();
+    crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&fill, -&surface).id(1).temperature(crate::pyapi::at_kelvin(temperature_k))])
+        .materials(&[&fill])
+        .lower()
+        .geometry
+}
+
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {

@@ -135,6 +135,12 @@ pub fn cm_exact(value: f64) -> Centimetres {
     Centimetres(value)
 }
 
+/// A temperature in kelvin, for `Cell::temperature`.
+#[must_use]
+pub fn at_kelvin(value: f64) -> ThermodynamicTemperature {
+    ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(value)
+}
+
 /// The number a caller wrote, back from `uom`'s base unit.
 ///
 /// `uom` stores metres, and `-7.0 cm` read back is `-7.000000000000001`: a

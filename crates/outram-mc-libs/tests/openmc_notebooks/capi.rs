@@ -84,13 +84,9 @@
 //! thing this test asserts — are unchanged.
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -127,14 +123,7 @@ fn heu_nuclides() -> Vec<Nuclide> {
 /// boundary, infinite in z. One cell (index 0), material index 0. Outside the
 /// cylinder is undefined ⇒ the vacuum boundary lets neutrons leak (radially).
 fn cylinder_geometry() -> Geometry {
-    let surfaces = vec![SurfaceKind::z_cylinder(0.0, 0.0, R_CYL, BoundaryType::Vacuum)];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_cylinder(R_CYL, 293.6)
 }
 
 /// Run the in-memory model once and return `(k ± σ, fuel-cell flux sum,

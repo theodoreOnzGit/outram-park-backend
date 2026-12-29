@@ -82,14 +82,11 @@
 //! flux = 2.03e4, central pin = 3.64e3, total fuel ν-fission = 3.52e3.
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -162,60 +159,22 @@ fn pin_center(i: usize) -> (f64, f64) {
 /// the tube is undefined ⇒ the vacuum boundary lets neutrons leak (a k_eff /
 /// leakage calc, not k_inf).
 fn cluster_geometry() -> Geometry {
-    // Pin cylinders (surfaces 0..=6).
-    let mut surfaces: Vec<SurfaceKind> = (0..N_PINS)
+    let [fuel, moderator] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+    let fills: Vec<&openmc::Material> =
+        (0..=MAT_FUEL.max(MAT_MODER)).map(|i| if i == MAT_FUEL { &fuel } else { &moderator }).collect();
+    let pins: Vec<openmc::Surface> = (0..N_PINS)
         .map(|i| {
             let (x0, y0) = pin_center(i);
-            SurfaceKind::z_cylinder(x0, y0, R_PIN, BoundaryType::Transmissive)
+            openmc::ZCylinderAt(openmc::cm_exact(x0), openmc::cm_exact(y0), openmc::cm_exact(R_PIN))
         })
         .collect();
-    // Calandria tube: vacuum ZCylinder (surface 7).
-    let s_tube = surfaces.len(); // 7
-    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, R_TUBE, BoundaryType::Vacuum));
-
-    // Fuel-pin cells: cell i = inside pin cylinder i.
-    let mut cells: Vec<Cell> = (0..N_PINS)
-        .map(|i| {
-            Cell::material(
-                (i + 1) as i32,
-                inside(i).tokens(),
-                MAT_FUEL,
-                TEMP,
-            )
-        })
-        .collect();
-
-    // Moderator cell = (outside every pin) ∩ (inside the calandria tube).
-    let mut moder_region: Vec<RegionToken> = Vec::new();
-    // Start with "outside pin 0".
-    moder_region.push(RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Outside,
-    });
-    // Intersect with "outside pin i" for i = 1..N_PINS.
-    for i in 1..N_PINS {
-        moder_region.push(RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: HalfSpaceSense::Outside,
-        });
-        moder_region.push(RegionToken::Intersection);
-    }
-    // Intersect with "inside the calandria tube".
-    moder_region.push(RegionToken::HalfSpace {
-        surface_idx: s_tube,
-        sense: HalfSpaceSense::Inside,
-    });
-    moder_region.push(RegionToken::Intersection);
-
-    cells.push(Cell::material(
-        (N_PINS + 1) as i32,
-        moder_region,
-        MAT_MODER,
-        TEMP,
-    ));
-
-    let cell_indices: Vec<usize> = (0..cells.len()).collect();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
+    let tube = openmc::ZCylinder(openmc::cm_exact(R_TUBE)).vacuum();
+    let t = openmc::at_kelvin(TEMP);
+    let mut cells: Vec<openmc::Cell> =
+        pins.iter().zip(1..).map(|(s, id)| openmc::Cell::new(&fuel, -s).id(id).temperature(t)).collect();
+    let outside_pins = pins[1..].iter().fold(!&pins[0], |r, s| r & !s);
+    cells.push(openmc::Cell::new(&moderator, outside_pins & -&tube).id(N_PINS as i32 + 1).temperature(t));
+    openmc::Geometry::new(cells).materials(&fills).lower().geometry
 }
 
 /// PARTIAL-LIVE (op-6tz.11 / op-6tz.7): a CANDU-like concentric-ring fuel-pin
