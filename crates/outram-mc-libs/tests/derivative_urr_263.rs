@@ -33,6 +33,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use njoy_outram_park_fork::endf::tape::Tape;
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
@@ -61,7 +62,8 @@ fn derivatives_follow_the_sampled_urr_band() {
     assert!(nuc.has_urr_probability_tables());
     let nuclides = vec![nuc];
     let mats = vec![named_material_in(&["U238"], 1, "U238", &[("U238", 0.0222)], 293.6)];
-    let geom = outram_mc_libs::vv::one_sphere(20.0, BoundaryType::Reflective, true, None);
+    let deck = outram_mc_libs::vv::one_sphere_geometry(20.0, BoundaryType::Reflective, Some(&mats[0]), None);
+    let geom = deck.clone().lower().geometry;
 
     // (1) and (2): the traced flights.
     let (mut n_located, mut n_differs, mut n_bad) = (0usize, 0usize, 0usize);
@@ -99,7 +101,7 @@ fn derivatives_follow_the_sampled_urr_band() {
             score,
             score_material: 0,
         };
-        let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &spec).unwrap();
+        let r = openmc::Model::new(deck.clone().nuclide_order(&nuclides.iter().map(|n| n.name.as_str()).collect::<Vec<_>>()), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &spec).unwrap();
         println!("{score:?}: {:.4} +- {:.4}, d/d rho = {:.3} +- {:.3}", r.flux, r.flux_std, r.d_flux, r.d_flux_std);
         assert!(r.flux.is_finite() && r.d_flux.is_finite());
     }

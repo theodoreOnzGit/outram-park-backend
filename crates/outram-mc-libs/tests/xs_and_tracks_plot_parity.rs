@@ -61,6 +61,7 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -230,10 +231,10 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
     use outram_mc_libs::physics::track_output::TrackRecorder;
 
     let c12 = Nuclide::from_ace_file(vv_dir().join("data/C12.ace.gz"), "C12").expect("C12 nuclide");
-    let geom = outram_mc_libs::vv::one_sphere(15.0, BoundaryType::Vacuum, true, None);
-    let mat = named_material_in(&["U234", "U235", "U238"], 1, "graphite", &[("U234", 8.5238e-2)], 293.6);
+    let mat = named_material_in(&["C12"], 1, "graphite", &[("C12", 8.5238e-2)], 293.6);
+    let geom = outram_mc_libs::vv::one_sphere_geometry(15.0, BoundaryType::Vacuum, Some(&mat), None);
     let mut rec = TrackRecorder::new(8, 60);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(8, 1).seed(20_260_926)).with_source(FixedSource::Point {
+    openmc::Model::new(geom, openmc::Settings::eigenvalue(1, 1, 0)).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(8, 1).seed(20_260_926)).with_source(FixedSource::Point {
             r: Position::ZERO,
             energy_ev: 2.0e6,
         }).run_fixed_source_traced(&[c12], None, Some(&mut rec), None, None);
