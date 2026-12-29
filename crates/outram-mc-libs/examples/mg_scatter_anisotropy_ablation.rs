@@ -48,7 +48,6 @@
 //! ```
 
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::prelude::api::outrammc as openmc;
@@ -79,14 +78,14 @@ fn two_group(aniso: bool) -> Mgxs {
 
 /// A cube `[-a, a]³` of material 0 with boundary `bc` on all six faces. The
 /// material has no nuclides: its cross sections are the multigroup library's.
-fn cube(a: f64, bc: BoundaryType) -> Geometry {
+fn cube(a: f64, bc: BoundaryType) -> outram_mc_libs::outrammc::Geometry {
     let medium = openmc::Material::new("two-group");
     let face = |surface: openmc::Surface| surface.boundary_type(bc);
     let [left, right] = [-a, a].map(|x| face(openmc::XPlane(openmc::cm_exact(x))));
     let [front, back] = [-a, a].map(|y| face(openmc::YPlane(openmc::cm_exact(y))));
     let [bottom, top] = [-a, a].map(|z| face(openmc::ZPlane(openmc::cm_exact(z))));
     let inside = !&left & -&right & !&front & -&back & !&bottom & -&top;
-    openmc::Geometry::new(vec![openmc::Cell::new(&medium, inside)]).lower().geometry
+    openmc::Geometry::new(vec![openmc::Cell::new(&medium, inside)])
 }
 
 fn source_box(a: f64) -> SourceBox {
@@ -108,7 +107,7 @@ fn mean_sem(v: &[f64]) -> (f64, f64) {
 }
 
 /// Run one paired ablation on one geometry and report it.
-fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &outram_mc_libs::outrammc::Settings) {
+fn ablate(label: &str, geom: &outram_mc_libs::outrammc::Geometry, a: f64, n_seeds: u64, settings: &outram_mc_libs::outrammc::Settings) {
     let lib_aniso = MgxsLibrary::new(vec![two_group(true)]);
     let lib_iso = MgxsLibrary::new(vec![two_group(false)]);
     let src = source_box(a);
@@ -120,8 +119,8 @@ fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &outram_
     for s in 0..n_seeds {
         let mut st = settings.clone();
         st.seed = 1 + s * 7919; // distinct, shared by both arms
-        let a_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).with_settings(st.clone().source(src)).run_mg(&lib_aniso).k_mean;
-        let i_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).with_settings(st.clone().source(src)).run_mg(&lib_iso).k_mean;
+        let a_k = outram_mc_libs::outrammc::Model::new(geom.clone(), st.clone().source(src)).run_mg(&lib_aniso).k_mean;
+        let i_k = outram_mc_libs::outrammc::Model::new(geom.clone(), st.clone().source(src)).run_mg(&lib_iso).k_mean;
         k_aniso.push(a_k);
         k_iso.push(i_k);
         diff.push(a_k - i_k);
