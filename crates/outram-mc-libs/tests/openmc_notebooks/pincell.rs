@@ -80,14 +80,11 @@
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -116,26 +113,19 @@ fn godiva_nuclides() -> Vec<Nuclide> {
 /// (`mod_mat`). Surface 0 is the (transmissive) fuel cylinder; surfaces 1..=4
 /// are the reflective box planes.
 fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        fuel_mat,
-        293.6,
-    );
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        mod_mat,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let fills: Vec<openmc::Material> = (0..=fuel_mat.max(mod_mat)).map(|i| openmc::Material::new(&format!("m{i}"))).collect();
+    let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    let materials: Vec<&openmc::Material> = fills.iter().collect();
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fills[fuel_mat], -&pin).id(1).temperature(t),
+        openmc::Cell::new(&fills[mod_mat], !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
+    ])
+    .materials(&materials)
+    .lower()
+    .geometry
 }
 
 /// LIVE: criticality-eigenvalue slice of the `pincell` notebook, realised as the
@@ -468,51 +458,21 @@ fn pincell_materials() -> Vec<Material> {
 /// square pitch with reflective x/y planes, infinite in z. Material indices are
 /// `0 = UO₂, 1 = Zr, 2 = water`; the gap is [`CellFill::Void`].
 fn uo2_pincell_geometry() -> Geometry {
-    const T: f64 = 293.6;
+    let fills = [openmc::Material::new("uo2"), openmc::Material::new("zircaloy"), openmc::Material::new("water")];
+    let [fuel_or, gap_or, clad_or] = [0.39, 0.40, 0.46].map(|r| openmc::ZCylinder(openmc::cm_exact(r)));
     let half = 0.63; // half-pitch [cm]
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive), // 0 fuel_or
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive), // 1 gap_or
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive), // 2 clad_or
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective), // 3
-        SurfaceKind::x_plane(half, BoundaryType::Reflective), // 4
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective), // 5
-        SurfaceKind::y_plane(half, BoundaryType::Reflective), // 6
-    ];
-
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        T,
-    );
-    // Void gap: outside fuel_or ∩ inside gap_or.
-    let gap = Cell {
-        neighbors: Default::default(),
-        id: 2,
-        region: (outside(0) & inside(1)).tokens(),
-        fill: CellFill::Void,
-        temperature: Some(T),
-        translation: Position::ZERO,
-        rotation: None,
-        tracking: None,
-    };
-    // Clad: outside gap_or ∩ inside clad_or.
-    let clad = Cell::material(
-        3,
-        (outside(1) & inside(2)).tokens(),
-        1,
-        T,
-    );
-    // Water: outside clad_or ∩ inside the reflective box.
-    let water = Cell::material(
-        4,
-        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
-        2,
-        T,
-    );
-
-    Geometry::new(surfaces, vec![fuel, gap, clad, water], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fills[0], -&fuel_or).id(1).temperature(t),
+        openmc::Cell::new(openmc::Fill::Void, !&fuel_or & -&gap_or).id(2).temperature(t),
+        openmc::Cell::new(&fills[1], !&gap_or & -&clad_or).id(3).temperature(t),
+        openmc::Cell::new(&fills[2], !&clad_or & !&x0 & -&x1 & !&y0 & -&y1).id(4).temperature(t),
+    ])
+    .materials(&[&fills[0], &fills[1], &fills[2]])
+    .lower()
+    .geometry
 }
 
 /// LIVE (data-gated, op-6tz.12): the openmc `pincell` notebook's **thermal** LWR

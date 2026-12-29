@@ -96,16 +96,12 @@
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
 use crate::named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use std::time::Instant;
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::mathf::RealMath;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{
@@ -235,58 +231,22 @@ fn materials() -> Vec<Material> {
     vec![air, concrete]
 }
 
-/// `+lo & -hi` on each axis, as an RPN region.
-fn boxed(xl: usize, xh: usize, yl: usize, yh: usize, zl: usize, zh: usize) -> Vec<RegionToken> {
-    let half = |i: usize, sense: HalfSpaceSense| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense,
-    };
-    let mut r = (outside(xl) & inside(xh)).tokens();
-    for (lo, hi) in [(yl, yh), (zl, zh)] {
-        r.push(half(lo, HalfSpaceSense::Outside));
-        r.push(RegionToken::Intersection);
-        r.push(half(hi, HalfSpaceSense::Inside));
-        r.push(RegionToken::Intersection);
-    }
-    r
-}
-
 fn geometry() -> Geometry {
-    let mut surfaces = Vec::new();
-    for (i, x0) in X.iter().enumerate() {
-        let bc = if i == 0 || i == X.len() - 1 {
-            BoundaryType::Vacuum
-        } else {
-            BoundaryType::Transmissive
-        };
-        surfaces.push(SurfaceKind::x_plane(*x0, bc));
-    }
-    for (i, y0) in Y.iter().enumerate() {
-        let bc = if i == 0 || i == Y.len() - 1 {
-            BoundaryType::Vacuum
-        } else {
-            BoundaryType::Transmissive
-        };
-        surfaces.push(SurfaceKind::y_plane(*y0, bc));
-    }
-    for (i, z0) in Z.iter().enumerate() {
-        let bc = if i == 0 || i == Z.len() - 1 {
-            BoundaryType::Vacuum
-        } else {
-            BoundaryType::Transmissive
-        };
-        surfaces.push(SurfaceKind::z_plane(*z0, bc));
-    }
-    // Plane index helpers: x_i = i, y_i = 8 + i, z_i = 15 + (i - 1).
-    let xi = |i: usize| i;
-    let yi = |i: usize| 8 + i;
-    let zi = |i: usize| 15 + (i - 1);
-
-    const AIR: usize = 0;
-    const CONCRETE: usize = 1;
-    // (name, x range, y range, z range, material) — the notebook's fourteen
-    // cells, in its order.
-    let spec: [(&str, usize, usize, usize, usize, usize, usize, usize); 14] = [
+    let bc = |s: openmc::Surface, end: bool| if end { s.vacuum() } else { s };
+    let xs: Vec<openmc::Surface> = (0..X.len())
+        .map(|i| bc(openmc::XPlane(openmc::cm_exact(X[i])), i == 0 || i == X.len() - 1))
+        .collect();
+    let ys: Vec<openmc::Surface> = (0..Y.len())
+        .map(|i| bc(openmc::YPlane(openmc::cm_exact(Y[i])), i == 0 || i == Y.len() - 1))
+        .collect();
+    let zs: Vec<openmc::Surface> = (0..Z.len())
+        .map(|i| bc(openmc::ZPlane(openmc::cm_exact(Z[i])), i == 0 || i == Z.len() - 1))
+        .collect();
+    let [air, concrete] = [openmc::Material::new("air"), openmc::Material::new("concrete")];
+    const AIR: bool = false;
+    const CONCRETE: bool = true;
+    // (name, x low/high, y low/high, z low/high, material); z planes count from 1.
+    let spec: [(&str, usize, usize, usize, usize, usize, usize, bool); 14] = [
         ("outside_bottom", 0, 7, 0, 1, 1, 4, AIR),
         ("outside_top", 0, 7, 5, 6, 1, 4, AIR),
         ("outside_left", 0, 1, 1, 5, 1, 4, AIR),
@@ -304,17 +264,15 @@ fn geometry() -> Geometry {
     ];
     let cells = spec
         .iter()
-        .enumerate()
-        .map(|(i, (_, xl, xh, yl, yh, zl, zh, mat))| {
-            Cell::material(
-                i as i32 + 1,
-                boxed(xi(*xl), xi(*xh), yi(*yl), yi(*yh), zi(*zl), zi(*zh)),
-                *mat,
-                TEMP,
-            )
+        .zip(1..)
+        .map(|(&(_, xl, xh, yl, yh, zl, zh, shield), id)| {
+            let region = !&xs[xl] & -&xs[xh] & !&ys[yl] & -&ys[yh] & !&zs[zl - 1] & -&zs[zh - 1];
+            openmc::Cell::new(if shield { &concrete } else { &air }, region)
+                .id(id)
+                .temperature(openmc::at_kelvin(TEMP))
         })
-        .collect::<Vec<_>>();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, (0..14).collect())], vec![], 0)
+        .collect();
+    openmc::Geometry::new(cells).materials(&[&air, &concrete]).lower().geometry
 }
 
 /// The tally and weight-window mesh.
@@ -1386,7 +1344,6 @@ fn shielded_room_learned_source_bias() {
 // gh:#1619 — is the source-bias-only arm's ~2x speed a real source-path cost?
 // ════════════════════════════════════════════════════════════════════════════
 
-use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle};
 use outram_mc_libs::source::distribution::SpatialDistribution;
 use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic};
 use outram_mc_libs::source::source::IndependentSource;

@@ -120,15 +120,12 @@
 //! `docs/ai-fleet-review/op-6tz-triso-finish/REVIEW_MANIFEST.md`.
 
 use crate::named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{track_to_collision, Majorant};
@@ -178,51 +175,32 @@ fn triso_majorant(materials: &[Material], nuclides: &[Nuclide]) -> Majorant {
 /// Build the 3-D reflective **regular** TRISO lattice geometry (one kernel per
 /// tile) — used only by the nested-navigation test.
 fn triso_geometry() -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::sphere(0.0, 0.0, 0.0, R_KERNEL, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::x_plane(HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(HALF, BoundaryType::Reflective),
-    ];
-    let box_region = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
-    let root_cell = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
-    let kernel = Cell::material(
-        2,
-        inside(0).tokens(),
-        0,
-        293.6,
-    );
-    let matrix = Cell::material(
-        3,
-        outside(0).tokens(),
-        1,
-        293.6,
-    );
-    let lattice = RectLattice::new(0, [N, N, N], Position::new(-HALF, -HALF, -HALF), [PITCH, PITCH, PITCH], vec![1; N * N * N]).outer(1);
-    Geometry::new(surfaces, vec![root_cell, kernel, matrix], vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-        ], vec![Lattice::Rect(lattice)], 0)
+    let [kernel_m, matrix_m] = [openmc::Material::new("kernel"), openmc::Material::new("matrix")];
+    let ball = openmc::Sphere(openmc::cm_exact(R_KERNEL));
+    let [x0, x1] = [-HALF, HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-HALF, HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-HALF, HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    let tile = openmc::Universe::new(vec![
+        openmc::Cell::new(&kernel_m, -&ball).id(2).temperature(t),
+        openmc::Cell::new(&matrix_m, !&ball).id(3).temperature(t),
+    ])
+    .id(1);
+    let lattice =
+        openmc::RectLattice::from_cm([-HALF; 3], [PITCH; 3], vec![vec![vec![tile.clone(); N]; N]; N]).outer(&tile);
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, walls).id(1)])
+        .materials(&[&kernel_m, &matrix_m])
+        .in_id_order()
+        .lower()
+        .geometry
 }
 
 /// A homogeneous single-material reflective cube (half-width `half`) — a CSG
 /// geometry both the surface- and delta-tracking drivers can run identically, for
 /// the unbiasedness cross-check. Material index 0 fills it.
 fn reflective_cube(half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::z_plane(half, BoundaryType::Reflective),
-    ];
-    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    let cell = Cell::material(1, region, 0, 293.6);
-    Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::reflective_cube(half, 293.6)
 }
 
 /// LIVE: `Geometry::locate` must descend the nested lattice (root box → lattice
