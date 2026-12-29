@@ -225,6 +225,9 @@ fn low_tier(a: &AssembledModel) -> Vec<Nuclide> {
 }
 
 fn assert_same_k(a: &AssembledModel, hand: &Geometry) -> f64 {
+    // `hand` is asserted identical to `a.geometry`, so the reference runs the
+    // assembly through `outrammc::Model`.
+    assert_same_geometry(&a.geometry, hand);
     let nuclides = low_tier(a);
     let (n, inactive, active, seed) = (300, 4, 8, 11);
     let low = LowKeffSettings {
@@ -235,12 +238,12 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) -> f64 {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference_seq = match a.to_model(&nuclides, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match a.to_model(&nuclides, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,

@@ -276,13 +276,14 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
         seed,
         ..LowKeffSettings::default()
     };
+    // `hand` is asserted identical to `a.geometry` before this is called, so
+    // the reference runs the assembly through `outrammc::Model` (hybrid, with
+    // the model's majorants).
+    assert_same_geometry(&a.geometry, hand);
     let majorants = a.majorants(&nuclides);
-    let reference_on = |low: &LowKeffSettings| {
-        if majorants.is_empty() {
-            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
-        } else {
-            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).majorants(&majorants).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
-        }
+    let reference_on = |low: &LowKeffSettings| match a.to_model(&nuclides, low).run(&nuclides) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
     };
     let reference = reference_on(&LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
