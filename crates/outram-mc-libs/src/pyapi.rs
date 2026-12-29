@@ -2781,6 +2781,17 @@ impl Model {
         }
     }
 
+    /// This model running `materials`, which number their nuclides by list
+    /// position: for the assembly builder, whose list can hold one nuclide at
+    /// two temperatures. The model can then no longer be written as XML,
+    /// since the materials it was built from are not the ones it runs.
+    #[must_use]
+    pub(crate) fn with_transport_materials(mut self, materials: &[CsgMaterial]) -> Self {
+        self.materials = materials.to_vec();
+        self.source_geometry = None;
+        self
+    }
+
     /// A model of an index-based geometry and its materials.
     #[must_use]
     pub fn from_parts(

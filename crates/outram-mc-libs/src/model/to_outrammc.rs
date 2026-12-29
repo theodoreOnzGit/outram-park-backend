@@ -25,10 +25,14 @@ impl AssembledModel {
     /// [`AssembledModel::source_box`].
     ///
     /// Not carried over: the presets, the stationarity watcher and the
-    /// diagnostics of `keff`. `settings` are used as given.
+    /// diagnostics of `keff`. `settings` are used as given. The geometry is
+    /// the one assembled: an edit made to the public `geometry` field
+    /// afterwards is not carried over.
     #[must_use]
     pub fn to_model(&self, nuclides: &[Nuclide], settings: &KeffSettings) -> crate::outrammc::Model {
-        crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source_box, settings)
+        let settings = crate::outrammc::Settings::from_keff(settings, self.source_box);
+        crate::outrammc::Model::new(self.source_geometry.clone(), settings)
+            .with_transport_materials(&self.materials)
             .majorants(&self.majorants(nuclides))
     }
 }
