@@ -183,6 +183,14 @@ fn draw(dir: &PathBuf, dims: m::Dims, ends: m::Ends, shield: m::Shield, rods: [b
     }
 }
 
+/// `openmc.Model(geometry, settings)` for `core`, with `materials` in its
+/// slots.
+fn msre_model(core: &nee_soon::msre_n1::Core, materials: &[outram_mc_libs::material::material::Material], settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+    let mut model = outram_mc_libs::outrammc::Model::new(core.openmc_geometry(&[]), settings);
+    model.materials = materials.to_vec();
+    model
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     // Dimensions follow temperature by default (`m::Dims::at`, TM-0728 §5.3
@@ -561,7 +569,7 @@ fn main() {
             axial = Some(salt_spectrum_tally());
         }
         let r = match &entropy_csv {
-            None => match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, m::source_box(), &s).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") },
+            None => match msre_model(&core, &materials, outram_mc_libs::outrammc::Settings::from_keff(&s, m::source_box())).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") },
             Some(_) => {
                 let b = m::source_box();
                 let mesh = RegularMesh {
@@ -569,7 +577,7 @@ fn main() {
                     upper_right: [b.upper.x, b.upper.y, b.upper.z],
                     dimension: [8, 8, 8],
                 };
-                match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, b, &s).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") }
+                match msre_model(&core, &materials, outram_mc_libs::outrammc::Settings::from_keff(&s, b)).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") }
             }
         };
         if let Some(path) = &entropy_csv {
