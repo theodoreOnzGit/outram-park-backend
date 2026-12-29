@@ -1414,7 +1414,7 @@ impl Model {
     ///
     /// # Errors
     ///
-    /// For a model made with [`Model::from_parts`], one with an entropy mesh
+    /// For a model with no geometry as written (read from XML), one with an entropy mesh
     /// or majorants, or anything the writer does not write.
     pub fn model_xml(&self) -> Result<String, XmlExportError> {
         let Some(geometry) = &self.source_geometry else {

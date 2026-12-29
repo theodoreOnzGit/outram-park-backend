@@ -1567,7 +1567,7 @@ Maintainer: trim the verbosity, make the API read like OpenMC's Python one, and
 use it inside the crate too. Use these in new code:
 
 - **Run a CSG k-eigenvalue problem only through `outrammc::Model`**
-  (`from_parts(..)` or `new(geometry, settings)`, then `run`, `run_tallied`,
+  (`new(geometry, settings)`, `from_xml` or `from_model_xml`, then `run`, `run_tallied`,
   `run_with_progress` or `run_full`). Every `run*` returns
   `Result<KeffResult, EmptyFissionBank>`; a dead fission source or too many
   lost particles is an `Err`, where OpenMC aborts. The old `run_keff_csg*`
@@ -1581,6 +1581,9 @@ use it inside the crate too. Use these in new code:
   is not yet fast:** flights still stop at every surface
   (`delta_tracking::handoff`). `set_dh_tracking` takes a `DhTreatment`; only
   `DeltaTracking` runs in the CSG transport, the rest return an error.
+- ~~`Model::from_parts` / `from_geometry`~~ **are crate-private since
+  2026-12-29 (gh:#2234).** Outside the crate a model is built from an
+  `openmc.Geometry` or from XML; `model.materials` may then be replaced.
 - **Fixed source and multigroup** also go through `Model`
   (`run_fixed_source`, `run_mg`).
 - **Regions:** `inside(i) & outside(j)`, `|`, `!`, then `.tokens()`

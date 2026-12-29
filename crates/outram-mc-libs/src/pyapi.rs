@@ -2548,7 +2548,7 @@ pub struct Model {
     pub geometry: CsgGeometry,
     pub materials: Vec<CsgMaterial>,
     /// Nuclide names the materials index, for [`Model::load`]; empty for a
-    /// model made with [`Model::from_parts`].
+    /// model the library builds from an already lowered geometry.
     pub nuclide_names: Vec<String>,
     pub settings: Settings,
     /// Majorants for `TrackingMethod::Delta` regions declared in the CSG
@@ -2596,7 +2596,7 @@ impl Model {
     /// modes that carry their own settings ([`Model::run_fixed_source`],
     /// [`Model::run_mg`]). Both are copied into the model.
     #[must_use]
-    pub fn from_geometry(geometry: &CsgGeometry, materials: &[CsgMaterial]) -> Self {
+    pub(crate) fn from_geometry(geometry: &CsgGeometry, materials: &[CsgMaterial]) -> Self {
         let source = SourceBox { lower: Position::ZERO, upper: Position::ZERO };
         Model::from_parts(geometry, materials, source, &KeffSettings::default())
     }
@@ -2794,7 +2794,7 @@ impl Model {
 
     /// A model of an index-based geometry and its materials.
     #[must_use]
-    pub fn from_parts(
+    pub(crate) fn from_parts(
         geometry: &CsgGeometry,
         materials: &[CsgMaterial],
         source: SourceBox,
