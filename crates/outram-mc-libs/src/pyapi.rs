@@ -1187,7 +1187,7 @@ impl HexLattice {
     /// given in centimetres and kept bit for bit (computed values, which a
     /// round trip through `uom`'s metres can move by one ulp).
     #[must_use]
-    pub(crate) fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
+    pub fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
         HexLattice(Arc::new(HexData { center, pitch: [pitch, 0.0], orientation: HexOrientation::Y, levels: vec![rings], outer: None, axial: false, serial: next_serial() }))
     }
 

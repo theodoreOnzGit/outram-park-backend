@@ -766,6 +766,45 @@ fn hex_pebble_triso_geometry() -> Geometry {
     Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex), Lattice::Rect(triso_lattice)], 3)
 }
 
+/// [`hex_pebble_triso_geometry`] written with `openmc`'s surfaces, universes
+/// and lattices, for the `openmc.Model` runs. The navigation pins use the
+/// index-based form, whose cell and universe numbering they record.
+fn hex_pebble_triso_deck() -> openmc::Geometry {
+    // Placeholders that only fix which material index a cell holds.
+    let materials: Vec<openmc::Material> = (0..7).map(|_| openmc::Material::new("")).collect();
+    let t = openmc::at_kelvin(900.0);
+    let cell = |id, m: usize, region| openmc::Cell::new(&materials[m], region).id(id).temperature(t);
+    // Surfaces are numbered in the order they are made here.
+    let layers = [0.025, 0.035, 0.039, 0.0425, 0.0465].map(|r| openmc::Surface::from(SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)));
+    let pebble = openmc::Surface::from(SurfaceKind::sphere(0.0, 0.0, 0.0, 0.8, BoundaryType::Transmissive));
+    let wall = openmc::Surface::from(SurfaceKind::z_cylinder(0.0, 0.0, 3.6, BoundaryType::Reflective));
+    let bottom = openmc::Surface::from(SurfaceKind::z_plane(-1.0, BoundaryType::Reflective));
+    let top = openmc::Surface::from(SurfaceKind::z_plane(1.0, BoundaryType::Reflective));
+    let mut shells = vec![cell(11, 0, -&layers[0])];
+    for i in 1..layers.len() {
+        shells.push(cell(11 + i as i32, i, !&layers[i - 1] & -&layers[i]));
+    }
+    shells.push(cell(16, 5, !&layers[4]));
+    let triso = openmc::Universe::new(shells).id(10);
+    let particles = openmc::RectLattice::from_cm([-0.4; 3], [0.4; 3], vec![vec![vec![triso.clone(); 2]; 2]; 2]).outer(&triso);
+    let ball = openmc::Universe::new(vec![openmc::Cell::new(&particles, -&pebble).id(21), cell(22, 6, !&pebble)]).id(1);
+    let coolant = openmc::Universe::new(vec![cell(23, 6, -&pebble | !&pebble)]).id(2);
+    let ring = |n: usize, k: usize| -> Vec<openmc::Universe> {
+        (0..n).map(|i| if (i + k) % 3 == 0 { coolant.clone() } else { ball.clone() }).collect()
+    };
+    let hex = openmc::HexLattice::from_cm([0.0; 3], 2.0, vec![ring(12, 0), ring(6, 1), vec![ball.clone()]])
+        .outer(&coolant);
+    let all: Vec<&openmc::Material> = materials.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&hex, -&wall & !&bottom & -&top).id(24)]).materials(&all)
+}
+
+/// `openmc.Model(geometry, settings)` with `materials`.
+fn model_of(materials: &[Material], source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    let mut model = openmc::Model::new(hex_pebble_triso_deck(), openmc::Settings::from_keff(settings, source));
+    model.materials = materials.to_vec();
+    model
+}
+
 /// Pure navigation kernel plus the surface-crossing walk (#486).
 #[test]
 fn csg_nested_lattice_navigation_is_bit_identical() {
@@ -983,7 +1022,7 @@ fn csg_nested_lattice_matches_openmc() {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_of(&materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let ours: Vec<u64> = r.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, NESTED_LATTICE_OPENMC_K, "k by generation");
 }
@@ -1013,7 +1052,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_of(&materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(

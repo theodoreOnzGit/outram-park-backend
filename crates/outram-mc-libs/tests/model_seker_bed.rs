@@ -43,14 +43,13 @@ use petir::mathf::RealMath;
 
 use std::collections::{HashMap, HashSet};
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
+use outram_mc_libs::geometry::lattice::{HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{
     BoundaryType, Sphere as CsgSphere, SurfaceKind, ZCone, ZPlane,
 };
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::outrammc::assembly::{Arrangement, RowKind, Wall};
@@ -62,6 +61,7 @@ use bed::layer as seker;
 use uom::si::f64::{Length, Ratio};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
+use outram_mc_libs::outrammc as openmc;
 
 const T: f64 = 300.15;
 
@@ -519,75 +519,53 @@ fn low_tier(a: &AssembledModel) -> Vec<Nuclide> {
         .collect()
 }
 
-fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx: s,
-        sense,
-    }
-}
-
 /// The hand-built geometry of the small bed: far plane, 23 site spheres, the
 /// hopper's seven surfaces; two ball universes, one tile universe per state,
-/// the outer universe, the lattice, the root.
-fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Geometry {
+/// the outer universe, the lattice, the root. Written with `openmc`'s
+/// surfaces, cells, universes and stacked hexagonal lattice.
+fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> openmc::Geometry {
     assert!(fuel_ball_is_smeared);
+    // Placeholders that only fix which material index a cell holds.
+    let materials: Vec<openmc::Material> = a.materials.iter().map(|m| openmc::Material::new(&m.name)).collect();
     let m = |name: &str| {
-        a.materials
-            .iter()
-            .position(|x| x.name == name)
-            .unwrap_or_else(|| panic!("no material {name}"))
+        let i = a.materials.iter().position(|x| x.name == name).unwrap_or_else(|| panic!("no material {name}"));
+        &materials[i]
     };
     let (fuel_m, mod_m, gas_m) = (m("fuel mix"), m("shell graphite"), m("gas"));
     let cv = hand.cavity;
-    let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
-    let x = RegionToken::Intersection;
-    let mut surfaces: Vec<SurfaceKind> = vec![SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive)];
+    // Surfaces are numbered in the order they are made here.
+    let surface = |kind: SurfaceKind| openmc::Surface::from(kind);
+    let far = surface(SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive));
     let site_list = sites();
-    for s in &site_list {
-        let c = site_centre(*s);
-        surfaces.push(SurfaceKind::Sphere(CsgSphere {
-            x0: c[0],
-            y0: c[1],
-            z0: c[2],
-            r: 3.0,
-            bc: BoundaryType::Transmissive,
-        }));
-    }
-    let first_site = 1;
+    let balls: Vec<openmc::Surface> = site_list
+        .iter()
+        .map(|s| {
+            let c = site_centre(*s);
+            surface(SurfaceKind::Sphere(CsgSphere { x0: c[0], y0: c[1], z0: c[2], r: 3.0, bc: BoundaryType::Transmissive }))
+        })
+        .collect();
     let vac = BoundaryType::Vacuum;
-    let (zf, zt, cyl, cone, zc, tube, zb) = (24, 25, 26, 27, 28, 29, 30);
     let slope = (cv.radius - cv.outlet) / cv.cone;
-    surfaces.push(SurfaceKind::z_plane(0.0, vac));
-    surfaces.push(SurfaceKind::z_plane(cv.height, vac));
-    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cv.radius, vac));
-    surfaces.push(SurfaceKind::ZCone(ZCone {
-        x0: 0.0,
-        y0: 0.0,
-        z0: -cv.radius / slope,
-        r_sq: slope * slope,
-        bc: vac,
-    }));
-    surfaces.push(SurfaceKind::z_plane(-cv.cone, vac));
-    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cv.outlet, vac));
-    surfaces.push(SurfaceKind::z_plane(-cv.cone - cv.tube, vac));
+    let zf = surface(SurfaceKind::z_plane(0.0, vac));
+    let zt = surface(SurfaceKind::z_plane(cv.height, vac));
+    let cyl = surface(SurfaceKind::z_cylinder(0.0, 0.0, cv.radius, vac));
+    let cone = surface(SurfaceKind::ZCone(ZCone { x0: 0.0, y0: 0.0, z0: -cv.radius / slope, r_sq: slope * slope, bc: vac }));
+    let zc = surface(SurfaceKind::z_plane(-cv.cone, vac));
+    let tube = surface(SurfaceKind::z_cylinder(0.0, 0.0, cv.outlet, vac));
+    let zb = surface(SurfaceKind::z_plane(-cv.cone - cv.tube, vac));
 
-    let everywhere = vec![half(0, inside), half(0, outside), RegionToken::Union];
-    let mut cells: Vec<Cell> = Vec::new();
-    let mut universes: Vec<Universe> = Vec::new();
-    let add_cell = |cells: &mut Vec<Cell>, mk: &dyn Fn(i32) -> Cell| -> usize {
-        cells.push(mk(cells.len() as i32 + 1));
-        cells.len() - 1
+    let t = openmc::at_kelvin(T);
+    let everywhere = || -&far | !&far;
+    let mut next_id = 0;
+    let mut id = || {
+        next_id += 1;
+        next_id
     };
     // Ball universes: fuel, moderator.
-    for mat in [fuel_m, mod_m] {
-        let c = add_cell(&mut cells, &|id| {
-            Cell::material(id, everywhere.clone(), mat, T)
-        });
-        universes.push(Universe::new(universes.len() as i32, vec![c]));
-    }
+    let ball_universes = [fuel_m, mod_m]
+        .map(|mat| openmc::Universe::new(vec![openmc::Cell::new(mat, everywhere()).id(id()).temperature(t)]));
     // Tile variants.
     let nr = hand.n_rings;
-    let mut variants: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut tiles: Vec<(i32, i32, i32, Vec<u8>)> = Vec::new();
     let mut order: Vec<Vec<u8>> = vec![vec![0; 23]];
     for level in 0..hand.n_levels {
@@ -596,10 +574,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
                 if hex_ring(a_, b) > (nr - 1) as usize {
                     continue;
                 }
-                let key: Vec<u8> = site_list
-                    .iter()
-                    .map(|s| hand.state(a_, b, level, *s))
-                    .collect();
+                let key: Vec<u8> = site_list.iter().map(|s| hand.state(a_, b, level, *s)).collect();
                 if !order.contains(&key) {
                     order.push(key.clone());
                 }
@@ -607,129 +582,47 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
             }
         }
     }
+    let mut variants: HashMap<Vec<u8>, openmc::Universe> = HashMap::new();
     for key in &order {
-        let mut idx = Vec::new();
-        let mut region: Vec<RegionToken> = Vec::new();
+        let mut cells: Vec<openmc::Cell> = Vec::new();
+        let mut region = openmc::Region::all();
         for (i, (&state, s)) in key.iter().zip(&site_list).enumerate() {
             if state == 0 {
                 continue;
             }
             let c = site_centre(*s);
-            let ci = add_cell(&mut cells, &|id| {
-                Cell::fill(
-                    id,
-                    vec![half(first_site + i, inside)],
-                    CellFill::Universe(usize::from(state) - 1 + 0),
-                    Position::new(c[0], c[1], c[2]),
-                )
-            });
             // state 1 = moderator = universe 1; state 2 = fuel = universe 0.
-            cells[ci].fill = CellFill::Universe(if state == 2 { 0 } else { 1 });
-            idx.push(ci);
-            if region.is_empty() {
-                region.push(half(first_site + i, outside));
-            } else {
-                region.push(half(first_site + i, outside));
-                region.push(x);
-            }
+            let fill = &ball_universes[if state == 2 { 0 } else { 1 }];
+            cells.push(openmc::Cell::new(fill, -&balls[i]).id(id()).translation_at(Position::new(c[0], c[1], c[2])));
+            region = region & !&balls[i];
         }
-        if region.is_empty() {
-            region = everywhere.clone();
+        if cells.is_empty() {
+            region = everywhere();
         }
-        let bg = add_cell(&mut cells, &|id| {
-            Cell::material(id, region.clone(), gas_m, T)
-        });
-        idx.push(bg);
-        universes.push(Universe::new(universes.len() as i32, idx));
-        variants.insert(key.clone(), universes.len() - 1);
+        cells.push(openmc::Cell::new(gas_m, region).id(id()).temperature(t));
+        variants.insert(key.clone(), openmc::Universe::new(cells));
     }
     // Outer universe, never reached.
-    let oc = add_cell(&mut cells, &|id| {
-        Cell::material(
-            id,
-            vec![half(cyl, inside), half(cyl, outside), RegionToken::Union],
-            gas_m,
-            T,
-        )
-    });
-    universes.push(Universe::new(universes.len() as i32, vec![oc]));
-    let outer = universes.len() - 1;
-    let outer_tile = variants[&order[0]];
-    let placeholder: Vec<Vec<Vec<usize>>> = (0..hand.n_levels)
-        .map(|_| {
-            (0..nr as usize)
-                .rev()
-                .map(|r| vec![outer_tile; if r == 0 { 1 } else { 6 * r }])
-                .collect()
-        })
-        .collect();
-    let mut lat = HexLattice::from_rings_3d(
-        1,
-        HexOrientation::Y,
-        Position::new(
-            0.0,
-            0.0,
-            hand.z_bottom + 0.5 * f64::from(hand.n_levels) * hand.h,
-        ),
+    let outer = openmc::Universe::new(vec![openmc::Cell::new(gas_m, -&cyl | !&cyl).id(id()).temperature(t)]);
+    let levels = openmc::hex_levels(
+        nr as usize,
+        hand.n_levels as usize,
         hand.pitch,
         hand.h,
-        &placeholder,
-        Some(outer),
+        tiles.iter().map(|(a_, b, level, key)| (*a_, *b, *level, variants[key].clone())),
+        &variants[&order[0]],
     );
-    for (a_, b, level, key) in &tiles {
-        let i = [a_ + nr - 1, b + nr - 1, *level];
-        let flat = lat.flat_index(i);
-        lat.universes[flat] = variants[key] as i32;
-    }
-    // The root: the hopper's three-part region, filled with the lattice.
-    let region = vec![
-        half(cyl, inside),
-        half(zf, outside),
-        x,
-        half(zt, inside),
-        x,
-        half(cone, inside),
-        half(zf, inside),
-        x,
-        half(zc, outside),
-        x,
-        RegionToken::Union,
-        half(tube, inside),
-        half(zc, inside),
-        x,
-        half(zb, outside),
-        x,
-        RegionToken::Union,
-    ];
-    // The union is written (cylinder part) (cone part) U (tube part) U.
-    let region = {
-        let mut r = vec![half(cyl, inside), half(zf, outside), x, half(zt, inside), x];
-        r.extend([
-            half(cone, inside),
-            half(zf, inside),
-            x,
-            half(zc, outside),
-            x,
-            RegionToken::Union,
-        ]);
-        r.extend([
-            half(tube, inside),
-            half(zc, inside),
-            x,
-            half(zb, outside),
-            x,
-            RegionToken::Union,
-        ]);
-        assert_eq!(r.len(), region.len());
-        r
-    };
-    let fill = add_cell(&mut cells, &|id| {
-        Cell::fill(id, region.clone(), CellFill::Lattice(0), Position::ZERO)
-    });
-    universes.push(Universe::new(universes.len() as i32, vec![fill]));
-    let root = universes.len() - 1;
-    let _ = zb;
-    Geometry::new(surfaces, cells, universes, vec![CsgLattice::Hex(lat)], root)
+    let lattice = openmc::HexLattice::stacked_from_cm(
+        [0.0, 0.0, hand.z_bottom + 0.5 * f64::from(hand.n_levels) * hand.h],
+        [hand.pitch, hand.h],
+        levels,
+    )
+    .outer(&outer);
+    // The root: the hopper's three-part region, filled with the lattice:
+    // (cylinder part) (cone part) U (tube part) U.
+    let region = (-&cyl & !&zf & -&zt) | (-&cone & -&zf & !&zc) | (-&tube & -&zc & !&zb);
+    let all: Vec<&openmc::Material> = materials.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, region).id(id())]).materials(&all)
 }
 
 // ── 1 and 2: the counts, against nee_soon and the hand-built layout ────────
@@ -930,7 +823,8 @@ fn the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice() {
         )
     );
     assert!(census.rejected_balls > 10 && census.fuel_balls > 10);
-    let g = hand_built(&a, &hand, true);
+    let deck = hand_built(&a, &hand, true);
+    let g = deck.lower().geometry;
 
     // Structure.
     assert_eq!(a.geometry.surfaces.len(), g.surfaces.len(), "surfaces");
@@ -1017,8 +911,13 @@ fn the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&g, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let reference = match outram_mc_libs::outrammc::Model::from_parts(&g, &a.materials, a.source_box, &LowKeffSettings {
+    let model_of = |settings: &LowKeffSettings| {
+        let mut model = openmc::Model::new(deck.clone(), openmc::Settings::from_keff(settings, a.source_box));
+        model.materials = a.materials.clone();
+        model
+    };
+    let reference_seq = match model_of(&low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match model_of(&LowKeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
         }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
