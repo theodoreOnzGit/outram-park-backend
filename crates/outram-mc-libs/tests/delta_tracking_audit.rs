@@ -68,18 +68,17 @@ enum Middle {
 /// fuel (r < 2), the `middle` shell (2 < r < 3), dilute gas (3 < r < r_out).
 /// `delta` decides whether the root cell declares delta tracking against
 /// majorant 0; the geometry is otherwise identical.
-fn shells(r_out: f64, middle: Middle, delta: bool) -> Geometry {
-    shells_at(r_out, middle, delta, None)
+fn shells(r_out: f64, middle: Middle, delta: bool, fills: &[openmc::Material]) -> openmc::Geometry {
+    shells_at(r_out, middle, delta, None, fills)
 }
 
 /// [`shells`] with every material cell declaring `cell_t` (`None`: unset).
-fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Geometry {
+fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>, fills: &[openmc::Material]) -> openmc::Geometry {
     // Cell temperatures are unset (`None`) unless given: every test here sets
     // the temperature on the MATERIAL. Since GitHub #313 a declared cell
     // temperature overrides the material's, so the former literal 293.6 K
     // turned the hot-material runs cold while the majorant was still built over
     // the hot materials (2432 violations, 2026-11-14).
-    let fills = [openmc::Material::new("fuel"), openmc::Material::new("middle"), openmc::Material::new("outer")];
     let outer = openmc::Sphere(openmc::cm_exact(r_out)).reflective();
     let inner = openmc::Sphere(openmc::cm_exact(2.0));
     let mid = openmc::Sphere(openmc::cm_exact(3.0));
@@ -105,8 +104,22 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
         root = root.delta_tracked(0);
     }
     openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
-        .lower()
-        .geometry
+}
+
+/// `Model::new` with the nuclides numbered as `nucs` lists them. No cell
+/// temperature is declared unless a test gives one, so the default is the
+/// materials' own.
+fn run_model(
+    geometry: openmc::Geometry,
+    nucs: &[Nuclide],
+    source: SourceBox,
+    settings: &KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nucs.iter().map(|n| n.name.as_str()).collect();
+    let mut run = openmc::Settings::from_keff(settings, source);
+    let geometry = geometry.nuclide_order(&names);
+    run.temperature.default_kelvin = geometry.clone().lower().materials[0].temperature_kelvin;
+    openmc::Model::new(geometry, run)
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {
@@ -205,8 +218,8 @@ fn a_void_cell_inside_a_delta_region_is_crossed() {
     let mats = materials(T_COLD);
     let maj = Majorant::over_indices(&mats, &[0, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(1000, 5, 20, T_COLD, 11);
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match run_model(shells(5.0, Middle::Void, false, &mats), &nucs, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match run_model(shells(5.0, Middle::Void, true, &mats), &nucs, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (dk, zz) = z(&hyb, &surf);
     println!(
         "void shell: surface k = {:.6} ± {:.6}, hybrid k = {:.6} ± {:.6}, {dk:+.0} pcm ({zz:.1} σ); hybrid virtual {}",
@@ -309,9 +322,9 @@ fn cell_filter_in_a_delta_region_matches_surface_track_length() {
     let s = settings(2000, 5, 20, T_COLD, 3);
     let n = 20_u64;
     let mut t_surf = cell_tally();
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match run_model(shells(5.0, Middle::Graphite, false, &mats), &nucs, cube(5.0), &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_hyb = cell_tally();
-    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_hyb)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match run_model(shells(5.0, Middle::Graphite, true, &mats), &nucs, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_hyb)) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
         "k: surface {:.6} ± {:.6}, hybrid {:.6} ± {:.6}",
         surf.k_mean, surf.k_std, hyb.k_mean, hyb.k_std
@@ -369,10 +382,10 @@ fn hybrid_cost_against_surface_tracking() {
     let maj = Majorant::over_indices(&mats, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(2000, 5, 20, T_COLD, 5);
     let t0 = Instant::now();
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match run_model(shells(5.0, Middle::Graphite, false, &mats), &nucs, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_surf = t0.elapsed().as_secs_f64();
     let t0 = Instant::now();
-    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match run_model(shells(5.0, Middle::Graphite, true, &mats), &nucs, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_hyb = t0.elapsed().as_secs_f64();
     let (dk, zz) = z(&hyb, &surf);
     println!(
@@ -454,7 +467,7 @@ fn majorant_violations_are_counted_not_hidden() {
     let cold = materials(T_COLD);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |maj: Majorant| {
-        match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+        match run_model(shells(5.0, Middle::Graphite, true, &hot), &nucs, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let a = run(Majorant::over_indices(
         &hot,
@@ -533,8 +546,8 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
     let (mut dk_sum, mut var_sum) = (0.0, 0.0);
     for seed in 31..=35_u64 {
         let s = settings(1000, 5, 20, T_HOT, seed);
-        let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, false, Some(T_COLD)), &hot, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, Some(T_COLD)), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let surf = match hot_materials_cold_cells(false, &hot, &nucs, &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let hyb = match hot_materials_cold_cells(true, &hot, &nucs, &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         let (dk, zz) = z(&hyb, &surf);
         println!(
             "seed {seed}: surface k = {:.6} ± {:.6}; hybrid k = {:.6} ± {:.6}; {dk:+.0} pcm ({zz:.2} σ); {} violations, {} delta-lost, {} virtual",
@@ -552,6 +565,21 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
     let pooled = (dk_sum / 5.0).abs() / (var_sum.sqrt() / 5.0);
     println!("5 seeds: |z| <= 1 on {within1}, <= 2 on {within2}; pooled |z| = {pooled:.2}");
     assert!(pooled <= 2.0, "pooled |z| = {pooled:.2}");
+}
+
+/// The case of gh:#1577: cells at [`T_COLD`] over the materials in `hot`.
+/// `Model::new` takes a material's temperature from its cells, so the hot
+/// materials are put back afterwards.
+fn hot_materials_cold_cells(
+    delta: bool,
+    hot: &[openmc::Material],
+    nucs: &[Nuclide],
+    settings: &KeffSettings,
+) -> openmc::Model {
+    let geometry = shells_at(5.0, Middle::Graphite, delta, Some(T_COLD), hot);
+    let mut model = run_model(geometry, nucs, cube(5.0), settings);
+    model.materials = hot.to_vec();
+    model
 }
 
 /// **No cell declares a temperature: the driver is bit for bit what it was**
@@ -582,7 +610,7 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
     let maj = Majorant::over_indices(&hot, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |cell_t: Option<f64>| {
-        match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, cell_t), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+        match run_model(shells_at(5.0, Middle::Graphite, true, cell_t, &hot), &nucs, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let (a, b) = (run(None), run(Some(T_HOT)));
     println!(
@@ -631,7 +659,7 @@ fn control_ordinary_majorant_violation_rate() {
     let cold = materials(T_COLD);
     let maj = Majorant::over_indices(&cold, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     for seed in 31..=35_u64 {
-        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, None), &cold, cube(5.0), &settings(1000, 5, 20, T_COLD, seed)).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let hyb = match run_model(shells_at(5.0, Middle::Graphite, true, None, &cold), &nucs, cube(5.0), &settings(1000, 5, 20, T_COLD, seed)).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "control seed {seed}: k = {:.6} ± {:.6}, {} violations, {} delta-lost, {} virtual",
             hyb.k_mean, hyb.k_std, hyb.majorant_violations, hyb.delta_lost, hyb.virtual_collisions
