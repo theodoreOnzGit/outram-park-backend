@@ -145,6 +145,40 @@ reads it as `MixedElasticAE`. `write_thermal` against OpenMC's export: **52
 items, 0 differing** (compare.py). A synthetic table, a test of the
 conversion only; no Rust test repeats it, and it was not transported.
 
+## The whole ENDF/B-VIII.0 library (2026-12-30, gh:#2248)
+
+`library_sweep.py` takes every tape of the NNDC neutron (557) and thermal
+(34) sublibraries, makes an ACE table with NJOY2016 (`ac5adf5`) through
+OpenMC's own drivers (`make_ace` at 293.6 K; `make_ace_thermal` at the
+tape's first tabulated temperature), converts it with OpenMC `617d35a` and
+with `ace_to_hdf5` (`write_nuclide_as_openmc`, `write_thermal`), and runs
+`compare.py`. `tests/hdf5_library_sweep.rs` (ignored) repeats it.
+
+Inputs: `ENDF-B-VIII.0_neutrons.zip`, sha256
+`a1cced11710eb36690c5ad7b64d414465c5849f5428904049c864e9beca28894`;
+`ENDF-B-VIII.0_thermal_scatt.zip`, sha256
+`042552d380e7fc3a1e7db948523b317ebaff260a08f5c8a786e94918e6e838f8`.
+
+**Result: 590 of 591 tables identical**, 555 + 34 by the sweep (3 147 088
+items, 0 differing) and B-10 as below (2 315 items, 0 differing).
+
+| tape | why the sweep cannot compare it |
+|---|---|
+| `n-000_n_001` | OpenMC's reader stops on NJOY's table (`could not convert string to float: 'ENDF/B-8.0:'`). Not compared. |
+| `n-005_B_010` | NJOY2016 stops writing Type 1 (`error in change: Undefined law for dlwh block: 0`). |
+
+B-10: the committed NJOY2016 Type-2 table
+(`reference-data/acer/five_route/B10_293.6K_njoy2016.ace.gz`: RECONR, BROADR,
+PURR, ACER, no HEATR) rewritten as text by `examples/ace_to_type1.rs`
+(sha256 `6021c4af...0e5957`), then both converters and `compare.py`. Both
+start from this crate's reading of NJOY's table, and it is not the HEATR +
+GASPR table of the other rows.
+
+Found by the sweep: C-12, Ne-20 and Al-26m1 were refused, because
+`ace_to_hdf5` called `write_nuclide`, which refuses a `level`-law threshold
+OpenMC writes. It now calls `write_nuclide_as_openmc`. Whether OpenMC
+transports those three files safely was not tested.
+
 ## Not covered
 
 - ~~**A table with only a total or only a prompt ν̄**, a polynomial ν̄, and

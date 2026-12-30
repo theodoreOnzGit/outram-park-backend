@@ -7,13 +7,15 @@
 //! ```
 //!
 //! Writes `OUT_DIR/<file stem>.h5` for each table, neutron tables with
-//! `write_nuclide`, those after `--thermal` with `write_thermal`. A
+//! `write_nuclide_as_openmc` (the file OpenMC's `export_to_hdf5` writes, also
+//! where `write_nuclide` would refuse it as unsafe to transport; gh:#2248),
+//! those after `--thermal` with `write_thermal`. A
 //! command-line driver, so no test reaches `main`; the conversions it calls
 //! are tested in `tests/nuclide_h5_from_ace.rs`.
 
 use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::hdf5::from_ace::nuclide_from_ace;
-use njoy_outram_park_fork::hdf5::nuclide_write::write_nuclide;
+use njoy_outram_park_fork::hdf5::nuclide_write::write_nuclide_as_openmc;
 use njoy_outram_park_fork::hdf5::thermal_from_ace::{thermal_from_ace, write_thermal};
 use std::path::{Path, PathBuf};
 
@@ -43,7 +45,7 @@ fn main() {
         if thermal {
             must(write_thermal(&h5, &must(thermal_from_ace(&table, None), &arg)), &arg);
         } else {
-            must(write_nuclide(&h5, &must(nuclide_from_ace(&table), &arg)), &arg);
+            must(write_nuclide_as_openmc(&h5, &must(nuclide_from_ace(&table), &arg)), &arg);
         }
         println!("{}", h5.display());
     }

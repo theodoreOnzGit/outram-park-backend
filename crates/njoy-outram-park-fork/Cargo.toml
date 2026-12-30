@@ -133,6 +133,7 @@ wgpu = { workspace = true, optional = true }
 # not depend on this crate, so the edge forms no cycle.
 [dev-dependencies]
 teh-o-prke = { workspace = true, features = ["std"] }
+tempfile = { workspace = true }
 
 [features]
 # `long-tests` is default-on so the reference-data tests run unless someone
