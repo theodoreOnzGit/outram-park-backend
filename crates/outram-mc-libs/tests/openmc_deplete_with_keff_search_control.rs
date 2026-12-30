@@ -130,10 +130,11 @@ fn reference(name: &str) -> Reference {
 fn materials(r: &Reference) -> Vec<outrammc::Material> {
     (1..=3)
         .map(|id| {
-            r.densities.iter().filter(|d| d.0 == id).fold(
-                outrammc::Material::new(&id.to_string()),
-                |m, (_, nuclide, density)| m.add_nuclide(nuclide, *density),
-            )
+            // OpenMC's final atom densities, stored as given (`set_densities`);
+            // `add_nuclide` normalises them and can move the last bit.
+            let (nuclides, densities): (Vec<&str>, Vec<f64>) =
+                r.densities.iter().filter(|d| d.0 == id).map(|d| (d.1.as_str(), d.2)).unzip();
+            outrammc::Material::new(&id.to_string()).set_densities(&nuclides, &densities)
         })
         .collect()
 }
