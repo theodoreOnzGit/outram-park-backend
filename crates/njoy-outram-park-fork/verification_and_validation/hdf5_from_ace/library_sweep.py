@@ -11,6 +11,8 @@ usage (needs openmc 617d35a, h5py, and `njoy` on PATH):
     python -I library_sweep.py <neutron dir> <thermal dir> <ace_to_hdf5 binary> \
         <results.jsonl> [jobs] [--only NAME ...]
 
+`OUTRAM_SWEEP_SHARD=i/n` in the environment takes every n-th tape starting at
+i (0-based), to split the library over n machines.
 Tapes already in <results.jsonl> are skipped, so an interrupted run resumes.
 Downloaded tapes are data only; nothing is run from their folders.
 """
@@ -138,6 +140,8 @@ def main():
             done = {json.loads(x)["tape"] for x in f if x.strip()}
     work = [("neutron", t) for t in sorted(glob.glob(os.path.join(neutron_dir, "*.endf")))]
     work += [("thermal", t) for t in sorted(glob.glob(os.path.join(thermal_dir, "*.endf")))]
+    shard, shards = map(int, os.environ.get("OUTRAM_SWEEP_SHARD", "0/1").split("/"))
+    work = work[shard::shards]
     work = [(k, t, neutron_dir, os.path.abspath(binary)) for k, t in work
             if os.path.basename(t)[:-5] not in done
             and (not only or os.path.basename(t)[:-5] in only)]

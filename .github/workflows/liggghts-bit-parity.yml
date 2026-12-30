@@ -1,0 +1,78 @@
+# LIGGGHTS bit parity (gh:#2240, gh:#2241): every pebble and scalar of each
+# deck, bit for bit, against references committed in `reference-data/liggghts/`
+# (LIGGGHTS 3d5c00f2; how they are made: that folder's README). One job per
+# test file, and one per whole deck. Linux only, CPU only.
+#
+# Not included, because they are not bit-for-bit comparisons: the statistical
+# pebble-bed tests (superseded by `whole_deck_cross_code.rs`) and
+# `superquadric_cross_code.rs` (not bit-identical yet, gh:#1415).
+#
+# Run it on demand, from any branch:
+#
+#     git push -f origin develop:ci-run/liggghts-bit-parity/develop
+
+name: LIGGGHTS bit parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/liggghts-bit-parity/**"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  TESTS: crates/outram-park-fork-liggghts/tests
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.list.outputs.include }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          {
+            for f in $TESTS/*_cross_code.rs; do
+              name=$(basename "$f" .rs)
+              case "$name" in
+                htr10_conus_cross_code|superquadric_cross_code|whole_deck_cross_code) ;;
+                *) echo "$name $name" ;;
+              esac
+            done
+            grep -oE '^fn [a-z0-9_]+_matches_liggghts' $TESTS/whole_deck_cross_code.rs |
+              awk '{print "whole_deck_cross_code " $2}'
+          } | jq -Rcn '[inputs | split(" ") | {file: .[0], name: .[1]}]' > include.json
+          echo "include=$(cat include.json)" >> "$GITHUB_OUTPUT"
+
+  parity:
+    needs: list
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list.outputs.include) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: liggghts-bit-parity
+          cache-on-failure: true
+      - name: Compare
+        run: |
+          set -o pipefail
+          filter=""
+          if [ "${{ matrix.file }}" = whole_deck_cross_code ]; then
+            filter="${{ matrix.name }} --exact"
+          fi
+          cargo test --release -p outram-park-fork-liggghts --test ${{ matrix.file }} -- \
+            $filter --include-ignored --nocapture 2>&1 | tee test.log
+          # A run that compared nothing is not a pass.
+          grep -qE 'test result: ok\. [1-9][0-9]* passed' test.log

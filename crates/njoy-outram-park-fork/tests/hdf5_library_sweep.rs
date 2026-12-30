@@ -18,7 +18,8 @@
 //! - `OUTRAM_OPENMC_PYTHON`: a Python with OpenMC 0.16.0 and h5py;
 //! - `NJOY2016` on `PATH` as `njoy`;
 //!
-//! then
+//! then (on GitHub Actions: `.github/workflows/njoy-hdf5-parity.yml`, which
+//! splits the library with `OUTRAM_SWEEP_SHARD=i/n`)
 //!
 //! ```text
 //! cargo build --release -p njoy-outram-park-fork --example ace_to_hdf5
@@ -42,6 +43,16 @@ fn endf_count(dir: &str) -> usize {
             .filter(|e| e.path().extension().is_some_and(|x| x == "endf"))
             .count(),
         Err(e) => panic!("{dir}: {e}"),
+    }
+}
+
+/// The script's own `OUTRAM_SWEEP_SHARD=i/n` (default: everything).
+fn shard() -> (usize, usize) {
+    let text = std::env::var("OUTRAM_SWEEP_SHARD").unwrap_or_else(|_| "0/1".into());
+    let parts: Vec<usize> = text.split('/').filter_map(|x| x.parse().ok()).collect();
+    match parts.as_slice() {
+        [i, n] if i < n => (*i, *n),
+        _ => panic!("OUTRAM_SWEEP_SHARD is i/n with i < n, got {text}"),
     }
 }
 
@@ -77,10 +88,12 @@ fn whole_library_converts_as_openmc_does() {
         Ok(t) => t,
         Err(e) => panic!("{}: {e}", results.display()),
     };
+    let tapes = endf_count(&neutrons) + endf_count(&thermal);
+    let (shard, shards) = shard();
     assert_eq!(
         text.lines().count(),
-        endf_count(&neutrons) + endf_count(&thermal),
-        "one record per tape"
+        (tapes + shards - 1 - shard) / shards,
+        "one record per tape of the shard"
     );
     // n-000_n_001: OpenMC cannot read NJOY's table. B-10: NJOY2016 cannot
     // write a Type-1 table (compared by hand through `ace_to_type1`).
