@@ -56,6 +56,28 @@ before. It is recorded here because a reference dataset whose generator was
 modified must say so, and because reproducing these files requires the same
 patch.
 
+## PETIR-shimmed references (`*_petir.csv`, `*_bits.csv`), 2026-12-30
+
+The port computes `sin`, `cos`, `exp`, ... with PETIR; LIGGGHTS links glibc.
+Where that alone made a comparison differ in the last bits, a second reference
+holds the maths library fixed (gh:#2241): `build_liggghts_petir.sh` builds
+`3d5c00f2` and PETIR's shim, and the deck is run with the shim in
+`LD_PRELOAD`. g++ 13.3.0, x86_64 Linux.
+
+- **Control:** without the preload that build reproduces every committed CSV
+  it was checked against (the movers, `mesh_servo_var`, the Washino decks)
+  byte for byte.
+- **Which decks the maths library moves:** of all `in.*` decks run both ways,
+  only the movers `viblin`, `riggle`, `vibrot`, `linear/variable` (in its
+  force columns only, which are not converted or compared), `rotate/variable`,
+  `mesh_servo_var` and the four two-sphere and wall Washino decks write
+  different dumps. `in.cap_washino_bed` moves too. Decks that need a `.data`
+  file or the superquadric build were run afterwards with them; see the
+  list below.
+- `*_bits.csv` are whole decks with full-precision frames added
+  (`in.*_bits`, converted by `dump2long.sh`), gh:#2240.
+- The shim has no `asin` or `log10`, which this LIGGGHTS build imports.
+
 ## Cases
 
 The small deterministic cases (`headon_*`, `oblique_*`, `wall_bounce`,

@@ -69,6 +69,20 @@
 //! test pins its count exactly and its worst size; a count that moves is a
 //! finding.
 
+//!
+//! ## Against PETIR-shimmed LIGGGHTS: all bit-identical (2026-12-30, gh:#2241)
+//!
+//! `reference-data/liggghts/build_liggghts_petir.sh` builds LIGGGHTS
+//! `3d5c00f2` and PETIR's libm shim; the decks are run with the shim in
+//! `LD_PRELOAD` (g++ 13.3.0, x86_64 glibc). **Control:** without the preload
+//! that build reproduces all seven committed glibc references byte for byte.
+//! **Prediction:** 2259/2259 in every case. **Result:** wiggle, its two-run
+//! deck and linear/variable give byte-identical files with and without the
+//! shim; viblin, riggle, vibrot and rotate/variable do not, and the port
+//! matches their `*_petir.csv` in all 2259 values. The glibc counts above are
+//! kept as the second record. The shim has no `asin` or `log10`, which this
+//! LIGGGHTS build imports; no mover result shows that it matters.
+
 use outram_park_fork_liggghts::granular::{GranularContactModel, GranularMaterial};
 use outram_park_fork_liggghts::granular_system::GranularSystem;
 use outram_park_fork_liggghts::mesh_wall::{MeshWall, MovingBoundary, WallGeometry};
@@ -302,6 +316,20 @@ fn viblin_matches_liggghts() {
             .expect("valid order")
         }),
     );
+    // gh:#2241: against LIGGGHTS with PETIR's libm, every value.
+    assert_identical(
+        "viblin (PETIR libm)",
+        run_case("mover_viblin_petir.csv", |g| {
+            MovingBoundary::viblin(
+                g,
+                Vec3::new(0.3, 0.2, 1.0),
+                &[0.002, 0.001],
+                &[0.0, 1.1],
+                &[0.06, 0.035],
+            )
+            .expect("valid order")
+        }),
+    );
 }
 
 /// `riggle origin 0.01 0 0 axis 0.1 0.2 1 period 0.2 amplitude 4` (degrees).
@@ -315,6 +343,19 @@ fn riggle_matches_liggghts() {
         596,
         3.6e-14,
         run_case("mover_riggle.csv", |g| {
+            MovingBoundary::riggle(
+                g,
+                Vec3::new(0.01, 0.0, 0.0),
+                Vec3::new(0.1, 0.2, 1.0),
+                0.2,
+                4.0,
+            )
+        }),
+    );
+    // gh:#2241: against LIGGGHTS with PETIR's libm, every value.
+    assert_identical(
+        "riggle (PETIR libm)",
+        run_case("mover_riggle_petir.csv", |g| {
             MovingBoundary::riggle(
                 g,
                 Vec3::new(0.01, 0.0, 0.0),
@@ -338,6 +379,21 @@ fn vibrot_matches_liggghts() {
         1509,
         8.0e-13,
         run_case("mover_vibrot.csv", |g| {
+            MovingBoundary::vibrot(
+                g,
+                Vec3::new(0.01, 0.0, 0.0),
+                Vec3::new(0.1, 0.2, 1.0),
+                &[0.05, 0.02],
+                &[0.0, 0.7],
+                &[0.15, 0.09],
+            )
+            .expect("valid order")
+        }),
+    );
+    // gh:#2241: against LIGGGHTS with PETIR's libm, every value.
+    assert_identical(
+        "vibrot (PETIR libm)",
+        run_case("mover_vibrot_petir.csv", |g| {
             MovingBoundary::vibrot(
                 g,
                 Vec3::new(0.01, 0.0, 0.0),
@@ -403,6 +459,20 @@ fn rotate_variable_matches_liggghts() {
         785,
         6.2e-15,
         run_case("mover_rotvar.csv", |g| {
+            MovingBoundary::rotate_variable(
+                g,
+                &t,
+                Vec3::new(0.01, 0.0, 0.0),
+                Vec3::new(0.1, 0.2, 1.0),
+                "ww",
+            )
+            .expect("defined variable")
+        }),
+    );
+    // gh:#2241: against LIGGGHTS with PETIR's libm, every value.
+    assert_identical(
+        "rotate/variable (PETIR libm)",
+        run_case("mover_rotvar_petir.csv", |g| {
             MovingBoundary::rotate_variable(
                 g,
                 &t,
