@@ -940,6 +940,11 @@ in [`cross-code-summary.md`](./cross-code-summary.md): the median pebble ends
 **61 µm** from where LIGGGHTS puts it, and 99.93 % of the 27 554 land within
 1 mm, after 50 000 independently integrated steps each.
 
+**CORRECTED 2026-12-30 (gh:#2240):** the 61 µm median is superseded. Run as
+the whole deck with upstream's neighbour order against PETIR-shimmed
+LIGGGHTS, all 27 554 pebbles are bit-identical
+([`cross-code-summary.md`](./cross-code-summary.md)).
+
 **Runtime decides the gate, and it was measured, not inherited.** 2714 s puts
 this test in the workspace's middle tier (5 minutes to about an hour), so
 `long-tests` — default-on, skipped only under `--no-default-features` — is the

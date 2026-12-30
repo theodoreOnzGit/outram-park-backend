@@ -77,6 +77,10 @@ holds the maths library fixed (gh:#2241): `build_liggghts_petir.sh` builds
 - `*_bits.csv` are whole decks with full-precision frames added
   (`in.*_bits`, converted by `dump2long.sh`), gh:#2240.
 - The shim has no `asin` or `log10`, which this LIGGGHTS build imports.
+- The HTR-10 files: `htr10_floor_bits.csv` (`in.htr10`, both dumps),
+  `htr10_conus_slump_bits.csv` (steps 2 000, 6 000, 20 000 of
+  `in.htr10_conus`) and `htr10_conus_mu*_bits.csv` (the friction cells,
+  `in.htr10_conus_*_bits`).
 
 ## Cases
 

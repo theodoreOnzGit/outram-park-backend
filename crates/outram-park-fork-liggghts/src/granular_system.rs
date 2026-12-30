@@ -994,7 +994,14 @@ impl GranularSystem {
             .multisphere
             .as_ref()
             .is_some_and(|m| m.next_reneighbor() == Some(self.step_count));
-        let mut rebuild = self.mesh_rebuild_pending || ms_forced;
+        // and `fix insert`: `force_reneighbor = 1`, so every scheduled
+        // insertion step rebuilds, also one that then inserts nothing
+        // (gh:#2240)
+        let insert_forced = self
+            .inserters
+            .iter()
+            .any(|f| f.next_insertion_step() == Some(self.step_count as u64));
+        let mut rebuild = self.mesh_rebuild_pending || ms_forced || insert_forced;
         if !rebuild {
             for (p, h) in self.particles.iter().zip(&self.xhold) {
                 let d = p.position.sub(*h);
@@ -2023,6 +2030,15 @@ impl GranularSystem {
         fix.setup()?;
         self.inserters.push(fix);
         Ok(self.inserters.len() - 1)
+    }
+
+    /// Upstream `unfix` of every `fix insert/pack` / `insert/rate/region`
+    /// attached with [`GranularSystem::add_insertion`] (gh:#2240): no further
+    /// particles are inserted. The particles already inserted stay, and every
+    /// index returned by `add_insertion` is then invalid. A deck's `unfix`
+    /// comes between runs, so follow it with [`GranularSystem::begin_run`].
+    pub fn remove_insertions(&mut self) {
+        self.inserters.clear();
     }
 
     /// Attach a `fix insert/stream` (gh:#1414). Acts at `pre_exchange` like

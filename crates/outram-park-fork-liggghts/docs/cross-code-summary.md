@@ -232,6 +232,40 @@ The last row verifies a **second engine**: the crate's stateless
 `contact` + `simulation` path, against the upstream model it actually
 implements (`no_history`) rather than the one the history-spring tests use.
 
+## Whole decks, bit for bit (2026-12-30, gh:#2240, gh:#2241)
+
+**The statistical figures in the section below are superseded** for these
+cases. They were taken with the port starting from a state file and without
+`with_liggghts_neighbor_order`, and against LIGGGHTS with glibc's maths.
+
+References are from LIGGGHTS `3d5c00f2` with PETIR's maths preloaded
+(`reference-data/liggghts/build_liggghts_petir.sh`), one rank. The port uses
+upstream's neighbour order. Every pebble's position and velocity (and angular
+velocity where the deck dumps it) is compared bit for bit, by
+`tests/whole_deck_cross_code.rs`:
+
+| deck | pebbles | what the port runs | compared at | differing |
+|---|---|---|---|---|
+| `in.pebble_bed` | 354 | filling + 400 000 steps | 10 frames | 0 |
+| `in.repose_lift` | 656 | filling, settle, lift, rest: 1 700 000 steps | 17 frames | 0 |
+| `in.htr10` (flat floor) | 27 554 | filling + 110 000 steps | 2 frames | 0 |
+| `in.htr10_conus` (slump) | 27 554 | 20 000 steps from `htr10_settled.csv` | 3 frames | 0 |
+| conus, `mu10_mur00`, `mu10_mur10`, `mu40_mur00` | 27 554 | the same, friction changed | final | 0 |
+
+Because the positions are identical, `g(r)` computed from either code's bed by
+one function is identical too; no separate test compares it.
+
+The mesh movers, the servo and the Washino decks have the same treatment in
+their own tests (gh:#2241).
+
+**One defect was found this way.** Upstream's `fix insert` forces a
+neighbour-list rebuild on every scheduled insertion step, even when nothing is
+inserted; the port rebuilt only when a pebble appeared. `in.repose_lift`
+differed from step 60 001 until `GranularSystem` did the same.
+
+Run times on 4 cores, several running at once: flat floor 51 min, repose
+44 min, conus and each friction cell about 14 min, bulk bed under 2 min.
+
 ## Bulk cases — statistical comparison
 
 These start from LIGGGHTS' own post-insertion state, so both codes integrate
