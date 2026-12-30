@@ -8,6 +8,11 @@
 # Needs the reference-data/ace and upstream/openmc submodules. It FAILS if a
 # test prints SKIP: a skipped comparison is not a pass.
 #
+# Not run here, because their inputs are not in the repository:
+# collapse_rate_vs_libopenmc (a generated ACE library,
+# OUTRAM_PINCELL_ACE_LIB) and xs_and_tracks_plot_parity (generated
+# data/C12.ace.gz and a matplotlib interpreter).
+#
 # Add a new bit-parity test file to the list below. ICSBEP has its own
 # workflows (icsbep-parity.yml, icsbep-full.yml).
 set -euo pipefail
@@ -16,7 +21,7 @@ shard="${1:-0}"
 shards="${2:-1}"
 
 files=(
-  chain_from_endf_vs_openmc_run collapse_rate_vs_libopenmc
+  chain_from_endf_vs_openmc_run
   collision_kinematics_vs_openmc_code_to_code collision_track_output
   composite_surfaces_vs_openmc external_rates_vs_openmc_run
   fission_neutron_order_openmc fission_neutron_vs_openmc_code_to_code
@@ -37,7 +42,7 @@ files=(
   shannon_entropy_vs_openmc source_distributions_vs_openmc_code_to_code
   statepoint_restart_openmc surface_distance_vs_openmc_code_to_code
   surface_tracking_vs_openmc tally_arithmetic_openmc tally_filters_vs_openmc
-  waste_vs_openmc_1391 xs_and_tracks_plot_parity
+  waste_vs_openmc_1391
 )
 
 tests=()
