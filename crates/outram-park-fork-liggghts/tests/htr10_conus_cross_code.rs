@@ -18,6 +18,12 @@
 
 //! # HTR-10 conus slump — cross-code verification on the DISCHARGE geometry
 //!
+//! **SUPERSEDED IN PART, 2026-12-30 (gh:#2240).** The per-pebble
+//! differences below (11 µm, 61 µm, chaos at late times) belong to this test's
+//! set-up. With upstream's neighbour order, against PETIR-shimmed LIGGGHTS, all
+//! 27 554 pebbles are bit-identical at 2 000, 6 000 and 20 000 steps
+//! (`whole_deck_cross_code.rs`). This test stays a statistical one.
+//!
 //! ## Why this case is needed, and what it protects
 //!
 //! The existing cross-code work verifies this port against upstream LIGGGHTS on

@@ -18,6 +18,11 @@
 
 //! # HTR-10 pebble bed — full-scale DEM, at the published core geometry
 //!
+//! **SUPERSEDED IN PART, 2026-12-30 (gh:#2240).** The 61 µm median below
+//! was measured without upstream's neighbour order, against glibc LIGGGHTS. As a
+//! whole deck against PETIR-shimmed LIGGGHTS, all 27 554 pebbles are
+//! bit-identical (`whole_deck_cross_code.rs`).
+//!
 //! The crate's other bulk case settles 354 pebbles in a `D/d = 6` laboratory
 //! cylinder. This one runs the **real reactor geometry**: 27 000 pebbles in the
 //! HTR-10 core, `D/d = 30`. It is the verification case that matters for the

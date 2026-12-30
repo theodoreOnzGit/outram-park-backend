@@ -27,11 +27,12 @@
 //! friction cells (`mu10_mur00`, `mu10_mur10`, `mu40_mur00`, `mu40_mur10`, and
 //! the extra `mu125`..`mu200` sweep), only **`mu40_mur10`** has a LIGGGHTS
 //! counterpart: `in.htr10_conus` runs `mu = 0.4`, `mu_r = 0.1` (CDT), giving
-//! `htr10_conus_settled_liggghts.csv`. The other three cells were **never run
-//! in LIGGGHTS**. The HTR-10 conus slump is ~10 min of port time per cell and
+//! `htr10_conus_settled_liggghts.csv`. ~~The other three cells were **never run
+//! in LIGGGHTS**.~~ **CORRECTED 2026-12-30 (gh:#2240):** they have been, and
+//! are bit-identical (`whole_deck_cross_code.rs`). The HTR-10 conus slump is ~10 min of port time per cell and
 //! more for LIGGGHTS with one core, so per the task the ablation is run on the
-//! `D/d = 6` bed instead (this file), and the HTR-10 cells stay port-only; the
-//! V&V document says so.
+//! `D/d = 6` bed instead (this file), and ~~the HTR-10 cells stay port-only; the
+//! V&V document says so~~ (superseded, as above).
 //!
 //! ## Methodology
 //!

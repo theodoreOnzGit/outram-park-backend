@@ -1399,7 +1399,9 @@ So `mu` moves `phi` by `-0.038` (`mu_r = 0`) and `-0.042` (`mu_r = 0.1`), and
 `phi` here is a `D/d = 6` slab number and is not comparable to the whole-core
 HTR-10 `phi`.) **The HTR-10 conus cells `mu10_mur00`, `mu10_mur10` and
 `mu40_mur00` remain port-only**; the V&V 4.9 numbers carry no LIGGGHTS
-counterpart except `mu40_mur10`.
+counterpart except `mu40_mur10`. **CORRECTED 2026-12-30 (gh:#2240):** all
+three have now been run in LIGGGHTS and the port matches them bit for bit
+(`tests/whole_deck_cross_code.rs`).
 
 **The run found two defects the shorter tests could not** (first first-written
 version of the test diverged at step 19 117 and at step 18 433):
