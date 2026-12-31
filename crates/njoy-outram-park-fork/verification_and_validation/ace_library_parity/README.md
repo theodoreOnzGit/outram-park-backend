@@ -32,7 +32,23 @@ Research, education and V&V only (`RESPONSIBLE_USE.md`).
 
 ## Results
 
-**Not complete yet:** the full 591-tape run is in progress (2026-12-31).
+**All 591 tables are byte-identical to NJOY2016.80's** (2026-12-31, port at
+`e732bfcb`, GitHub Actions run 52918512111, x86_64 Linux).
+
+| set | tapes | identical | ACE bytes compared |
+|---|---|---|---|
+| neutron (Type 2) | 557 | 557 | 2,012,967,412 |
+| thermal (Type 1) | 34 | 34 | 941,743,899 |
+
+Summed over the tapes, NJOY2016 took 2.5 h and the port 5.5 h (CI runners,
+two tapes at a time, so the times indicate size, not a benchmark). The one
+record per tape, with each table's size and SHA-256, is
+[`results_2026-12-31.jsonl`](results_2026-12-31.jsonl). No tape needed the one
+exception the maintainer allowed (NJOY failing on boron): B-10 and B-11 are
+identical.
+
+The crate's own suite on the same code, run under the 12 GB cap
+(`scripts/test.sh --no-fail-fast`): 1696 passed, 0 failed, 21 ignored.
 
 ### What differed and was fixed (2026-12-31)
 
