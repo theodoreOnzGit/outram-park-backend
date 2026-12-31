@@ -63,7 +63,11 @@ impl Rng {
             let j = (1 + (97 * self.iy) / Self::M).clamp(1, 97) as usize;
             let idx = j - 1;
             self.iy = self.ir[idx];
-            let r = self.iy as f64 / Self::M as f64;
+            // `rm=one/m; rann=iy*rm`: the product with the rounded
+            // reciprocal, not the quotient, which is one ulp away for some
+            // draws. The ladder's energies accumulate it, and it moved one
+            // 7th figure of Nd-144's probability table (gh:#2249).
+            let r = self.iy as f64 * (1.0 / Self::M as f64);
             self.idum = (Self::IA * self.idum + Self::IC).rem_euclid(Self::M);
             self.ir[idx] = self.idum;
             if r != 0.0 {

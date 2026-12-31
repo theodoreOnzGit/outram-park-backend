@@ -522,6 +522,12 @@ impl AceTable {
         // 0 K table (no PURR) carries 84.
         let mt4_has_mf12 = mt4_has_mf12 || urr.is_some_and(|t| t.inelastic_competition == 4);
         let has_partial_fission = present.iter().any(|&m| matches!(m, 19 | 20 | 21 | 38));
+        // The same `mf12s` rule keeps MT=3 (`acefc.f90:1713`): Yb-172's
+        // capture-and-inelastic photons are on MF=12/MT=3 (gh:#2249).
+        let mt3_has_mf12 = photons.is_some_and(|p| {
+            p.iter()
+                .any(|e| e.mtrp / 1000 == 3 && matches!(e.sigp, SigP::Yield { mftype: 12, .. }))
+        });
 
         // CAN the partial fission channels actually replace MT=18 here?
         //
@@ -578,7 +584,9 @@ impl AceTable {
             .sections
             .iter()
             .filter(|s| {
-                role_of(i32::from(s.mt), mt4_has_mf12, mt19, has_partial_fission) == Role::Partial
+                (mt3_has_mf12 && i32::from(s.mt) == 3)
+                    || role_of(i32::from(s.mt), mt4_has_mf12, mt19, has_partial_fission)
+                        == Role::Partial
             })
             .collect();
         // A kept MT=3/MT=4 is stored after every other reaction: `acelod`
@@ -732,7 +740,9 @@ impl AceTable {
             // `acelod` adds to the total only `mth <= 200` or `>= 600`
             // (`acefc.f90:5655-5663`), so 444 does not, nor GASPR's 203-207
             // (gh:#1369, test 13).
-            let in_total = !(201..=599).contains(&mt) && contributes_to_total(mt, &present);
+            // A kept MT=3 is a sum of the others, stored for its photons.
+            let in_total =
+                mt != 3 && !(201..=599).contains(&mt) && contributes_to_total(mt, &present);
             for j in 0..nes {
                 if in_total {
                     total[j] += partial_xs[k][j];

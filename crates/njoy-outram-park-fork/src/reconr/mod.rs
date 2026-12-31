@@ -597,6 +597,19 @@ pub fn reconr(tape: &Tape, config: &ReconrConfig) -> Result<ReconrResult, NjoyEr
         }
     }
     seed_redundant_total(&mut sections, &final_grid);
+    // MT=3 is written only as a redundant sum, and only when MF=12 carries
+    // an MT=3 section (`anlyzd`, `reconr.f90:589-591`). Otherwise `lunion`
+    // and `recout` both drop it (`:1882`). U-234 (ENDF/B-VIII.0) has no
+    // MF=12/MT=3, and NJOY's PENDF has no MT=3; ours carried the tape's.
+    // Where it is kept the tape's values and Q are not: it is summed with
+    // MT=1 below, on the whole grid, with Q = 0 (`:5281`). Yb-172
+    // (gh:#2249; ~~the sum was not ported~~).
+    sections.retain(|s| s.mt.number() != 3);
+    if tape.section(mat, 12, 3).is_some() {
+        let at = sections.partition_point(|s| s.mt.number() < 3);
+        let pairs = final_grid.iter().map(|&e| (e, 0.0)).collect();
+        sections.insert(at, ReconrSection { lr: 0, mt: MtReaction::from_any(3), qi: 0.0, pairs });
+    }
     rebuild_total_as_sum_of_parts(&mut sections, &final_grid);
 
     // `emerge` writes each section from its last zero before the first
@@ -604,7 +617,7 @@ pub fn reconr(tape: &Tape, config: &ReconrConfig) -> Result<ReconrResult, NjoyEr
     // sums below, which then start where their first non-zero part does, as
     // upstream's `mtrt` makes them (`:4888-4891`).
     for sec in sections.iter_mut() {
-        if sec.mt != MtReaction::Mt1Total {
+        if !matches!(sec.mt.number(), 1 | 3) {
             trim_leading_zeros_to_ith(&mut sec.pairs);
         }
     }
@@ -612,16 +625,6 @@ pub fn reconr(tape: &Tape, config: &ReconrConfig) -> Result<ReconrResult, NjoyEr
     // Phase 2d: rebuild the lumped charged-particle channels MT=103-107 from
     // the discrete MT=600-849 levels, as the redundant reactions they are.
     synthesise_lumped_particle_channels(&mut sections, &final_grid);
-
-    // MT=3 is written only as a redundant sum, and only when MF=12 carries
-    // an MT=3 section (`anlyzd`, `reconr.f90:589-591`). Otherwise `lunion`
-    // and `recout` both drop it (`:1882`). U-234 (ENDF/B-VIII.0) has no
-    // MF=12/MT=3, and NJOY's PENDF has no MT=3; ours carried the tape's.
-    // **Not ported:** the redundant sum for a tape that does have MF=12/MT=3.
-    // There the tape's own MT=3 is kept.
-    if tape.section(mat, 12, 3).is_none() {
-        sections.retain(|s| s.mt.number() != 3);
-    }
 
     if mtr18 {
         synthesise_total_fission(&mut sections, &final_grid);
@@ -1114,7 +1117,8 @@ fn synthesise_total_fission(sections: &mut Vec<ReconrSection>, final_grid: &[f64
             (e, sigfig(sum, 7, 0))
         })
         .collect();
-    let pairs = start_at_mtrt(pairs, final_grid);
+    let sum = [pairs.clone()];
+    let pairs = start_at_mtrt(pairs, &[&sum[0]], final_grid);
     let qi = parts
         .iter()
         .find(|s| s.mt.number() == 19)
@@ -1130,28 +1134,50 @@ fn synthesise_total_fission(sections: &mut Vec<ReconrSection>, final_grid: &[f64
     sections.sort_by_key(|s| i32::from(s.mt));
 }
 
-/// Where `recout` starts a redundant sum: `mtrt`, the index on the **final
-/// grid** of its first non-zero point, less one (`emerge`, `reconr.f90:4888-4891`:
-/// `if (it.lt.mtrt(imtr)) then; mtrt(imtr)=it; if (mtrt(imtr).gt.1)
-/// mtrt(imtr)=mtrt(imtr)-1`). The parts are stored from their own first
-/// non-zero point (a section below its threshold has no stored points), so the
-/// point before it on the final grid belongs to no part: the sum gets it, with
-/// value 0. Pu-241 ENDF/B-VI.3 (deck test 19): NJOY's MT=4 has 115 points from
-/// 4.019999e4 eV, the port had 114 from 4.020001e4 (gh:#1369).
-fn start_at_mtrt(mut pairs: Vec<(f64, f64)>, final_grid: &[f64]) -> Vec<(f64, f64)> {
-    let Some(first_nz) = pairs.iter().position(|p| p.1 != 0.0) else {
+/// Where `recout` starts a redundant sum: `mtrt`, an index on the **final
+/// grid** (`emerge`, `reconr.f90:4888-4891`). `emerge` walks the partials in
+/// MT order, and at each non-zero point does
+/// `if (it.lt.mtrt) then; mtrt=it; if (mtrt.gt.1) mtrt=mtrt-1`. So `mtrt`
+/// depends on that order: a partial starting exactly at the current `mtrt`
+/// does not move it back. Nd-150's MT=103: MT=600 is first non-zero at 7 MeV
+/// (`mtrt` = 6 MeV) and MT=601 at 6 MeV, so the sum starts at 6 MeV, not at
+/// the point below it (gh:#2249).
+///
+/// The parts are stored from their own first non-zero point, so when the sum
+/// starts at the point before every part, that point belongs to none of them
+/// and gets 0. Pu-241 ENDF/B-VI.3 (deck test 19): NJOY's MT=4 has 115 points
+/// from 4.019999e4 eV, the port had 114 from 4.020001e4 (gh:#1369).
+fn start_at_mtrt(
+    mut pairs: Vec<(f64, f64)>,
+    parts: &[&[(f64, f64)]],
+    final_grid: &[f64],
+) -> Vec<(f64, f64)> {
+    // 1-based grid indices, as upstream counts them.
+    let mut mtrt = usize::MAX;
+    for part in parts {
+        let Some(first_nz) = part.iter().position(|p| p.1 != 0.0) else {
+            continue;
+        };
+        let e = part[first_nz].0;
+        let at = 1 + final_grid.partition_point(|&g| g < e - 1.0e-10 * e.abs());
+        // A rising edge from a stored zero is non-zero from the next grid
+        // point after that zero.
+        let it = match first_nz.checked_sub(1).and_then(|k| part.get(k)) {
+            Some(&(zero, _)) => {
+                1 + final_grid.partition_point(|&g| g <= zero + 1.0e-10 * zero.abs())
+            }
+            None => at,
+        };
+        if it < mtrt {
+            mtrt = if it > 1 { it - 1 } else { it };
+        }
+    }
+    let Some(&start) = mtrt.checked_sub(1).and_then(|k| final_grid.get(k)) else {
         return pairs;
     };
-    let e = pairs[first_nz].0;
-    let idx = final_grid.partition_point(|&g| g < e - 1.0e-10 * e.abs());
-    if idx == 0 {
-        pairs.drain(..first_nz);
-        return pairs;
-    }
-    let prev = final_grid[idx - 1];
-    pairs.retain(|p| p.0 >= prev);
-    if pairs.first().is_none_or(|p| p.0 > prev) {
-        pairs.insert(0, (prev, 0.0));
+    pairs.retain(|p| p.0 >= start);
+    if pairs.first().is_none_or(|p| p.0 > start) {
+        pairs.insert(0, (start, 0.0));
     }
     pairs
 }
@@ -1239,7 +1265,10 @@ fn synthesise_lumped_particle_channels(sections: &mut Vec<ReconrSection>, final_
                 (e, sigfig(sum, 7, 0))
             })
             .collect();
-        let pairs = start_at_mtrt(pairs, final_grid);
+        let mut ordered = levels.clone();
+        ordered.sort_by_key(|s| s.mt.number());
+        let parts: Vec<&[(f64, f64)]> = ordered.iter().map(|s| s.pairs.as_slice()).collect();
+        let pairs = start_at_mtrt(pairs, &parts, final_grid);
 
         // A redundant reaction is written with Q = 0 (`recout`,
         // `reconr.f90:5280`). ~~The ground-state level's Q.~~
@@ -1974,55 +2003,59 @@ fn rebuild_total_as_sum_of_parts(sections: &mut [ReconrSection], egrid: &[f64]) 
         }
     };
 
-    // Sum the parts on the reconstruction grid. Sections are read before the
-    // total is written, so the borrow is split rather than interleaved.
-    let sums: Vec<(f64, f64)> = egrid
-        .iter()
-        .map(|&e| {
-            let total = sections
-                .iter()
-                .filter(|s| is_part(s.mt.number()))
-                // `emerge`: `if (thresh-eg.gt.test*thresh.and.itype.eq.0) go to 370`
-                // -- below its threshold a non-resonance section adds nothing
-                // to the redundant sums (`reconr.f90:4786`, `:4872`). Its first
-                // pair is that threshold; `eval_lin_lin` would return the first
-                // value for any lower energy (2.08e-7 b of Pu-241 MT=51 at
-                // 2.5e4 eV, one unit in the 7th figure of MT=1; gh:#1448).
-                .filter(|s| s.pairs.first().is_none_or(|&(t, _)| t - e <= SUM_THRESHOLD_TEST * t))
-                .map(|s| eval_lin_lin(&s.pairs, e))
-                .sum();
-            (e, total)
-        })
-        .collect();
-
-    let Some(total_sec) = sections.iter_mut().find(|s| s.mt == MtReaction::Mt1Total) else {
-        return;
-    };
-    // The match rule is "the FIRST pair within 1e-10 relative of e".
-    // ~~`pairs.iter_mut().find(..)` per grid energy~~ (CHANGED 2026-09-27): a
-    // linear scan per energy is O(N^2), and on U-235's ~1.2 M-point grid it
-    // was 51 % of Godiva's whole-run CPU time (perf, see
-    // `docs/profiling/icsbep_2026_09_27.md`). TAB1 abscissae are
-    // non-decreasing, so a binary search to just below the window, then the
-    // SAME predicate scanned forward, finds the same first match. The window
-    // is taken at twice the tolerance so rounding in `e - tol` cannot skip a
-    // pair the exact predicate would accept.
-    let pairs = &mut total_sec.pairs;
-    for (e, v) in sums {
-        // Replace the value at this grid energy; points outside the
-        // reconstruction grid keep whatever the background gave them, exactly
-        // as every other target does.
-        let tol = 1e-10 * e.abs();
-        let start = pairs.partition_point(|&(x, _)| x < e - 2.0 * tol);
-        let hit = pairs[start..]
+    // MT=1, then MT=3 (nonelastic), which is the same sum without elastic
+    // (`emerge`, `reconr.f90:4872-4876`).
+    for target in [1, 3] {
+        // Sum the parts on the reconstruction grid. Sections are read before the
+        // total is written, so the borrow is split rather than interleaved.
+        let sums: Vec<(f64, f64)> = egrid
             .iter()
-            .take_while(|&&(x, _)| x <= e + 2.0 * tol)
-            .position(|&(x, _)| (x - e).abs() <= tol)
-            .map(|k| start + k);
-        if let Some(slot) = hit.map(|i| &mut pairs[i]) {
-            // `recout` writes each redundant sum as `sigfig(tot, 7, 0)`
-            // (reconr.f90:5308), MT=1 included.
-            slot.1 = sigfig(v, 7, 0);
+            .map(|&e| {
+                let total = sections
+                    .iter()
+                    .filter(|s| is_part(s.mt.number()) && !(target == 3 && s.mt.number() == 2))
+                    // `emerge`: `if (thresh-eg.gt.test*thresh.and.itype.eq.0) go to 370`
+                    // -- below its threshold a non-resonance section adds nothing
+                    // to the redundant sums (`reconr.f90:4786`, `:4872`). Its first
+                    // pair is that threshold; `eval_lin_lin` would return the first
+                    // value for any lower energy (2.08e-7 b of Pu-241 MT=51 at
+                    // 2.5e4 eV, one unit in the 7th figure of MT=1; gh:#1448).
+                    .filter(|s| s.pairs.first().is_none_or(|&(t, _)| t - e <= SUM_THRESHOLD_TEST * t))
+                    .map(|s| eval_lin_lin(&s.pairs, e))
+                    .sum();
+                (e, total)
+            })
+            .collect();
+
+        let Some(total_sec) = sections.iter_mut().find(|s| s.mt.number() == target) else {
+            continue;
+        };
+        // The match rule is "the FIRST pair within 1e-10 relative of e".
+        // ~~`pairs.iter_mut().find(..)` per grid energy~~ (CHANGED 2026-09-27): a
+        // linear scan per energy is O(N^2), and on U-235's ~1.2 M-point grid it
+        // was 51 % of Godiva's whole-run CPU time (perf, see
+        // `docs/profiling/icsbep_2026_09_27.md`). TAB1 abscissae are
+        // non-decreasing, so a binary search to just below the window, then the
+        // SAME predicate scanned forward, finds the same first match. The window
+        // is taken at twice the tolerance so rounding in `e - tol` cannot skip a
+        // pair the exact predicate would accept.
+        let pairs = &mut total_sec.pairs;
+        for (e, v) in sums {
+            // Replace the value at this grid energy; points outside the
+            // reconstruction grid keep whatever the background gave them, exactly
+            // as every other target does.
+            let tol = 1e-10 * e.abs();
+            let start = pairs.partition_point(|&(x, _)| x < e - 2.0 * tol);
+            let hit = pairs[start..]
+                .iter()
+                .take_while(|&&(x, _)| x <= e + 2.0 * tol)
+                .position(|&(x, _)| (x - e).abs() <= tol)
+                .map(|k| start + k);
+            if let Some(slot) = hit.map(|i| &mut pairs[i]) {
+                // `recout` writes each redundant sum as `sigfig(tot, 7, 0)`
+                // (reconr.f90:5308), MT=1 included.
+                slot.1 = sigfig(v, 7, 0);
+            }
         }
     }
 }

@@ -3410,14 +3410,12 @@ impl Nuclide {
     ///
     /// Returns a **laboratory** energy and direction in every branch. The MF=6
     /// path applies the CM→lab transform when the section says `LCT >= 2`. The
-    /// uncorrelated path applies it when the law's `lct >= 2`, which happens
-    /// only on the **ACE** route (`TY < 0`, where ACE declares both `E'` and
-    /// `mu` centre-of-mass and OpenMC transforms both). The ENDF route still
-    /// never produces one: [`UncorrelatedEmission::from_endf`] refuses a
-    /// centre-of-mass MF=4, because MF=5 energies are laboratory by definition
-    /// and a CM cosine paired with a lab energy is a mixed frame no transform
-    /// resolves exactly (ACER resolves it by declaring both CM, an
-    /// approximation this route does not copy silently).
+    /// uncorrelated path applies it when the law's `lct >= 2`: on the ACE route
+    /// when `TY < 0`, and on the ENDF route when MF=4 says centre of mass.
+    /// Both `E'` and `mu` are then transformed, as OpenMC does. MF=5 energies
+    /// are laboratory by definition, so this is NJOY's and OpenMC's
+    /// approximation (~~the ENDF route refused such a section~~, CHANGED
+    /// 2026-12-31, gh:#2249).
     pub fn sample_inelastic_emission(
         &self,
         mt: i32,
