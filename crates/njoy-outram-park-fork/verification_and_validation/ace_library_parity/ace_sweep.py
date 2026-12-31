@@ -191,6 +191,7 @@ def main():
         for r in pool.imap_unordered(one, work):
             f.write(json.dumps(r) + "\n")
             f.flush()
+            print(r["tape"], r["status"], r.get("port_seconds", ""), flush=True)
     with open(args.results) as f:
         records = [json.loads(x) for x in f if x.strip()]
     bad = [r for r in records if r["status"] != "identical"]

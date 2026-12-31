@@ -654,6 +654,7 @@ impl AceTable {
         // THERMR's own MF=3; without it, `calcem`'s value at each energy
         // through the same 7-figure text, which differs between grid points.
         let iel_mf3 = thermr.incoherent_elastic_mf3.as_ref();
+        let coh_mf3 = thermr.coherent_elastic_mf3.as_deref();
         let xs: Vec<f64> = match &thermr.inelastic_mf3 {
             Some(mf3) => energy_grid
                 .iter()
@@ -821,7 +822,12 @@ impl AceTable {
             // ~~Every edge on the tape is written.~~ **CORRECTED 2026-10-14
             // (GitHub #865):** the edges ACER keeps, as it finds them on
             // THERMR's PENDF ([`aceth_bragg_edges`]).
-            let edges = aceth_bragg_edges(bragg_s, opts.emax_ev)?;
+            // With an incident PENDF, ACER walks THERMR's own column, as
+            // `aceth` does (gh:#2249: Fe-56 kept one edge too many).
+            let edges = match coh_mf3 {
+                Some(mf3) => mf3_edges(mf3, opts.emax_ev),
+                None => aceth_bragg_edges(bragg_s, opts.emax_ev)?,
+            };
             let nee = edges.len();
             itce = xss.len() as i32 + 1;
             xss.push(nee as f64);

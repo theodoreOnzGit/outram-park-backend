@@ -98,7 +98,11 @@ jobs:
           SETUPTOOLS_SCM_PRETEND_VERSION=0.16.0 \
             "$RUNNER_TEMP/venv/bin/pip" install -q "$RUNNER_TEMP/openmc-src"
       - name: Rust toolchain
-        run: rustup toolchain install && cargo --version
+        # A half-installed component on the runner image fails the first
+        # attempt now and then ("detected conflict: 'bin/cargo-clippy'").
+        run: |
+          rustup toolchain install || { rustup toolchain uninstall "$(grep -oP 'channel = "\K[^"]+' rust-toolchain.toml)"; rustup toolchain install; }
+          cargo --version
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: njoy-ace-parity
@@ -111,9 +115,10 @@ jobs:
           chmod +x njoy-bin/njoy
           neutrons=$(dirname "$(find "$PWD/endf" -name 'n-001_H_001.endf' | head -1)")
           thermal=$(dirname "$(find "$PWD/endf" -name 'tsl-*.endf' | head -1)")
+          # Two tapes at a time: four exhausted a runner's memory.
           "$RUNNER_TEMP/venv/bin/python" -I \
             crates/njoy-outram-park-fork/verification_and_validation/ace_library_parity/ace_sweep.py \
-            "$neutrons" "$thermal" results.jsonl "$(nproc)" \
+            "$neutrons" "$thermal" results.jsonl 2 \
             --njoy njoy-bin/njoy --port target/release/njoy-deck
       - name: Keep the record
         if: always()
