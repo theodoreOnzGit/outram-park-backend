@@ -205,6 +205,21 @@ impl Clock {
     }
 }
 
+/// The HEATR module variables that keep their value from one HEATR run to the
+/// next inside one NJOY process, for a deck with two `heatr` blocks (OpenMC's
+/// `make_ace` deck has a local-photon run followed by a non-local one).
+///
+/// Only `izap` (`heatr.f90:43`) is known to matter: nothing resets it, and
+/// `bacha` reads it as the Kalbach *projectile* while the first MF=6 reaction's
+/// lowest panel is being set up (`:3821`, `:3938`). After a run it holds the
+/// last ejectile, so a second run computes that panel with the wrong projectile.
+/// This reproduces NJOY2016.80 (B-11 MT=316, gh:#2249); it is upstream's
+/// behaviour, not a physics choice.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HeatrCarry {
+    izap: i64,
+}
+
 /// Run HEATR (`heatr.f90`'s `heatr`) on material `input.matd` of `endf`, using
 /// the pointwise cross sections of `pendf` (a RECONR/BROADR tape).
 ///
@@ -214,11 +229,26 @@ impl Clock {
 /// the last tabulated energy, malformed records, and the paths upstream does
 /// not code either (`hgetco`'s lab-to-CM conversion, LO=2 in `gheat`).
 pub fn heatr(endf: &Tape, pendf: &Tape, input: &HeatrInput) -> Result<HeatrOutput, NjoyError> {
+    heatr_continuing(endf, pendf, input, &mut HeatrCarry::default())
+}
+
+/// [`heatr`] as a later `heatr` block of the same deck: starts from `carry`
+/// (what the previous run left behind) and updates it on success.
+///
+/// # Errors
+/// As [`heatr`]; `carry` is left unchanged.
+pub fn heatr_continuing(
+    endf: &Tape,
+    pendf: &Tape,
+    input: &HeatrInput,
+    carry: &mut HeatrCarry,
+) -> Result<HeatrOutput, NjoyError> {
     const NPKMAX: usize = 28;
     const QTEST: f64 = 99.0e6;
     let t0 = Clock::start();
     let secs = |t0: Clock| t0.secs();
     let mut h = Heatr::new(Tape::from_sections(String::new(), Vec::new()));
+    h.izap = carry.izap;
     h.listing.push_str(&format!("\n heatr...prompt kerma{:48}{:8.1}s\n", "", secs(t0)));
     h.matd = input.matd;
     let mut npk = input.partial_kermas.len();
@@ -379,6 +409,7 @@ pub fn heatr(endf: &Tape, pendf: &Tape, input: &HeatrInput) -> Result<HeatrOutpu
     h.listing.push_str(&format!("\n{:69}{:8.1}s\n {}*******\n", "", secs(t0), "**********".repeat(7)));
     let mut tape = Tape::from_sections(pendf.tpid.clone(), out);
     tape.copy_raw_mf32_from(pendf);
+    carry.izap = h.izap;
     Ok(HeatrOutput {
         tape,
         listing: h.listing,

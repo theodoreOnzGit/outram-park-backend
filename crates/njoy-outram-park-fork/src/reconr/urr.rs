@@ -375,7 +375,7 @@ impl SunrTable {
             grid.extend(unresolved_grid(r));
         }
         grid.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        grid.dedup_by(|a, b| (*a - *b).abs() < 1e-10 * b.abs().max(1.0));
+        grid.dedup_by(|a, b| (*a - *b).abs() < 1e-10 * b.abs());
         Self::build_on_grid(ranges, grid, range.lssf, stored_interpolation_law(ranges), bkg)
     }
 

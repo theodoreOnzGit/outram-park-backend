@@ -817,6 +817,9 @@ pub(crate) fn assemble(
         let mut r = pendf.clone();
         for (mt, pairs) in &modules.gas {
             let sec = crate::reconr::ReconrSection { lr: 0, mt: crate::endf::mt::MtReaction::from_any(*mt), qi: 0.0, pairs: pairs.clone() };
+            // GASPR replaces an evaluation's own gas production on the PENDF;
+            // appending listed Mo's MT=203-207 twice (gh:#2249).
+            r.sections.retain(|s| i32::from(s.mt) != *mt);
             let at = r.sections.iter().position(|s| i32::from(s.mt) > *mt).unwrap_or(r.sections.len());
             r.sections.insert(at, sec);
         }
@@ -900,6 +903,11 @@ pub(crate) fn assemble(
     // 2026-10-14 (gh:#864) by a browser-built U-234 table whose every other
     // byte matched NJOY2016's: it read `mat92234` (the ZA) for `mat9225`.
     table.mat_id = format!("   mat{mat:4}");
+    if modules.iopp {
+        if let Some(awr) = crate::acer::photon_blocks::lo2_awr(tape, mat) {
+            table.awr = awr;
+        }
+    }
     // Charged-particle production, after END (`acelcp`, `acefc.f90:6323`).
     crate::acer::acelcp::append_mode(&mut table, tape, mat, recon, modules.newfor, !modules.pendf_binary);
     Ok(table)

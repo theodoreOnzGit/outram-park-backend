@@ -1105,7 +1105,7 @@ fn synthesise_total_fission(sections: &mut Vec<ReconrSection>, final_grid: &[f64
         .flat_map(|s| s.pairs.iter().map(|&(e, _)| e))
         .collect();
     grid.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    grid.dedup_by(|a, b| (*a - *b).abs() <= SAME_ENERGY_REL * b.abs().max(1.0));
+    grid.dedup_by(|a, b| (*a - *b).abs() <= SAME_ENERGY_REL * b.abs());
     // Written as `sigfig(sum, 7)` (`recout`, `reconr.f90:5308`).
     let pairs: Vec<(f64, f64)> = grid
         .iter()
@@ -1143,7 +1143,7 @@ fn start_at_mtrt(mut pairs: Vec<(f64, f64)>, final_grid: &[f64]) -> Vec<(f64, f6
         return pairs;
     };
     let e = pairs[first_nz].0;
-    let idx = final_grid.partition_point(|&g| g < e - 1.0e-10 * e.abs().max(1.0));
+    let idx = final_grid.partition_point(|&g| g < e - 1.0e-10 * e.abs());
     if idx == 0 {
         pairs.drain(..first_nz);
         return pairs;
@@ -1229,7 +1229,7 @@ fn synthesise_lumped_particle_channels(sections: &mut Vec<ReconrSection>, final_
             .flat_map(|s| s.pairs.iter().map(|&(e, _)| e))
             .collect();
         grid.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        grid.dedup_by(|a, b| (*a - *b).abs() <= SAME_ENERGY_REL * b.abs().max(1.0));
+        grid.dedup_by(|a, b| (*a - *b).abs() <= SAME_ENERGY_REL * b.abs());
 
         // Written as `sigfig(sum, 7)` (`recout`, `reconr.f90:5308`).
         let pairs: Vec<(f64, f64)> = grid
@@ -1258,6 +1258,9 @@ fn synthesise_lumped_particle_channels(sections: &mut Vec<ReconrSection>, final_
 /// Relative energy tolerance below which two grid energies count as *the same*
 /// energy — upstream's `small` in `lunion` (`reconr.f90`), used to detect a
 /// tabulated discontinuity (two consecutive points at one energy).
+/// **Relative**, at every energy: until gh:#2249 (2026-12-31) it was
+/// `1e-10 * max(|E|, 1)`, an absolute 1e-10 eV below 1 eV, which merged
+/// 1.000000e-4 with the evaluation's 1.000001e-4 (Ar-37).
 const SAME_ENERGY_REL: f64 = 1.0e-10;
 
 // reviewing at 1040 hrs 06 dec 2026 
@@ -1728,7 +1731,7 @@ pub(crate) fn rebuild_range_with(
     // NJOY's 4 825). `union_grid` already folds the nodes in as upstream does.
     let _ = halo;
     egrid.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    egrid.dedup_by(|a, b| (*a - *b).abs() < 1e-10 * b.abs().max(1.0));
+    egrid.dedup_by(|a, b| (*a - *b).abs() < 1e-10 * b.abs());
     if egrid.is_empty() {
         return;
     }
@@ -1853,7 +1856,7 @@ pub(crate) fn rebuild_range_with(
         }
 
         new_pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-        new_pairs.dedup_by(|a, b| (a.0 - b.0).abs() < 1e-10 * b.0.abs().max(1.0));
+        new_pairs.dedup_by(|a, b| (a.0 - b.0).abs() < 1e-10 * b.0.abs());
         sec.pairs = new_pairs;
     }
 
@@ -2009,7 +2012,7 @@ fn rebuild_total_as_sum_of_parts(sections: &mut [ReconrSection], egrid: &[f64]) 
         // Replace the value at this grid energy; points outside the
         // reconstruction grid keep whatever the background gave them, exactly
         // as every other target does.
-        let tol = 1e-10 * e.abs().max(1.0);
+        let tol = 1e-10 * e.abs();
         let start = pairs.partition_point(|&(x, _)| x < e - 2.0 * tol);
         let hit = pairs[start..]
             .iter()

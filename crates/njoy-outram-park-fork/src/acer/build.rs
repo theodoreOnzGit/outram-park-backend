@@ -61,6 +61,16 @@ const EMEV: f64 = 1.0e6;
 /// `acelod`'s `eps` (`acefc.f90`, `real(kr),parameter::eps=1.e-10_kr`), the
 /// relative slack in its threshold-index search.
 const SIG_EPS: f64 = 1.0e-10;
+
+/// A [`Gety1`](crate::endf::gety1::Gety1) over lin-lin `pairs`.
+fn gety1_of(pairs: &[(f64, f64)]) -> crate::endf::gety1::Gety1 {
+    let n = pairs.len();
+    crate::endf::gety1::Gety1::new(&crate::endf::records::Tab1 {
+        head: crate::endf::records::Cont { c1: 0.0, c2: 0.0, l1: 0, l2: 0, n1: 1, n2: n as i32 },
+        interp: vec![(n as u32, 2)],
+        pairs: pairs.to_vec(),
+    })
+}
 /// `unionx`'s `eps` (`acefc.f90:1096`): its first grid point is read at
 /// `E*(1+eps)`.
 const UNIONX_EPS: f64 = 1.0e-10;
@@ -659,19 +669,32 @@ impl AceTable {
             .iter()
             .zip(partial_xs.iter_mut())
             .map(|(sec, xs)| {
-                let t = crate::endf::records::Tab1 {
-                    head: crate::endf::records::Cont {
-                        c1: 0.0,
-                        c2: 0.0,
-                        l1: 0,
-                        l2: 0,
-                        n1: 1,
-                        n2: sec.pairs.len() as i32,
-                    },
-                    interp: vec![(sec.pairs.len() as u32, 2)],
-                    pairs: sec.pairs.clone(),
+                // `acelod` reads the section `unionx` rewrote on the union
+                // grid, not the PENDF's own points (`acefc.f90:1772-1830`):
+                // for a section that is zero everywhere the two thresholds
+                // differ (MT=444 of the neutron target, gh:#2249).
+                let thresh = if matches!(i32::from(sec.mt), 2 | 3 | 102 | 301 | 444) {
+                    egrid[0]
+                } else {
+                    gety1_of(&sec.pairs).get(0.0).xnext
                 };
-                let mut g = crate::endf::gety1::Gety1::new(&t);
+                // `unionx` writes 0 at a section's first point when that is
+                // not the first of the union grid (`:1800`), whatever the
+                // PENDF holds there: Ag-118m1's MT=4 is 28.17 b (gh:#2249).
+                if let Some(first) = egrid.iter().position(|&e| e >= (1.0 - SIG_EPS) * thresh) {
+                    if first > 0 {
+                        if let Some(v) = xs.get_mut(first) {
+                            *v = 0.0;
+                        }
+                    }
+                }
+                let union: Vec<(f64, f64)> = egrid
+                    .iter()
+                    .zip(xs.iter())
+                    .filter(|(&e, _)| e >= (1.0 - SIG_EPS) * thresh)
+                    .map(|(&e, &y)| (e, y))
+                    .collect();
+                let mut g = gety1_of(if union.is_empty() { &sec.pairs } else { &union });
                 let enext = g.get(0.0).xnext;
                 let mut j = nes; // 1-based
                 while j >= 1 && enext <= (1.0 + SIG_EPS) * egrid[j - 1] {

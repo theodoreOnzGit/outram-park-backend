@@ -22,7 +22,7 @@ use crate::deck::modules::{
 };
 use crate::deck::tapes::{PendfMeta, TapeUnits};
 use crate::endf::tape::{Section, Tape};
-use crate::heatr::{heatr, pendf_for_heatr, HeatrInput};
+use crate::heatr::{pendf_for_heatr, HeatrInput};
 use crate::moder::{select_materials, MaterialSelection};
 use crate::reconr::{ReconrConfig, ReconrResult};
 use crate::NjoyError;
@@ -88,6 +88,8 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
     let mut blocked = None;
     // VIEWR's module variables live as long as the process (`drawh` remembers its last line width).
     let mut viewr_state = crate::viewr::ViewrState::default();
+    // As do HEATR's: the second `heatr` block starts from the first's.
+    let mut heatr_carry = crate::heatr::HeatrCarry::default();
     loop {
         let name = r.read_string(6)?;
         if name == "stop" {
@@ -111,7 +113,7 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
             }
             "heatr" => {
                 let c = read_heatr(&mut r)?;
-                if opts.parse_only { Ok(()) } else { run_heatr(&c, &mut units, &mut listing) }
+                if opts.parse_only { Ok(()) } else { run_heatr(&c, &mut units, &mut listing, &mut heatr_carry) }
             }
             "thermr" => {
                 let c = read_thermr(&mut r)?;
@@ -389,6 +391,14 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
         // `nppmt`: the LRF=7 particle-pair MTs, from the ENDF tape on `nendf`
         // (`broadr.f90:292-330`), forced into the broadened set (gh:#618).
         let nppmt = lrf7_pair_mts(&units.get(c.nendf)?.tape, m.mat);
+        // BROADR's `awr` is the HEAD of the PENDF's second MF=3 section
+        // (MT=2), not MF=1's (`broadr.f90:439-444`): `recout` writes the first
+        // evaluation section's there, and O-18's differs from MF=1's in the
+        // 6th figure (gh:#2249). The tables keep MF=1's afterwards.
+        let mf1_awr = src.material.awr;
+        if let Some(head) = input.tape.section(m.mat, 3, 2).and_then(|s| s.rows.first()) {
+            src.material.awr = head[1];
+        }
         let mut all: Vec<Section> = Vec::new();
         let mut final_out = None;
         let mut meta = input.meta.clone();
@@ -416,11 +426,12 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
             } else {
                 broadr_joint_pairs(&src, temp, &tol, m.thnmx, true, &nppmt)
             };
-            let out = match joint {
+            let mut out = match joint {
                 Some(b) if text_mode => b.through_pendf_text(),
                 Some(b) => b,
                 None => src.clone(),
             };
+            out.material.awr = mf1_awr;
             let t = crate::deck::pendf::broadr_tape(&input.tape, m.mat, &out, temp)?;
             all.extend(t.sections().iter().cloned());
             // `istrap`: the next temperature broadens from this one
@@ -443,7 +454,12 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
 }
 
 /// HEATR (`heatr.f90`): kerma and damage onto the PENDF.
-fn run_heatr(input: &HeatrInput, units: &mut TapeUnits, listing: &mut String) -> Result<(), NjoyError> {
+fn run_heatr(
+    input: &HeatrInput,
+    units: &mut TapeUnits,
+    listing: &mut String,
+    carry: &mut crate::heatr::HeatrCarry,
+) -> Result<(), NjoyError> {
     let u = input.units;
     units.openz(u.nendf, 0)?;
     units.openz(u.nin, 0)?;
@@ -453,7 +469,10 @@ fn run_heatr(input: &HeatrInput, units: &mut TapeUnits, listing: &mut String) ->
     }
     let endf = units.get(u.nendf)?.tape.clone();
     let pendf = units.get(u.nin)?.clone();
-    let out = heatr(&endf, &pendf.tape, input)?;
+    let out = match crate::heatr::heatr_continuing(&endf, &pendf.tape, input, carry) {
+        Ok(out) => out,
+        Err(e) => return Err(e),
+    };
     listing.push_str(&out.listing);
     // `nplot != 0`: HEATR's `viewr` plot commands go on that unit
     // (`heatr.f90:157`, written by the plot block from `:6035`), which a later VIEWR reads (upstream test 24's
@@ -825,7 +844,9 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
     if c.izaopt != 0 && c.izaopt != 1 {
         return Err(NjoyError::InvalidInput("acer: illegal izaopt.".into()));
     }
-    if c.thin != [0.0; 3] || c.mcnpx || c.itype != 1 || c.nxtra != 0 {
+    // Type 2 (binary) is written for incident-neutron tables only (gh:#2249).
+    let type2 = c.itype == 2 && c.iopt == 1;
+    if c.thin != [0.0; 3] || c.mcnpx || (c.itype != 1 && !type2) || c.nxtra != 0 {
         return Err(NjoyError::NotPorted("ACER thin/mcnpx/itype/nxtra other than the defaults"));
     }
     units.openz(c.nendf, 0)?;
@@ -929,6 +950,13 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
     table.comment = c.hk.clone();
     table.date = units.dater();
     apply_acelod_isomer(&mut table, c, &endf, &pend.tape);
+    if c.itype == 2 {
+        // `aceout`'s Type 2 holds the doubles as they are (gh:#2249). The
+        // directory line is not written for it.
+        units.put_bytes(c.nace, table.to_type2_bytes()?);
+        notes.push("acer: directory unit not written (Type 2)".into());
+        return Ok(());
+    }
     // `aceout` prints XSS through `change` (`acefc.f90:13024`), gh:#1498.
     let ace = crate::acer::acefix_change::type1_text(&table)?;
     write_directory(c, &ace, units, notes);

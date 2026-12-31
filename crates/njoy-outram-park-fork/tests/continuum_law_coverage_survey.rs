@@ -250,7 +250,9 @@ fn every_mf6_continuum_section_yields_an_evaluated_law() {
     //   tapes added since the last pin (the HTTR work, `e96d647027`, is the
     //   latest commit to touch `reference-data/endf/`). All twelve build a
     //   law (the loop above). Found by the full njoy suite on the #925 branch.
-    const MF45_SECTIONS: usize = 32;
+    // 2026-12-31: 36. H-3 MT=16 and O-18 MT=16/17/91, from the two tapes added
+    //   for gh:#2249's deck parity test. All four build a law (the loop above).
+    const MF45_SECTIONS: usize = 36;
     assert_eq!(
         mf45.len(),
         MF45_SECTIONS,

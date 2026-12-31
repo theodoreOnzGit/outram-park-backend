@@ -185,7 +185,9 @@ impl LadderSpan {
         let dmin = sequences
             .iter()
             .map(|s| s.dbar)
-            .fold(f64::INFINITY, f64::min);
+            // `dmin=100000` before the loop (`purr.f90:1864-1867`): a cap, not
+            // a sentinel. Ne-22's spacings are all above it (gh:#2249).
+            .fold(1.0e5, f64::min);
         let erange = 9.0 * NERMAX * dmin / 10.0;
         let dbarin = inf_dilution.mean_inverse_spacing;
         let nres = erange * dbarin;

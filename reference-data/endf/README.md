@@ -26,6 +26,14 @@ Sizes are as committed; ~89 MB total.
 | `a-002_He_004-ENDF8.0.endf` | He-4 | ENDF/B-VIII.0 ~~(neutron)~~ **(incident-alpha sublibrary, NSUB = 20040, AWI = 3.968; CORRECTED 2026-10-01)** | 228 | 8 KB | NNDC/IAEA | 2026-07-20 |
 | `n-002_He_003-ENDF8.0.endf` | He-3 | ENDF/B-VIII.0 (neutron) | 225 | 36 KB | NNDC (`ENDF-B-VIII.0.zip`, `neutrons/`), copied from the maintainer's local copy | 2026-10-01 |
 | `n-002_He_004-ENDF8.0.endf` | He-4 | ENDF/B-VIII.0 (neutron) | 228 | 198 KB | NNDC (`ENDF-B-VIII.0.zip`, `neutrons/`), copied from the maintainer's local copy | 2026-10-01 |
+| `n-000_n_001-ENDF8.0.endf` | free neutron | ENDF/B-VIII.0 (neutron) | 25 | 28 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-001_H_003-ENDF8.0.endf` | H-3 | ENDF/B-VIII.0 (neutron) | 131 | 76 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-008_O_018-ENDF8.0.endf` | O-18 | ENDF/B-VIII.0 (neutron) | 831 | 36 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-010_Ne_022-ENDF8.0.endf` | Ne-22 | ENDF/B-VIII.0 (neutron) | 1031 | 2.4 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-018_Ar_037-ENDF8.0.endf` | Ar-37 | ENDF/B-VIII.0 (neutron) | 1828 | 3.6 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-042_Mo_092-ENDF8.0.endf` | Mo-92 | ENDF/B-VIII.0 (neutron) | 4225 | 560 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-045_Rh_103-ENDF8.0.endf` | Rh-103 | ENDF/B-VIII.0 (neutron) | 4525 | 1.7 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-047_Ag_118m1-ENDF8.0.endf` | Ag-118m1 | ENDF/B-VIII.0 (neutron) | 4759 | 620 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
 | `n-001_H_002-ENDF8.0.endf` | H-2 (deuterium) | ENDF/B-VIII.0 (neutron) | 128 | 127 KB | NNDC/IAEA | 2026-07-20 |
 | `n-018_Ar_37-tendl2023.endf` | Ar-37 | TENDL-2023 (neutron) | 1828 | 3.7 MB | TENDL | 2026-07-20 |
 | `n-092_U_235-ENDF8.0.endf` | U-235 | ENDF/B-VIII.0 (neutron) | 9228 | 35 MB | NNDC/IAEA | 2026-07-20 |

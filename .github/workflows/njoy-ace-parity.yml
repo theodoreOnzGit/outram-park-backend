@@ -1,0 +1,149 @@
+# ACE bit parity with NJOY2016.80 over the whole library (gh:#2249): the same
+# deck, the one OpenMC writes, run by NJOY2016 and by the njoy port for every
+# ENDF/B-VIII.0 neutron and thermal tape, and the ACE files compared byte for
+# byte.
+#
+# Method and results:
+# `crates/njoy-outram-park-fork/verification_and_validation/ace_library_parity/README.md`.
+# Linux only.
+#
+# Run it on demand, from any branch:
+#
+#     git push -f origin develop:ci-run/njoy-ace-parity/develop
+
+name: njoy ACE parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/njoy-ace-parity/**"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  NJOY_COMMIT: ab27c6414a0f25b173f2b637e6dc7e428fdaff00
+  ENDF_URL: https://www.nndc.bnl.gov/endf-b8.0/zips
+  NEUTRONS_SHA256: a1cced11710eb36690c5ad7b64d414465c5849f5428904049c864e9beca28894
+  THERMAL_SHA256: 042552d380e7fc3a1e7db948523b317ebaff260a08f5c8a786e94918e6e838f8
+
+jobs:
+  tools:
+    # NJOY2016 and the ENDF tapes, made once and cached for the shards.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/cache@v4
+        id: njoy
+        with:
+          path: njoy-bin
+          key: njoy-${{ env.NJOY_COMMIT }}-ubuntu2404
+      - name: Build NJOY2016
+        if: steps.njoy.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran cmake
+          git init -q njoy-src
+          git -C njoy-src fetch -q --depth 1 https://github.com/njoy/NJOY2016.git "$NJOY_COMMIT"
+          git -C njoy-src checkout -q FETCH_HEAD
+          cmake -S njoy-src -B njoy-build -D CMAKE_BUILD_TYPE=Release -D BUILD_SHARED_LIBS=OFF
+          cmake --build njoy-build -j "$(nproc)"
+          mkdir -p njoy-bin
+          cp njoy-build/njoy njoy-bin/njoy
+      - uses: actions/cache@v4
+        id: endf
+        with:
+          path: endf
+          key: endfb80-neutrons-thermal-a1cced11
+      - name: Download the sublibraries
+        if: steps.endf.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p zips endf
+          for f in ENDF-B-VIII.0_neutrons ENDF-B-VIII.0_thermal_scatt; do
+            curl -sSfL --retry 4 -o "zips/$f.zip" "$ENDF_URL/$f.zip"
+          done
+          echo "$NEUTRONS_SHA256  zips/ENDF-B-VIII.0_neutrons.zip" | sha256sum -c
+          echo "$THERMAL_SHA256  zips/ENDF-B-VIII.0_thermal_scatt.zip" | sha256sum -c
+          for z in zips/*.zip; do unzip -q "$z" -d endf; done
+
+  library:
+    needs: tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 upstream/openmc
+      - uses: actions/cache/restore@v4
+        with:
+          path: njoy-bin
+          key: njoy-${{ env.NJOY_COMMIT }}-ubuntu2404
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: endf
+          key: endfb80-neutrons-thermal-a1cced11
+          fail-on-cache-miss: true
+      - name: OpenMC's Python package (writes the decks; the pinned submodule)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran g++
+          cp -r upstream/openmc "$RUNNER_TEMP/openmc-src"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          SETUPTOOLS_SCM_PRETEND_VERSION=0.16.0 \
+            "$RUNNER_TEMP/venv/bin/pip" install -q "$RUNNER_TEMP/openmc-src"
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: njoy-ace-parity
+          cache-on-failure: true
+      - name: Run both and compare
+        env:
+          OUTRAM_SWEEP_SHARD: ${{ matrix.shard }}/8
+        run: |
+          cargo build --release -p njoy-outram-park-fork --bin njoy-deck
+          chmod +x njoy-bin/njoy
+          neutrons=$(dirname "$(find "$PWD/endf" -name 'n-001_H_001.endf' | head -1)")
+          thermal=$(dirname "$(find "$PWD/endf" -name 'tsl-*.endf' | head -1)")
+          "$RUNNER_TEMP/venv/bin/python" -I \
+            crates/njoy-outram-park-fork/verification_and_validation/ace_library_parity/ace_sweep.py \
+            "$neutrons" "$thermal" results.jsonl "$(nproc)" \
+            --njoy njoy-bin/njoy --port target/release/njoy-deck
+      - name: Keep the record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ace-parity-${{ matrix.shard }}
+          path: results.jsonl
+
+  record:
+    # One record per tape, none dropped: 557 neutron and 34 thermal.
+    needs: library
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ace-parity-*
+          path: parts
+      - name: Join and count
+        run: |
+          cat parts/*/results.jsonl > ace-parity.jsonl
+          total=$(wc -l < ace-parity.jsonl)
+          tapes=$(grep -o '"tape": "[^"]*"' ace-parity.jsonl | sort -u | wc -l)
+          identical=$(grep -c '"status": "identical"' ace-parity.jsonl || true)
+          echo "$total records, $tapes tapes, $identical identical" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$total" -eq 591
+          test "$tapes" -eq 591
+          test "$identical" -eq 591
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ace-parity-record
+          path: ace-parity.jsonl
