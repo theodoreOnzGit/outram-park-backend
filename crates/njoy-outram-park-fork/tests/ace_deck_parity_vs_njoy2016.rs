@@ -12,7 +12,7 @@
 //! is fixed to it.
 //!
 //! # Results (2026-12-31, x86_64 Linux)
-//! All ten tables are byte-identical. Each tape is here because it differed
+//! All sixteen tables are byte-identical. Each tape is here because it differed
 //! before a fix:
 //!
 //! | tape | what was wrong in the port |
@@ -25,6 +25,12 @@
 //! | Mo-92 | GASPR's MT=203-207 appended to the evaluation's own, not replacing them |
 //! | Ag-118m1 | `unionx` zeroes a section's first value above the bottom of the grid (`acefc.f90:1800`) |
 //! | Rh-103 | the header AWR is the MF=12 LO=2 section's (`acefc.f90:4175`, `:4948`) |
+//! | Nd-144 | PURR's `rann` multiplies by the reciprocal of 2^31-1 |
+//! | Nd-150 | `emerge`'s start rule for a redundant sum depends on the order of its parts |
+//! | Hf-182 | MT=3 rebuilt as a sum, and kept, where MF=12/MT=3 exists |
+//! | Pt-192 | PURR's `intr2` extrapolates below a sequence's first energy |
+//! | Pb-206 | a repeated MT=1 energy is nudged down on BROADR's union grid (`broadr.f90:483`) |
+//! | Pu-245 | MT=456 is delayed-neutron data only when MT=455 is present |
 //!
 //! The whole library is swept by
 //! `verification_and_validation/ace_library_parity/`.
@@ -126,4 +132,34 @@ fn rh103() {
 #[test]
 fn ag118m1() {
     check("n-047_Ag_118m1-ENDF8.0.endf", 4759, 1_540_876, 0x61b6_4332_1c1a_cc02);
+}
+
+#[test]
+fn nd144() {
+    check("n-060_Nd_144-ENDF8.0.endf", 6031, 3_502_348, 0x3b84_26d0_3f89_8172);
+}
+
+#[test]
+fn nd150() {
+    check("n-060_Nd_150-ENDF8.0.endf", 6049, 3_509_628, 0x4ec9_5076_19a9_4bc9);
+}
+
+#[test]
+fn hf182() {
+    check("n-072_Hf_182-ENDF8.0.endf", 7249, 833_052, 0xb20b_b721_7a95_710a);
+}
+
+#[test]
+fn pt192() {
+    check("n-078_Pt_192-ENDF8.0.endf", 7831, 9_693_756, 0x70de_c896_8919_1d1e);
+}
+
+#[test]
+fn pb206() {
+    check("n-082_Pb_206-ENDF8.0.endf", 8231, 10_449_460, 0x54e3_5105_f967_2cc3);
+}
+
+#[test]
+fn pu245() {
+    check("n-094_Pu_245-ENDF8.0.endf", 9455, 2_574_348, 0x38b4_f1da_bf1a_459a);
 }

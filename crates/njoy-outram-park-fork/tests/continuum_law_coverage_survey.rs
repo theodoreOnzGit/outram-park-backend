@@ -84,8 +84,10 @@
 //! Reading upstream settled it: `acefc.f90:5825-5869` takes `lct` from MF=4's
 //! own CONT record and sets the ACE `TY` sign from it — one flag per reaction,
 //! from MF=4. And all **11** of these sections are `LCT = 1` (laboratory)
-//! anyway, so the CM branch is unexercised; `from_endf` refuses it rather than
-//! shipping untested frame-transform code.
+//! anyway, ~~so the CM branch is unexercised; `from_endf` refuses it rather than
+//! shipping untested frame-transform code.~~ **CORRECTED 2026-12-31:** O-18's
+//! MT=16 is `LCT = 2` (centre of mass), and `from_endf` now reads it, taking
+//! the frame from MF=4 as `acefc.f90` does (gh:#2249).
 //!
 //! **Scope, stated honestly:** none of this workspace's criticality cases is
 //! affected by the change. Godiva and the thermal cases run on ENDF/B-VIII.0 U-234/U-235/U-238

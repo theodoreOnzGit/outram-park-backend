@@ -99,6 +99,49 @@ pub(crate) fn interp_case_b_fission_width(
     Ok(*widths.last().unwrap_or(&0.0))
 }
 
+/// PURR's `intrf2` (`purr.f90:1513-1536`): the Case-B fission width from the
+/// first interval whose upper energy is above `e`, else the last one, so an
+/// energy outside the table is **extrapolated** from the end interval.
+fn intrf2_case_b(e: f64, energies: &[f64], widths: &[f64]) -> Result<f64, NjoyError> {
+    let n = energies.len().min(widths.len());
+    if n < 2 {
+        return Ok(widths.first().copied().unwrap_or(0.0));
+    }
+    let i = (1..n).find(|&i| e < energies[i]).unwrap_or(n - 1);
+    terp1(energies[i - 1], widths[i - 1], energies[i], widths[i], e, IntLaw::LinLin)
+}
+
+/// PURR's `intr2` (`purr.f90:1538-1571`): as [`interp_case_c`], but the
+/// interval is the first whose upper point is above `e`, else the last one,
+/// so an energy outside the table is **extrapolated**. Pt-192's sequences
+/// start at 34802.91 eV in a range that starts at 34793.56 eV; with
+/// [`interp_case_c`]'s zero spacing there, PURR's ladder never advanced
+/// (GitHub #2249).
+fn intr2_case_c(
+    e: f64,
+    points: &[mf2::UnresolvedPointC],
+    law: IntLaw,
+) -> Result<(f64, f64, f64, f64, f64), NjoyError> {
+    let n = points.len();
+    if n < 2 {
+        return interp_case_c(e, points, law);
+    }
+    let i = (1..n).find(|&i| e < points[i].e).unwrap_or(n - 1);
+    let (p0, p1) = (points[i - 1], points[i]);
+    let d = terp1(p0.e, p0.d, p1.e, p1.d, e, law)?;
+    let mut gx = terp1(p0.e, p0.gx, p1.e, p1.gx, e, law)?;
+    let gno = terp1(p0.e, p0.gno, p1.e, p1.gno, e, law)?;
+    let gg = terp1(p0.e, p0.gg, p1.e, p1.gg, e, law)?;
+    let mut gf = terp1(p0.e, p0.gf, p1.e, p1.gf, e, law)?;
+    if gx < 1e-8 {
+        gx = 0.0;
+    }
+    if gf < 1e-8 {
+        gf = 0.0;
+    }
+    Ok((d, gx, gno, gg, gf))
+}
+
 /// Interpolate all five Case-C energy-dependent parameters (`D`, `GX`,
 /// `GNO`, `GG`, `GF`) at energy `e` — ported from `intr`
 /// (`unresr.f90:1261-1289`). UNRESR forces linear-linear interpolation
@@ -273,7 +316,12 @@ fn range_sequences_with(
         } => {
             for ls in l_states {
                 for j in &ls.j_states {
-                    let gf = interp_case_b_fission_width(e, fission_energies, &j.gf).unwrap_or(0.0);
+                    let gf = if stored_int {
+                        intrf2_case_b(e, fission_energies, &j.gf)
+                    } else {
+                        interp_case_b_fission_width(e, fission_energies, &j.gf)
+                    }
+                    .unwrap_or(0.0);
                     out.push(SequenceParams {
                         l: ls.l,
                         abn: range.abn,
@@ -305,7 +353,12 @@ fn range_sequences_with(
             for ls in l_states {
                 for j in &ls.j_states {
                     let law = if stored_int { IntLaw::from_code(j.int_ as u32) } else { IntLaw::LinLin };
-                    if let Ok((d, gx, gno, gg, gf)) = interp_case_c(e, &j.points, law) {
+                    let at_e = if stored_int {
+                        intr2_case_c(e, &j.points, law)
+                    } else {
+                        interp_case_c(e, &j.points, law)
+                    };
+                    if let Ok((d, gx, gno, gg, gf)) = at_e {
                         out.push(SequenceParams {
                             l: ls.l,
                             abn: range.abn,

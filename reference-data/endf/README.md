@@ -34,6 +34,12 @@ Sizes are as committed; ~89 MB total.
 | `n-042_Mo_092-ENDF8.0.endf` | Mo-92 | ENDF/B-VIII.0 (neutron) | 4225 | 560 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
 | `n-045_Rh_103-ENDF8.0.endf` | Rh-103 | ENDF/B-VIII.0 (neutron) | 4525 | 1.7 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
 | `n-047_Ag_118m1-ENDF8.0.endf` | Ag-118m1 | ENDF/B-VIII.0 (neutron) | 4759 | 620 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-060_Nd_144-ENDF8.0.endf` | Nd-144 | ENDF/B-VIII.0 (neutron) | 6031 | 1.8 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-060_Nd_150-ENDF8.0.endf` | Nd-150 | ENDF/B-VIII.0 (neutron) | 6049 | 1.4 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-072_Hf_182-ENDF8.0.endf` | Hf-182 | ENDF/B-VIII.0 (neutron) | 7249 | 480 KB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-078_Pt_192-ENDF8.0.endf` | Pt-192 | ENDF/B-VIII.0 (neutron) | 7831 | 4.0 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-082_Pb_206-ENDF8.0.endf` | Pb-206 | ENDF/B-VIII.0 (neutron) | 8231 | 2.4 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
+| `n-094_Pu_245-ENDF8.0.endf` | Pu-245 | ENDF/B-VIII.0 (neutron) | 9455 | 1.1 MB | NNDC (`ENDF-B-VIII.0_neutrons.zip`, sha256 `a1cced11…9beca28894`) | 2026-12-31 |
 | `n-001_H_002-ENDF8.0.endf` | H-2 (deuterium) | ENDF/B-VIII.0 (neutron) | 128 | 127 KB | NNDC/IAEA | 2026-07-20 |
 | `n-018_Ar_37-tendl2023.endf` | Ar-37 | TENDL-2023 (neutron) | 1828 | 3.7 MB | TENDL | 2026-07-20 |
 | `n-092_U_235-ENDF8.0.endf` | U-235 | ENDF/B-VIII.0 (neutron) | 9228 | 35 MB | NNDC/IAEA | 2026-07-20 |

@@ -27,8 +27,8 @@ Research, education and V&V only (`RESPONSIBLE_USE.md`).
 - **Run it:** `ace_sweep.py` (usage in its docstring), or on demand in GitHub
   Actions: `.github/workflows/njoy-ace-parity.yml`, 8 shards, which fails unless
   all 591 records are present and `identical`.
-- **In the normal suite:** `tests/ace_deck_parity_vs_njoy2016.rs` runs ten
-  tapes, one or more for each defect below, against NJOY2016.80's bytes.
+- **In the normal suite:** `tests/ace_deck_parity_vs_njoy2016.rs` runs sixteen
+  tapes, covering most of the defects below, against NJOY2016.80's bytes.
 
 ## Results
 
@@ -47,6 +47,14 @@ Research, education and V&V only (`RESPONSIBLE_USE.md`).
 | Rh-103 | the header AWR was MF=1's; NJOY writes the one `convr` took from the last MF=12 LO=2 section (102.021 against 102.02) | `acefc.f90:4175`, `:4948` |
 | Ag-118m1 | MT=4 kept its PENDF value at its first grid point, where `unionx` writes 0 for any section starting above the bottom of the grid (also Cd-106's table differed by the AWR item above) | `acefc.f90:1800` |
 | Ne-20 | angular blocks 1525 words short; identical after the fixes above (which one was not isolated) | |
+| Pu-245 | delayed ν̄ (MT=456) read although the tape has no MT=455 | `acefc.f90:5017`, `:5278` |
+| Nd-150 | a redundant sum started one grid point low: `emerge`'s start rule depends on the order of its parts | `reconr.f90:4888-4891` |
+| Nd-144 | PURR's random number divided by 2³¹ − 1 instead of multiplying by its reciprocal | `purr.f90` `rann` |
+| Pb-206 | a repeated MT=1 energy was not nudged down on BROADR's union grid, losing one energy | `broadr.f90:483` |
+| Yb-170 to -174, Hf-181, -182 | MT=3 was not rebuilt as a sum, and not kept, where MF=12/MT=3 exists | `reconr.f90:589-591`, `:4872-4876`; `acefc.f90:1713` |
+| Th-232, Pa-233 | fission given in MF=6 with no MF=5 got no emission law | `acefc.f90:5916`, `:7276-7277` |
+| Fe-56 (thermal) | Bragg edges were rebuilt from `S(E)` alone, keeping one more than `aceth` near `emax`; it now walks THERMR's coherent column | `aceth.f90:188-214` |
+| Pt-192 | PURR's parameters were zero, not extrapolated, below a J-state's first tabulated energy, so the ladder never advanced and allocated without limit | `purr.f90` `intr2`, `intrf2` |
 
 The B-11 case is **upstream behaviour reproduced, not correct physics**: in
 NJOY2016.80 the (n,2n) heating of the lowest MF=6 panel depends on whether
