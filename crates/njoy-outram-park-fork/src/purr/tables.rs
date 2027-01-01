@@ -1078,6 +1078,7 @@ fn urr_energy_grid(range: &UnresolvedRange) -> Vec<f64> {
 #[cfg(test)]
 mod urr_grid_tests {
     use super::*;
+    use crate::unresr::mf2;
     use crate::reference_data::reference_endf;
 
     /// `purr.f90:283-292`: `nunx = 0` keeps every energy; `nunx = 2` the first
