@@ -56,6 +56,7 @@ use crate::{
 use super::BroadnTolerances;
 
 mod nppmt;
+mod panel;
 mod thinb;
 pub use nppmt::lrf7_pair_mts;
 pub use thinb::{broadr_joint_thinb, broadr_joint_thinb_pairs};
@@ -368,7 +369,7 @@ impl Walk {
             let denom = 1.0 / (self.ker.xx - x * x);
             for (i, sb) in sbt.iter_mut().enumerate() {
                 let slope = (self.s(i, l + 1) - self.s(i, l)) * denom;
-                *sb += self.s(i, l + 1) * self.ker.s1 + slope * self.ker.s2;
+                *sb = panel::add_panel(*sb, self.s(i, l + 1), self.ker.s1, slope, self.ker.s2);
             }
             if self.ker.aa > ATOP {
                 truncated = true;
@@ -408,7 +409,7 @@ impl Walk {
                 let denom = 1.0 / (x * x - self.ker.xx);
                 for (i, sb) in sbt.iter_mut().enumerate() {
                     let slope = (self.s(i, l + 1) - self.s(i, l)) * denom;
-                    *sb += self.s(i, l) * self.ker.s1 + slope * self.ker.s2;
+                    *sb = panel::add_panel(*sb, self.s(i, l), self.ker.s1, slope, self.ker.s2);
                 }
                 if self.ker.aa > ATOP {
                     to_210 = true;
@@ -460,7 +461,7 @@ impl Walk {
                 let denom = 1.0 / (x * x - self.ker.xx);
                 for (i, sb) in sbt.iter_mut().enumerate() {
                     let slope = (self.s(i, l + 1) - self.s(i, l)) * denom;
-                    *sb -= self.s(i, l) * self.ker.s1 + slope * self.ker.s2;
+                    *sb = panel::add_panel(*sb, -self.s(i, l), self.ker.s1, -slope, self.ker.s2);
                 }
                 if self.ker.aa > ATOP {
                     break 'lbl230;

@@ -57,7 +57,7 @@ Another 300 items are in the port's file only (thermal `elastic`, below).
 | port | `reaction_301` (up to 8.5e-2) | 79 fissile | 474 | `from_njoy` replaces MT=301 | gh:#2253 |
 | port, port_missing, mixed | thermal `elastic` (and the 300 port-only items) | 10 thermal | 375 | `from_njoy` takes incoherent elastic from the ENDF file; the official library also used `divide_incoherent_elastic` | gh:#2254 |
 | port | root `@metastable` | 22 | 22 | defect of `sweep.py` (it did not add 400 to a metastable ZAID as `make_ace` does); fixed, not a port defect | none |
-| port | U235 `reaction_810` (2.0e-7) | 1 | 1 | see below | see below |
+| port | U235 `reaction_810` (2.0e-7) | 1 | 1 | BROADR summed each panel in a different order from NJOY2016 (see "After the sweep") | fixed, gh:#2255 |
 | upstream_drift, drift_missing | Ca40, Re185, Re187, Ta180, Ta181, Hf181, Hf182, Xe123, Ne20, Yb and ice (`kTs`, `inelastic`) | see tsv | 705 | the port equals NJOY2016.80 run today; the official file does not | none: not the port |
 
 **B10** is not compared: NJOY2016.80 itself stops on its deck (`STOP 77`,
@@ -65,10 +65,12 @@ Another 300 items are in the port's file only (thermal `elastic`, below).
 
 ## After the sweep
 
-gh:#2253 and gh:#2254 are implemented. The comparison of the affected files
-on the new route is recorded in
-[`../hdf5_from_njoy/README.md`](../hdf5_from_njoy/README.md); U235 was still
-running when this was committed.
+The table above is the sweep as run, before any fix. gh:#2253 and gh:#2254
+are implemented, and the comparison of the affected files on the new route is
+in [`../hdf5_from_njoy/README.md`](../hdf5_from_njoy/README.md). The U235
+MT=810 item was a defect in the port's BROADR kernel (operation order), fixed
+under gh:#2255; the six ACE tables of OpenMC's U235 deck are now identical to
+NJOY2016.80's.
 
 ## Not covered
 
