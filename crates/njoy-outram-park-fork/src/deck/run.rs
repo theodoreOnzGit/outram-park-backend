@@ -65,8 +65,6 @@ pub struct DeckRun {
     /// What ACER `iopt = 1` assembled its table from, kept for
     /// [`crate::process::NuclearCrossSections::from_deck`].
     pub(crate) neutron: Option<alloc::sync::Arc<NeutronAce>>,
-    /// What RECONR, BROADR and GASPR did, for a caller continuing the run.
-    pub(crate) trace: Option<DeckTrace>,
 }
 
 /// What RECONR, BROADR and ACER saw in one neutron deck run.
@@ -380,7 +378,7 @@ pub(crate) fn run_deck_on(
     if opts.workdir.is_some() && !opts.parse_only {
         units.write_coded_files()?;
     }
-    Ok(DeckRun { units, modules, blocked, listing, notes, neutron, trace: Some(trace) })
+    Ok(DeckRun { units, modules, blocked, listing, notes, neutron })
 }
 
 /// VIEWR (`viewr.f90`): the plot-command text on unit `infile` becomes the

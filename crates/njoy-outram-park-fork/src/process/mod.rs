@@ -109,7 +109,7 @@ use crate::endf::tape::Tape;
 use crate::endf::MtReaction;
 use crate::heatr::Kerma;
 use crate::purr::UrrProbabilityTables;
-use crate::reconr::{ReconrResult, ReconrSection};
+use crate::reconr::{reconr, ReconrConfig, ReconrResult, ReconrSection};
 use crate::units::Temperature;
 use crate::NjoyError;
 
@@ -342,8 +342,6 @@ pub struct Reconstruction {
     pub reconr: ReconrResult,
     /// The RECONR tolerance it was made with (fractional).
     pub reconr_tolerance: f64,
-    /// RECONR's tape units, which the later stages continue from.
-    stages: pipeline::Reconstructed,
 }
 
 impl Reconstruction {
@@ -370,9 +368,8 @@ pub fn reconstruct(endf: &Tape, settings: &CrossSectionSettings) -> Result<Recon
         return Err(NjoyError::InvalidInput(format!("the RECONR tolerance must be positive, got {tolerance}")));
     }
     let mat = single_material(endf)?;
-    let mut stages = pipeline::reconstruct(endf, mat, tolerance)?;
-    let reconr = stages.pointwise(mat)?;
-    Ok(Reconstruction { tape: Arc::new(endf.clone()), mat, reconr, reconr_tolerance: tolerance, stages })
+    let reconr = reconr(endf, &ReconrConfig { mat, tolerance, temperature: 0.0 })?;
+    Ok(Reconstruction { tape: Arc::new(endf.clone()), mat, reconr, reconr_tolerance: tolerance })
 }
 
 /// The rest of [`cross_sections`] after its first stage: BROADR (above 0 K),
@@ -398,7 +395,8 @@ pub fn cross_sections_at(
         )));
     }
     let t_k = temperature.get::<kelvin>();
-    let (inputs, request) = recon.stages.at_temperature(&recon.tape, recon.mat, t_k, settings)?;
+    let (inputs, request) =
+        pipeline::at_temperature(&recon.tape, recon.mat, &recon.reconr, recon.reconr_tolerance, t_k, settings)?;
     let NeutronInputs { pendf, modules, isomer } = inputs;
     let elastic_0k = if settings.elastic_0k { elastic_0k_on_pendf(&recon.reconr) } else { None };
     Ok(NuclearCrossSections {
