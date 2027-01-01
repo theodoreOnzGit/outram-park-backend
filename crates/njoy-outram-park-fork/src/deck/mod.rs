@@ -70,6 +70,7 @@ pub mod groupr;
 pub mod groupr_auto;
 pub mod leapr;
 pub mod modules;
+pub(crate) mod neutron;
 pub mod pendf;
 pub mod pendf_photon;
 pub mod plotr;
