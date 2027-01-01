@@ -13,10 +13,6 @@ test_ids = [
     "crates/nee_soon/src/httr/tests.rs::the_core_map_has_rings_a_to_e",
     "crates/nee_soon/src/httr/tests.rs::the_layer_pattern_holds_333_whole_particles",
     "crates/nee_soon/src/httr/tests.rs::the_sab_note_names_the_law_source_the_loader_uses",
-    "crates/nee_soon/tests/httr_ladder_openmc.rs::block_matches_openmc",
-    "crates/nee_soon/tests/httr_ladder_openmc.rs::cluster_matches_openmc",
-    "crates/nee_soon/tests/httr_ladder_openmc.rs::core_matches_openmc",
-    "crates/nee_soon/tests/httr_ladder_openmc.rs::pin_matches_openmc",
 ]
 
 [module."geometry.rs"]
@@ -1518,8 +1514,8 @@ doc_hash = "sha256:9f83680e8d23157c735c50a6d43b88a951e76a570eae7d9ec9ce15615325c
 test = true
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
     "#0",
@@ -1536,14 +1532,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = [
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-]

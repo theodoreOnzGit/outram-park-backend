@@ -3,8 +3,6 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/integration"
 test_ids = [
-    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/petir/src/integration/cquad.rs::downdate_removes_a_node",
     "crates/petir/src/integration/cquad.rs::smooth_singular_and_nonfinite_integrands",
     "crates/petir/src/integration/fixed.rs::bad_parameters_are_refused",
@@ -2670,10 +2668,12 @@ hash = "sha256:f60364afa5b4efadcafdc38b625f2b76bed9411df2fe44592239df4bf9614ea4"
 doc_hash = "sha256:67fc01e66cec106fbc115ee9488ae3b4e0c0d867a78f6bd8c93e7b70e299be52"
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
+    "#1",
     "#2",
     "#3",
     "#4",
@@ -2697,18 +2697,12 @@ passed = [
     "#22",
     "#23",
     "#24",
-    "#25",
-    "#26",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = ["#0"]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#1",
-]
