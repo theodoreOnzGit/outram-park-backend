@@ -590,6 +590,81 @@ mod tests {
         assert_eq!(ed.kvim.text(), "ne\na two\na three\na four\n", "n extends the selection");
     }
 
+    /// Methodology (maintainer, 2027-01-01: "my numbered hjkl commands don't
+    /// work in visual mode eg. 6k doesn't move me up 6 lines"). Keys are fed
+    /// through the equation editor's kvim on a twelve-line body.
+    /// Pass: in `v` and `V`, `6k`, `10j`, `3l`, `5G` and `2gg` move as in
+    /// Vim, the selection following; a count does not carry over; `0` alone
+    /// still goes to the line's start; Normal mode's counts are unchanged.
+    #[test]
+    fn counts_work_in_visual_mode() {
+        let body: String = (1..=12).map(|i| format!("line {i}\n")).collect();
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), &body);
+        let mut at = |keys: &str| {
+            ed.kvim.vim_feed_for_test(keys);
+            ed.kvim.caret_line() + 1
+        };
+        assert_eq!(at("8G"), 8, "Normal mode");
+        assert_eq!(at("V6k"), 2);
+        assert_eq!(at("10j"), 12);
+        assert_eq!(at("k"), 11, "the count does not carry over");
+        assert_eq!(at("5G"), 5);
+        assert_eq!(at("2gg"), 2);
+        assert_eq!(at("<Esc>v6j"), 8);
+
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), "abcdef\n");
+        ed.kvim.vim_feed_for_test("v3ld");
+        assert_eq!(ed.text(), "ef\n", "v3l selects four characters");
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), "abcdef\n");
+        ed.kvim.vim_feed_for_test("3lv0d");
+        assert_eq!(ed.text(), "ef\n", "0 alone is the line's start");
+    }
+
+    /// Methodology (maintainer, 2027-01-01: "file issues to have the
+    /// equation editor have proper vim motions", then "fix em"): keys are
+    /// typed into the equation editor's kvim on a fixed body; the expected
+    /// text is what Neovim 0.13.0 (`--clean`) gave for the same keys.
+    /// Pass: identical text. Covers gh:#2256 (Ctrl chords in Visual),
+    /// gh:#2257 and gh:#2258.
+    ///
+    /// Result (2027-01-01): passes. Known differences left are gh:#2259.
+    #[test]
+    fn visual_mode_matches_neovim() {
+        let body = "alpha beta gamma\ndelta (eps, zeta) eta\n\ntheta iota\nmu nu";
+        let rest = "\n\ntheta iota\nmu nu";
+        let two = |a: &str, b: &str| format!("{a}\n{b}{rest}");
+        let (a, b) = ("alpha beta gamma", "delta (eps, zeta) eta");
+        let cases: [(&str, String); 22] = [
+            ("v<C-d>", body.to_string()),
+            ("verx", two("xxxxx beta gamma", b)),
+            ("Vrx", two("xxxxxxxxxxxxxxxx", b)),
+            ("vjerx", two("xxxxxxxxxxxxxxxx", "xxxxx (eps, zeta) eta")),
+            ("vjJ", format!("{a} {b}{rest}")),
+            ("vjgJ", format!("{a}{b}{rest}")),
+            ("veD", format!("{b}{rest}")),
+            ("veX", format!("{b}{rest}")),
+            ("veC!<Esc>", format!("!\n{b}{rest}")),
+            ("veS!<Esc>", format!("!\n{b}{rest}")),
+            ("VjC!<Esc>", format!("!{rest}")),
+            ("S!<Esc>", format!("!\n{b}{rest}")),
+            ("cc!<Esc>", format!("!\n{b}{rest}")),
+            ("jf", body.to_string()),
+            ("<C-v>jlrx", two("xxpha beta gamma", "xxlta (eps, zeta) eta")),
+            ("<C-v>jlld", two("ha beta gamma", "ta (eps, zeta) eta")),
+            ("<C-v>jllId <Esc>", two("d alpha beta gamma", "d delta (eps, zeta) eta")),
+            ("<C-v>jllA!<Esc>", two("alp!ha beta gamma", "del!ta (eps, zeta) eta")),
+            ("<C-v>j$A!<Esc>", two("alpha beta gamma!", "delta (eps, zeta) eta!")),
+            ("<C-q>jllc_<Esc>", two("_ha beta gamma", "_ta (eps, zeta) eta")),
+            ("v2wd", "amma\ndelta (eps, zeta) eta\n\ntheta iota\nmu nu".to_string()),
+            ("Vzzjd", format!("\ntheta iota\nmu nu")),
+        ];
+        for (keys, want) in cases {
+            let mut ed = EquationEditor::new(Some("e".into()), "E".into(), body);
+            ed.kvim.vim_feed_for_test(keys);
+            assert_eq!(ed.text().trim_end_matches('\n'), want, "{keys}");
+        }
+    }
+
     /// gh:#2166, by real events: `\\fr` then Enter gives `\\frac{}{}` with
     /// the caret in the first brace; `\\begin{al` gives `aligned` with its
     /// `\\end`; Esc shuts the list; Enter after a whole command is a new line.
@@ -645,5 +720,30 @@ mod tests {
         frame(&mut ed, Vec::new(), None);
         frame(&mut ed, key(egui::Key::Escape), None);
         assert!(!ed.text().contains("\\beta"), "Esc completes nothing");
+
+        // `\begin` brings both pairs of braces; the name, typed or accepted,
+        // lands in both. Sections bring their braces.
+        let mut ed = EquationEditor::new(None, "E".into(), "");
+        for _ in 0..3 {
+            frame(&mut ed, Vec::new(), None);
+        }
+        let mut step = |ed: &mut EquationEditor, events| {
+            frame(ed, events, None);
+            frame(ed, Vec::new(), None);
+        };
+        step(&mut ed, text("\\beg"));
+        step(&mut ed, key(egui::Key::Enter));
+        assert_eq!(ed.text(), "\\begin{}\n\n\\end{}");
+        for c in ["p", "m"] {
+            step(&mut ed, text(c));
+        }
+        assert_eq!(ed.text(), "\\begin{pm}\n\n\\end{pm}", "typing fills both");
+        step(&mut ed, key(egui::Key::Enter));
+        assert_eq!(ed.text(), "\\begin{pmatrix}\n\n\\end{pmatrix}", "accepting fills both");
+        step(&mut ed, text("a\n\\subsec"));
+        step(&mut ed, key(egui::Key::Enter));
+        step(&mut ed, text("T"));
+        assert!(ed.text().starts_with("\\begin{pmatrix}\na"), "{}", ed.text());
+        assert!(ed.text().contains("\\subsection{T}"), "{}", ed.text());
     }
 }

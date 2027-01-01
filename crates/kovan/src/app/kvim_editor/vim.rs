@@ -11,8 +11,13 @@
 //! # What the engine already does, and what this adds
 //!
 //! `kopitiam-neovim` parses all of these; its terminal front end carries
-//! them out, and kovan's egui adapter did not. Nothing here reimplements
-//! the engine:
+//! them out, and kovan's egui adapter did not. ~~Nothing here reimplements
+//! the engine~~ **CORRECTED 2027-01-01**: the engine's Visual mode (0.4.2)
+//! drops counts, reads a Ctrl chord as the bare letter and lacks or
+//! mishandles `r`, `J`, `D X C S R`, block editing and several motions, and
+//! its linewise change (`S`, `cc`) takes the line break. Those are done
+//! here ([`KvimEditorState::visual_extra`], [`KvimEditorState::change_lines`];
+//! gh:#2256 to #2258). Otherwise the engine does the work:
 //!
 //! - **`zz` `zt` `zb` `<C-e>` `<C-y>`** come back as
 //!   [`EditorResponse::Scroll`]; the adapter moves its `ScrollArea`.
@@ -54,6 +59,16 @@ pub(super) const SCROLLOFF: usize = 10;
 /// `gg"+yy` is common, so `gf` and `zf` are hop here.
 const TAKES_AN_ARGUMENT: [char; 11] = ['f', 'F', 't', 'T', 'r', 'm', '\'', '`', 'q', '@', '"'];
 
+/// The largest Visual-mode count carried out, so a long run of digits
+/// cannot freeze the window.
+const MAX_COUNT: usize = 9999;
+
+/// Whether `key` is a motion a count repeats.
+fn repeats(key: &Key) -> bool {
+    matches!(plain(key), Some('h' | 'j' | 'k' | 'l' | 'w' | 'W' | 'b' | 'B' | 'e' | 'E' | '{' | '}'))
+        || matches!(key.code, KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right)
+}
+
 /// The extras' state, held on [`KvimEditorState::vim`].
 #[derive(Debug, Default)]
 pub(super) struct VimExtras {
@@ -80,6 +95,15 @@ pub(super) struct VimExtras {
     /// A Visual-mode search running on the command line: the selection to
     /// restore around its result.
     detour: Option<VisualDetour>,
+    /// The count typed so far in Visual mode (`6` of `6k`); 0: none.
+    count: usize,
+    /// A Visual-mode key waiting for its second (`g`, `z`, `r`, `F`, `T`,
+    /// `t`, `i`, `a`).
+    pending: Option<char>,
+    /// `$` was the last Visual-block motion: the block runs to each line's end.
+    to_eol: bool,
+    /// A block insert running.
+    block: Option<BlockInsert>,
 }
 
 /// The selection a Visual-mode search leaves and returns to: its fixed
@@ -89,6 +113,26 @@ struct VisualDetour {
     anchor: Position,
     caret: Position,
     mode: Mode,
+}
+
+/// A Visual-block `I`, `A` or `c` in Insert mode: lines `first..=last`,
+/// text typed at column `col` of the first (`None`: at each line's end).
+#[derive(Debug)]
+struct BlockInsert {
+    first: usize,
+    last: usize,
+    col: Option<usize>,
+    /// The block's left column, where the caret ends up.
+    left: usize,
+    /// Lines shorter than `col` are padded (`A`) rather than skipped.
+    pad: bool,
+    /// The first line before the insert.
+    top: String,
+}
+
+/// `line` split before its `col`th character.
+fn split_col(line: &str, col: usize) -> (&str, &str) {
+    line.split_at(line.char_indices().nth(col).map_or(line.len(), |(i, _)| i))
 }
 
 /// The key that enters `mode` from Normal.
@@ -163,6 +207,17 @@ impl KvimEditorState {
     /// whole (so it is no argument for the next).
     fn vim_key_with(&mut self, v: &mut VimExtras, key: Key, mode: Mode) -> (Vec<Result<EditorResponse, kopitiam_neovim::Error>>, bool) {
         let ch = plain(&key);
+        // A block insert or change: once Insert ends, its text goes on the
+        // other lines of the block.
+        if let Some(block) = v.block.take() {
+            let r = self.editor.handle_key(key);
+            if self.editor.mode() == Mode::Insert {
+                v.block = Some(block);
+            } else {
+                self.finish_block(&block);
+            }
+            return (vec![r], true);
+        }
         // Hop labels take every key while they show; any other key cancels.
         if let Some((hints, mut typed)) = v.hop.take() {
             if let Some(c) = ch {
@@ -197,6 +252,26 @@ impl KvimEditorState {
             return (vec![first, self.editor.handle_key(key)], false);
         }
         let free = normal_or_visual(mode) && !v.prev.is_some_and(|p| TAKES_AN_ARGUMENT.contains(&p));
+        if mode.is_visual() && !v.quote && !v.clip {
+            if let Some(out) = self.visual_extra(v, key, mode) {
+                return (out, true);
+            }
+        }
+        // `S` and `cc`: the engine's linewise change takes the line break
+        // with it. A counted `cc` is still the engine's.
+        let cc = ch == Some('c') && v.prev == Some('c') && mode == Mode::OperatorPending;
+        if cc || (free && mode == Mode::Normal && ch == Some('S')) {
+            if cc {
+                let _ = self.editor.handle_key(Key::esc());
+            }
+            let line = self.editor.cursor().line;
+            self.change_lines(line, line);
+            return (Vec::new(), true);
+        }
+        // Ctrl+Q is Ctrl+V: the window turns Ctrl+V into a paste.
+        if free && key.mods.ctrl && key.code == KeyCode::Char('q') {
+            return (vec![self.editor.handle_key(Key::ctrl('v'))], true);
+        }
         if v.clip {
             if key.code == KeyCode::Esc {
                 v.clip = false;
@@ -242,7 +317,7 @@ impl KvimEditorState {
                     }
                     return (out, true);
                 }
-                Some('/' | '?' | 'n' | 'N' | '*' | '#') => {
+                Some('/' | '?' | '*' | '#') => {
                     let d = self.visual_detour(mode);
                     let _ = self.editor.handle_key(Key::esc());
                     let r = self.editor.handle_key(key);
@@ -268,6 +343,259 @@ impl KvimEditorState {
             return (Vec::new(), true);
         }
         (vec![self.editor.handle_key(key)], false)
+    }
+
+    /// The Visual-mode commands the engine's Visual mode lacks or gets
+    /// wrong (gh:#2256, #2257, #2258), checked against Neovim 0.13;
+    /// `None`: the key is the engine's, or [`Self::vim_key_with`]'s.
+    fn visual_extra(&mut self, v: &mut VimExtras, key: Key, mode: Mode) -> Option<Vec<Result<EditorResponse, kopitiam_neovim::Error>>> {
+        let ch = plain(&key);
+        let block = mode == Mode::VisualBlock;
+        if let Some(first) = v.pending.take() {
+            let Some(c) = ch else {
+                // Esc or a chord cancels.
+                v.count = 0;
+                return (key.code != KeyCode::Esc).then(Vec::new);
+            };
+            let count = std::mem::take(&mut v.count);
+            match first {
+                'g' if c == 'J' => self.visual_join("gJ"),
+                'g' if matches!(c, 'g' | 'e' | 'E') => self.visual_motion(mode, count, &['g', c]),
+                'g' => return Some(vec![self.editor.handle_key(Key::char('g')), self.editor.handle_key(key)]),
+                'z' => match c {
+                    'z' | '.' => v.scroll = Some(ViewportScroll::CenterCursor),
+                    't' => v.scroll = Some(ViewportScroll::CursorToTop),
+                    'b' | '-' => v.scroll = Some(ViewportScroll::CursorToBottom),
+                    'f' => return Some(vec![self.editor.handle_key(Key::char('z')), self.editor.handle_key(key)]),
+                    _ => {}
+                },
+                'r' => self.visual_replace(mode, v.to_eol, c),
+                'i' | 'a' => return Some(vec![self.editor.handle_key(key)]),
+                _ => self.visual_motion(mode, count, &[first, c]),
+            }
+            return Some(Vec::new());
+        }
+        if key.mods.ctrl {
+            let lines = if v.view_lines == 0 { kopitiam_neovim::editor::DEFAULT_VIEWPORT_LINES } else { v.view_lines };
+            let count = std::mem::take(&mut v.count);
+            let (step, down) = match key.code {
+                KeyCode::Char(c @ ('d' | 'u')) => (if count > 0 { count } else { (lines / 2).max(1) }, c == 'd'),
+                KeyCode::Char(c @ ('f' | 'b')) => (count.max(1) * lines.saturating_sub(2).max(1), c == 'f'),
+                KeyCode::Char(c @ ('e' | 'y')) => {
+                    v.scroll = Some(if c == 'e' { ViewportScroll::LineDown } else { ViewportScroll::LineUp });
+                    return Some(Vec::new());
+                }
+                KeyCode::Char('v' | 'q') => return Some(vec![self.editor.handle_key(Key::ctrl('v'))]),
+                KeyCode::Char('[' | 'c') => return Some(vec![self.editor.handle_key(Key::esc())]),
+                // Any other chord does nothing: the engine reads it as the
+                // bare letter, and `<C-x>` would delete.
+                KeyCode::Char(_) => return Some(Vec::new()),
+                _ => return None,
+            };
+            let last = self.editor.buffer().line_count().saturating_sub(1);
+            let at = self.editor.cursor();
+            let line = if down { (at.line + step).min(last) } else { at.line.saturating_sub(step) };
+            let to = self.editor.buffer().clamp(Position::new(line, at.col));
+            self.editor.move_cursor(to);
+            return Some(Vec::new());
+        }
+        if let Some(d) = ch.and_then(|c| c.to_digit(10)).filter(|d| *d > 0 || v.count > 0) {
+            v.count = (v.count * 10 + d as usize).min(MAX_COUNT);
+            return Some(Vec::new());
+        }
+        if let Some(c @ ('g' | 'z' | 'r' | 'F' | 'T' | 't' | 'i' | 'a')) = ch {
+            v.pending = Some(c);
+            return Some(match c {
+                // The engine waits for the object too.
+                'i' | 'a' => vec![self.editor.handle_key(key)],
+                _ => Vec::new(),
+            });
+        }
+        let count = std::mem::take(&mut v.count);
+        if repeats(&key) {
+            v.to_eol = false;
+            return Some((0..count.max(1)).map(|_| self.editor.handle_key(key)).collect());
+        }
+        match ch {
+            Some('$') => v.to_eol = true,
+            Some('0' | '^') => v.to_eol = false,
+            _ => {}
+        }
+        match ch {
+            Some(c @ ('G' | '%' | '|' | '+' | '-' | '_' | '(' | ')' | ';' | ',' | 'n' | 'N' | 'H' | 'M' | 'L')) => {
+                v.to_eol = false;
+                self.visual_motion(mode, count, &[c]);
+            }
+            Some('J') => self.visual_join("J"),
+            // `D X Y C R S` act on whole lines.
+            Some('c' | 's' | 'C' | 'R' | 'S') if mode == Mode::VisualLine || (!block && matches!(ch, Some('C' | 'R' | 'S'))) => {
+                if let Some((a, b)) = self.editor.selection() {
+                    let _ = self.editor.handle_key(Key::esc());
+                    self.change_lines(a.line, b.line);
+                }
+            }
+            Some(c @ ('D' | 'X' | 'Y' | 'C' | 'R' | 'S')) => {
+                let mut out = Vec::new();
+                if mode != Mode::VisualLine {
+                    out.push(self.editor.handle_key(Key::char('V')));
+                }
+                out.push(self.editor.handle_key(Key::char(match c {
+                    'Y' => 'y',
+                    'C' | 'R' | 'S' => 'c',
+                    _ => 'd',
+                })));
+                return Some(out);
+            }
+            Some(c @ ('d' | 'x' | 'c' | 's' | 'y' | 'I' | 'A')) if block => v.block = self.block_command(c, v.to_eol),
+            Some('y' | 'u' | 'U' | '~') => {
+                let start = self.editor.selection().map(|(a, _)| a);
+                let out = vec![self.editor.handle_key(key)];
+                if let Some(a) = start {
+                    let col = if mode == Mode::VisualLine { 0 } else { a.col };
+                    self.editor.move_cursor(Position::new(a.line, col));
+                }
+                return Some(out);
+            }
+            _ => return None,
+        }
+        Some(Vec::new())
+    }
+
+    /// Move the selection's free end by a Normal-mode motion.
+    fn visual_motion(&mut self, mode: Mode, count: usize, keys: &[char]) {
+        let d = self.visual_detour(mode);
+        let _ = self.editor.handle_key(Key::esc());
+        if count > 0 {
+            for c in count.to_string().chars() {
+                let _ = self.editor.handle_key(Key::char(c));
+            }
+        }
+        for &c in keys {
+            let _ = self.editor.handle_key(Key::char(c));
+        }
+        let to = self.editor.cursor();
+        self.reselect(d, to);
+    }
+
+    /// Change lines `first..=last`: yank them, leave one empty line in
+    /// their place and enter Insert.
+    fn change_lines(&mut self, first: usize, last: usize) {
+        let buffer = self.editor.buffer();
+        let lines: Vec<String> = (first..=last).map(|i| buffer.line(i).unwrap_or_default()).collect();
+        self.load_unnamed(&format!("{}\n", lines.join("\n")));
+        let end = Position::new(last, lines.last().map_or(0, |l| l.chars().count()));
+        self.editor.replace_range(kopitiam_neovim::core::Range::new(Position::new(first, 0), end), "");
+        self.editor.move_cursor(Position::new(first, 0));
+        let _ = self.editor.handle_key(Key::char('i'));
+    }
+
+    /// `J`/`gJ` on every selected line.
+    fn visual_join(&mut self, keys: &str) {
+        let Some((a, b)) = self.editor.selection() else { return };
+        let _ = self.editor.handle_key(Key::esc());
+        self.editor.move_cursor(Position::new(a.line, 0));
+        let lines = b.line - a.line + 1;
+        if lines > 2 {
+            for c in lines.to_string().chars() {
+                let _ = self.editor.handle_key(Key::char(c));
+            }
+        }
+        for c in keys.chars() {
+            let _ = self.editor.handle_key(Key::char(c));
+        }
+    }
+
+    /// Replace lines `first..=last` with `edit` of each, as one change.
+    fn rewrite_lines(&mut self, first: usize, last: usize, edit: impl Fn(usize, &str) -> String) {
+        let buffer = self.editor.buffer();
+        let lines: Vec<String> = (first..=last).map(|i| buffer.line(i).unwrap_or_default()).collect();
+        let end = Position::new(last, lines.last().map_or(0, |l| l.chars().count()));
+        let new: Vec<String> = lines.iter().enumerate().map(|(i, l)| edit(first + i, l)).collect();
+        self.editor.replace_range(kopitiam_neovim::core::Range::new(Position::new(first, 0), end), &new.join("\n"));
+    }
+
+    /// `r{c}`: every selected character becomes `c`.
+    fn visual_replace(&mut self, mode: Mode, to_eol: bool, c: char) {
+        let Some((a, b)) = self.editor.selection() else { return };
+        let cols = (a.col.min(b.col), a.col.max(b.col));
+        let _ = self.editor.handle_key(Key::esc());
+        self.rewrite_lines(a.line, b.line, |i, l| {
+            let (from, to) = match mode {
+                Mode::VisualLine => (0, usize::MAX),
+                Mode::VisualBlock => (cols.0, if to_eol { usize::MAX } else { cols.1 }),
+                _ => (if i == a.line { a.col } else { 0 }, if i == b.line { b.col } else { usize::MAX }),
+            };
+            l.chars().enumerate().map(|(n, old)| if n >= from && n <= to { c } else { old }).collect()
+        });
+        let at = if mode == Mode::VisualBlock { Position::new(a.line, cols.0) } else if mode == Mode::VisualLine { Position::new(a.line, 0) } else { a };
+        self.editor.move_cursor(at);
+    }
+
+    /// Block `d x c s y I A`; the insert still to be repeated, if one starts.
+    fn block_command(&mut self, command: char, to_eol: bool) -> Option<BlockInsert> {
+        let (a, b) = self.editor.selection()?;
+        let (left, right) = (a.col.min(b.col), a.col.max(b.col));
+        let end = if to_eol { usize::MAX } else { right.saturating_add(1) };
+        let _ = self.editor.handle_key(Key::esc());
+        if matches!(command, 'd' | 'x' | 'c' | 's' | 'y') {
+            let buffer = self.editor.buffer();
+            let cut: Vec<String> = (a.line..=b.line)
+                .map(|i| buffer.line(i).unwrap_or_default().chars().skip(left).take(end.saturating_sub(left)).collect())
+                .collect();
+            self.load_unnamed(&cut.join("\n"));
+        }
+        if matches!(command, 'd' | 'x' | 'c' | 's') {
+            self.rewrite_lines(a.line, b.line, |_, l| format!("{}{}", split_col(l, left).0, split_col(l, end).1));
+        }
+        self.editor.move_cursor(Position::new(a.line, left));
+        let col = match command {
+            'A' if to_eol => None,
+            'A' => Some(end),
+            'I' | 'c' | 's' => Some(left),
+            _ => return None,
+        };
+        let mut top = self.editor.buffer().line(a.line).unwrap_or_default();
+        // `A` past the first line's end pads it first.
+        if let Some(short) = col.and_then(|c| c.checked_sub(top.chars().count())).filter(|n| *n > 0) {
+            self.rewrite_lines(a.line, a.line, |_, l| format!("{l}{}", " ".repeat(short)));
+            top = self.editor.buffer().line(a.line).unwrap_or_default();
+        }
+        let width = top.chars().count();
+        let at = col.unwrap_or(width);
+        // `i` before a character, `A` past the last one.
+        if at >= width {
+            let _ = self.editor.handle_key(Key::char('A'));
+        } else {
+            self.editor.move_cursor(Position::new(a.line, at));
+            let _ = self.editor.handle_key(Key::char('i'));
+        }
+        Some(BlockInsert { first: a.line, last: b.line, col, left, pad: command == 'A', top })
+    }
+
+    /// Put what was typed on a block's first line on its other lines. A
+    /// line break or a deletion in the insert is not repeated.
+    fn finish_block(&mut self, block: &BlockInsert) {
+        let top = self.editor.buffer().line(block.first).unwrap_or_default();
+        let at = block.col.unwrap_or(block.top.chars().count());
+        let (head, tail) = split_col(&block.top, at);
+        let Some(typed) = top.strip_prefix(head).and_then(|r| r.strip_suffix(tail)).map(str::to_string) else { return };
+        let last = block.last.min(self.editor.buffer().line_count().saturating_sub(1));
+        if typed.is_empty() || last <= block.first {
+            return;
+        }
+        self.rewrite_lines(block.first + 1, last, |_, l| {
+            let width = l.chars().count();
+            match block.col {
+                None => format!("{l}{typed}"),
+                Some(col) if col <= width => {
+                    let (x, y) = split_col(l, col);
+                    format!("{x}{typed}{y}")
+                }
+                Some(col) if block.pad => format!("{l}{}{typed}", " ".repeat(col - width)),
+                Some(_) => l.to_string(),
+            }
+        });
+        self.editor.move_cursor(Position::new(block.first, block.left));
     }
 
     /// The selection now, to come back to after a search.
