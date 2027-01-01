@@ -131,7 +131,13 @@ fn value<'a>(report: &'a str, key: &str) -> &'a str {
 }
 
 /// Native fingerprints, x86_64 Linux, release, 2026-10-17.
-const ZIP_FNV: &str = "0xc85bbd987dade063";
+/// **RE-PINNED 2027-01-01 (gh:#2250 check):** `0xc85bbd987dade063` ->
+/// `0x46c7f9e3ad2f07e7`. The zip carries `reference-data/endf/README.md` as
+/// `CHANGELOG.txt`, and the gh:#2249 commits `3360d4612` and `e732bfcb6` added
+/// tape rows to it. Verified by running this test with the README as it was
+/// before `3360d4612`: every pin passed, the index, generated-ACE and ACE-XSS
+/// ones included. The browser leg was not re-run.
+const ZIP_FNV: &str = "0x46c7f9e3ad2f07e7";
 const INDEX_FNV: &str = "0x0e80455b35bda55c";
 const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// **RE-PINNED 2026-12-19:** was `0x8b57b82718bc0467`. Cause: `46cc01d9f`
