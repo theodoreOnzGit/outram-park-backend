@@ -26,7 +26,9 @@ const DATA: &str = include_str!("../../data/latex_completion.tsv");
 pub const LIMIT: usize = 12;
 
 /// Commands that take `{…}` arguments, and how many.
-const ARGUMENTS: [(&str, usize); 30] = [
+const ARGUMENTS: [(&str, usize); 39] = [
+    ("end", 1), ("section", 1), ("subsection", 1), ("subsubsection", 1), ("paragraph", 1), ("subparagraph", 1),
+    ("label", 1), ("ref", 1), ("eqref", 1),
     ("frac", 2), ("dfrac", 2), ("tfrac", 2), ("cfrac", 2), ("binom", 2), ("dbinom", 2), ("tbinom", 2),
     ("overset", 2), ("underset", 2), ("sqrt", 1), ("text", 1), ("textbf", 1), ("textit", 1), ("mathbf", 1),
     ("mathrm", 1), ("mathit", 1), ("mathcal", 1), ("mathbb", 1), ("mathfrak", 1), ("mathsf", 1),
@@ -173,15 +175,60 @@ fn command_candidate(c: &Command, typed: &str) -> Candidate {
     let braces = ARGUMENTS.iter().find(|(n, _)| *n == c.name).map_or(0, |(_, n)| *n);
     let limits = LIMITED.contains(&c.name);
     let tail = if limits { "_{}^{}".to_string() } else { "{}".repeat(braces) };
-    let insert = format!("\\{}{tail}", c.name);
+    // `\begin` brings its `\end`, the caret in the first braces; the name
+    // typed there is copied into the second ([`mirrored_end`]).
+    let begin = c.name == "begin";
+    let insert = if begin { "\\begin{}\n\n\\end{}".to_string() } else { format!("\\{}{tail}", c.name) };
     // Inside the first brace pair (the lower limit), or after
     // the name.
-    let caret = c.name.len() + 1 + if limits { 2 } else { usize::from(braces > 0) };
-    let detail = match c.previews {
+    let caret = c.name.len() + 1 + if limits { 2 } else { usize::from(braces > 0 || begin) };
+    // The data marks a bare `\begin` or `\end` as not drawable.
+    let detail = match c.previews || begin || c.name == "end" {
         true => c.glyph.to_string(),
         false => format!("{} no preview", c.glyph).trim_start().to_string(),
     };
     Candidate { label: format!("\\{}", c.name), detail, insert, replace: typed.len() + 1, caret }
+}
+
+/// The environment name `text` starts with, if a `}` closes it.
+fn braced_name(text: &str) -> Option<&str> {
+    let (name, _) = text.split_once('}')?;
+    name.chars().all(|c| c.is_ascii_alphabetic() || c == '*').then_some(name)
+}
+
+/// The `\end{…}` to rewrite after an edit inside a `\begin{…}`: its
+/// name's byte range in `text`, and the new name. `previous` is the text
+/// before the edit and `caret` the caret's byte in `text`. Only an `\end`
+/// that still carries the old name is touched, so a mismatched pair is
+/// never overwritten.
+pub fn mirrored_end(previous: &str, text: &str, caret: usize) -> Option<(std::ops::Range<usize>, String)> {
+    const BEGIN: &str = "\\begin{";
+    const END: &str = "\\end{";
+    let before = text.get(..caret)?;
+    let line = before.rfind('\n').map_or(0, |i| i + 1);
+    let open = line + before[line..].rfind(BEGIN)? + BEGIN.len();
+    let name = braced_name(&text[open..])?;
+    if caret > open + name.len() {
+        return None;
+    }
+    let old = braced_name(previous.get(open - BEGIN.len()..)?.strip_prefix(BEGIN)?)?;
+    if old == name {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (at, _) in text[open..].match_indices('\\') {
+        let at = open + at;
+        if text[at..].starts_with(BEGIN) {
+            depth += 1;
+        } else if text[at..].starts_with(END) {
+            if depth == 0 {
+                let start = at + END.len();
+                return (braced_name(&text[start..]) == Some(old)).then(|| (start..start + old.len(), name.to_string()));
+            }
+            depth -= 1;
+        }
+    }
+    None
 }
 
 /// The offers at the end of `before` (all the text before the caret);
@@ -192,7 +239,9 @@ pub fn complete(before: &str, after: &str) -> Vec<Candidate> {
         Some(Typing::Command(typed)) => {
             let db = database();
             let mut found: Vec<(u8, &Command)> = db.commands.iter().filter_map(|c| Some((score(c.name, typed)?, c))).collect();
-            found.sort_by_key(|(s, c)| (*s, !c.previews, c.name.len(), c.name));
+            // `\begin` and `\end` rank as drawable, or `\beg` would offer
+            // `\begingroup` first.
+            found.sort_by_key(|(s, c)| (*s, !(c.previews || matches!(c.name, "begin" | "end")), c.name.len(), c.name));
             found.into_iter().take(LIMIT).map(|(_, c)| command_candidate(c, typed)).collect()
         }
         Some(Typing::Environment { partial, end }) => {
@@ -244,6 +293,34 @@ mod tests {
         let pi = complete("$\\pi", "").remove(0);
         assert!(pi.changes_nothing("$\\pi"));
         assert!(!frac.changes_nothing("$\\fr"));
+    }
+
+    #[test]
+    fn begin_and_section_commands_come_with_braces() {
+        let begin = complete("\\beg", "").remove(0);
+        assert_eq!((begin.insert.as_str(), begin.caret), ("\\begin{}\n\n\\end{}", 7));
+        assert_eq!(begin.detail, "");
+        for name in ["section", "subsection", "subsubsection", "label"] {
+            let c = complete(&format!("\\{name}"), "").remove(0);
+            assert_eq!((c.insert.as_str(), c.caret), (format!("\\{name}{{}}").as_str(), name.len() + 2));
+        }
+    }
+
+    #[test]
+    fn the_end_name_follows_the_begin_name() {
+        let apply = |previous: &str, text: &str, caret: usize| {
+            mirrored_end(previous, text, caret).map(|(r, name)| format!("{}{name}{}", &text[..r.start], &text[r.end..]))
+        };
+        let got = apply("\\begin{}\n\n\\end{}", "\\begin{p}\n\n\\end{}", 8);
+        assert_eq!(got.as_deref(), Some("\\begin{p}\n\n\\end{p}"));
+        // A nested pair is stepped over.
+        let old = "\\begin{a}\\begin{a}\\end{a}\\end{a}";
+        let new = "\\begin{ab}\\begin{a}\\end{a}\\end{a}";
+        assert_eq!(apply(old, new, 9).as_deref(), Some("\\begin{ab}\\begin{a}\\end{a}\\end{ab}"));
+        // Someone else's `\end`, an unclosed brace, a caret outside.
+        assert_eq!(apply("\\begin{a}\\end{b}", "\\begin{ac}\\end{b}", 9), None);
+        assert_eq!(apply("\\begin{", "\\begin{a", 8), None);
+        assert_eq!(apply("\\begin{}\\end{}", "\\begin{a}\\end{}", 15), None);
     }
 
     #[test]

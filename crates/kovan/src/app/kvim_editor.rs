@@ -281,6 +281,8 @@ pub struct KvimEditorState {
     /// The text before the caret when Esc shut the LaTeX list: it stays
     /// shut until that changes.
     latex_dismissed: Option<String>,
+    /// The text when [`Self::mirror_environment`] last looked.
+    latex_previous: String,
     /// Which of [`Self::popup`] Tab accepts.
     popup_sel: usize,
     /// Where the name being typed starts.
@@ -357,6 +359,7 @@ impl Default for KvimEditorState {
             latex: false,
             latex_offers: Vec::new(),
             latex_dismissed: None,
+            latex_previous: String::new(),
             popup: Vec::new(),
             popup_sel: 0,
             popup_start: Position::ORIGIN,
@@ -468,12 +471,38 @@ impl KvimEditorState {
         before
     }
 
+    /// Copy a `\\begin{…}` name being edited into its `\\end{…}`
+    /// ([`latex_complete::mirrored_end`]).
+    fn mirror_environment(&mut self) {
+        let mut text = self.text();
+        if self.editor.mode() == Mode::Insert && text != self.latex_previous {
+            let caret = self.before_caret().len();
+            if let Some((range, name)) = latex_complete::mirrored_end(&self.latex_previous, &text, caret) {
+                let at = |byte: usize| {
+                    let above = &text[..byte];
+                    let line = above.rsplit('\n').next().unwrap_or(above);
+                    Position::new(above.matches('\n').count(), line.chars().count())
+                };
+                let cursor = self.editor.cursor();
+                self.editor.replace_range(Range::new(at(range.start), at(range.end)), &name);
+                if self.editor.mode() != Mode::Insert {
+                    let _ = self.editor.handle_key(KvimKey::esc());
+                    let _ = self.editor.handle_key(KvimKey::char('i'));
+                }
+                self.editor.move_cursor(cursor);
+                text = self.text();
+            }
+        }
+        self.latex_previous = text;
+    }
+
     /// [`Self::refresh_code_popup`] for LaTeX: the list opens by itself in
     /// Insert mode, after `\\` and inside `\\begin{` / `\\end{`.
     fn refresh_latex_popup(&mut self) {
         let was = std::mem::take(&mut self.popup);
         self.latex_offers.clear();
         self.popup_open = false;
+        self.mirror_environment();
         if self.editor.mode() != Mode::Insert {
             return;
         }
@@ -514,6 +543,19 @@ impl KvimEditorState {
             let _ = self.editor.handle_key(KvimKey::char('i'));
         }
         self.editor.move_cursor(end);
+        self.mirror_environment();
+        // A name accepted into empty `\begin{}` braces: on to the blank line
+        // between the pair, as when `\begin{al` is completed.
+        let line = |i: usize| self.editor.buffer().line(i).unwrap_or_default();
+        if offer.detail == "environment"
+            && line(end.line).trim_start().starts_with("\\begin{")
+            && line(end.line).trim_end().ends_with('}')
+            && end.line + 2 < self.editor.buffer().line_count()
+            && line(end.line + 1).trim().is_empty()
+            && line(end.line + 2).trim_start().starts_with("\\end{")
+        {
+            self.editor.move_cursor(Position::new(end.line + 1, 0));
+        }
         self.popup.clear();
         self.latex_offers.clear();
         self.popup_open = false;
