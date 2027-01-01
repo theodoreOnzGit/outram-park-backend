@@ -767,7 +767,7 @@ processed data, and run on `wasm32` (no files, threads or clocks):
 
 | function | result | NJOY chain |
 |---|---|---|
-| `process::cross_sections(&tape, T, &CrossSectionSettings)` | `NuclearCrossSections` (PENDF, PURR tables, HEATR KERMA) | RECONR → BROADR → PURR → HEATR |
+| `process::cross_sections(&tape, T, &CrossSectionSettings)` | `NuclearCrossSections` (PENDF, PURR tables, HEATR KERMA) | RECONR → BROADR → HEATR → [GASPR] → PURR |
 | `process::ace(..)` | `AceTable` (`.to_type1_text()`, `.to_type2_bytes()`) | the above → ACER |
 | `process::thermal_scattering(&tape, deck_text, T, &ThermalSettings)` | `ThermalScatteringLaw` (LEAPR tape, MF=7, `thermr::on_pendf::ThermrTables`) | LEAPR at `T`; RECONR → BROADR; THERMR |
 | `process::thermal_ace(..)` | thermal `AceTable` | the above → ACER |
@@ -780,6 +780,20 @@ unchanged and pass. Settings default to NJOY's, physics on (PURR 20/64/10 000,
 HEATR, THERMR 0.001 with 16 cosines, `natom`/`emax` from the law's
 `B(6)`/`B(4)`).
 
+- **One pipeline with the deck driver (2026-12-31, gh:#2250).**
+  `process/pipeline.rs` runs RECONR, BROADR, HEATR and GASPR as the deck's own
+  modules on in-memory units, and `deck::run::neutron_inputs` is the one place
+  ACER's inputs are gathered, for the deck and the typed route alike.
+  The typed defaults are a plain HEATR card and no GASPR;
+  `CrossSectionSettings::openmc_make_ace()` selects OpenMC's deck (MT=444 and
+  MT=203-207 in the table).
+  `NuclearCrossSections::from_deck` runs any neutron deck. Do not add a second
+  orchestration: change the deck stage. Gate:
+  `tests/ace_deck_parity_vs_njoy2016.rs` (`typed_routes_equal_the_deck_*`).
+- **`HeatrIzapCarry`** (`CrossSectionSettings`, `DeckOptions`): `Clean` by
+  default; `Njoy201680Bug` reproduces NJOY2016.80's carry-over between the two
+  HEATR runs (B-11 MT=316), for code-to-code comparison only
+  (`njoy-deck --njoy2016.80-izap`).
 - **The thermal law always comes from a LEAPR deck** (#870). LEAPR runs *at*
   the request on the deck's block for it (`leapr::run_deck_at_temperature`,
   the `generate` module's block rule), so THERMR never interpolates.

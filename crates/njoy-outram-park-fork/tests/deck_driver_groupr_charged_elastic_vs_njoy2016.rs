@@ -107,7 +107,7 @@ fn run_both_mf(tag: &str, name: &str, deck: &str, mf: i32) -> Option<(usize, usi
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let read = |d: &Path| std::fs::read_to_string(d.join("tape24")).unwrap_or_default();
     let (a, b) = (read(&ours), read(&theirs));
@@ -173,7 +173,7 @@ fn tabulated_charged_elastic_is_refused() {
         let dir = std::env::temp_dir().join(format!("njoy_deck_gce_{tag}_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::copy(&tape, dir.join("tape20")).unwrap();
-        let run = run_deck(&deck(mat, TWO_GROUPS), &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None }).unwrap();
+        let run = run_deck(&deck(mat, TWO_GROUPS), &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
         let (_, msg) = run.blocked.expect("must be refused");
         assert!(msg.contains("LTP > 2"), "{tag}: {msg}");

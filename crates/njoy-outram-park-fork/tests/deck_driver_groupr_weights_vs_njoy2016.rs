@@ -100,7 +100,7 @@ fn compare_on(tag: &str, deck: &str, tape: &str) -> Option<()> {
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs); // gh:#1549
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let read = |d: &Path| std::fs::read_to_string(d.join("tape24")).unwrap_or_default();
     let (a, b) = (read(&ours), read(&theirs));

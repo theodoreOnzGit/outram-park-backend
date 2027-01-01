@@ -39,6 +39,11 @@
 #![cfg(all(feature = "long-tests", target_os = "linux", target_arch = "x86_64"))]
 
 use njoy_outram_park_fork::deck::{run_deck, DeckOptions};
+use njoy_outram_park_fork::endf::tape::Tape;
+use njoy_outram_park_fork::heatr::HeatrIzapCarry;
+use njoy_outram_park_fork::process::{cross_sections, CrossSectionSettings, NuclearCrossSections};
+use uom::si::f64::ThermodynamicTemperature as Temperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 
 fn fnv1a(bytes: &[u8]) -> u64 {
@@ -72,6 +77,8 @@ fn check(tape: &str, mat: i32, length: usize, hash: u64) {
         workdir: Some(work.path().to_path_buf()),
         parse_only: false,
         run_date: Some("12/31/26".into()),
+        // Bit parity needs NJOY2016.80's `izap` carry-over (B-11, gh:#2250).
+        heatr_izap_carry: HeatrIzapCarry::Njoy201680Bug,
     };
     match run_deck(&deck(mat), &options) {
         Ok(run) => assert_eq!(run.blocked, None, "{tape}: a module did not run"),
@@ -162,4 +169,114 @@ fn pb206() {
 #[test]
 fn pu245() {
     check("n-094_Pu_245-ENDF8.0.endf", 9455, 2_574_348, 0x38b4_f1da_bf1a_459a);
+}
+
+// ── The typed route runs the same pipeline (gh:#2250) ────────────────────
+//
+// Methodology: the same evaluation goes through `run_deck` (pinned above to
+// NJOY2016.80), `NuclearCrossSections::from_deck` with the same deck, and
+// `process::cross_sections` with `openmc_make_ace()` and no deck at all; the Type 2 bytes are
+// compared (the typed table takes the deck's comment and date first, which
+// are card text, not data). Pass: equal in every byte. B-11 also checks both
+// `HeatrIzapCarry` variants.
+
+/// The deck's table from `run_deck`, or `None` when the tape is absent.
+fn deck_table(source: &std::path::Path, mat: i32, carry: HeatrIzapCarry) -> Vec<u8> {
+    let work = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("no work directory: {e}"),
+    };
+    if let Err(e) = std::fs::copy(source, work.path().join("tape20")) {
+        panic!("cannot copy {}: {e}", source.display());
+    }
+    let options = DeckOptions {
+        workdir: Some(work.path().to_path_buf()),
+        run_date: Some("12/31/26".into()),
+        heatr_izap_carry: carry,
+        ..DeckOptions::default()
+    };
+    match run_deck(&deck(mat), &options) {
+        Ok(run) => assert_eq!(run.blocked, None),
+        Err(e) => panic!("the deck failed: {e}"),
+    }
+    match std::fs::read(work.path().join("tape27")) {
+        Ok(b) => b,
+        Err(e) => panic!("no ACE table: {e}"),
+    }
+}
+
+fn typed_routes_equal_the_deck(file: &str, mat: i32, carry: HeatrIzapCarry) {
+    let Some(source) = reference_endf_or_skip(file, "typed route parity") else {
+        return;
+    };
+    let expected = deck_table(&source, mat, carry);
+    let endf = match std::fs::File::open(&source).map_err(Into::into).and_then(Tape::read) {
+        Ok(t) => t,
+        Err(e) => panic!("{file}: {e}"),
+    };
+
+    let options = DeckOptions { run_date: Some("12/31/26".into()), heatr_izap_carry: carry, ..DeckOptions::default() };
+    let from_deck = match NuclearCrossSections::from_deck(&deck(mat), &endf, &options) {
+        Ok(x) => x,
+        Err(e) => panic!("{file}: from_deck: {e}"),
+    };
+    assert_eq!(from_deck.settings.heatr_izap_carry, carry);
+    assert!(from_deck.settings.gaspr && from_deck.settings.heatr);
+    let mut table = match from_deck.to_ace() {
+        Ok(t) => t,
+        Err(e) => panic!("{file}: to_ace: {e}"),
+    };
+    let (comment, date) = (table.comment.clone(), table.date.clone());
+    match table.to_type2_bytes() {
+        Ok(b) => assert!(b == expected, "{file}: from_deck differs from run_deck"),
+        Err(e) => panic!("{file}: {e}"),
+    }
+
+    let settings = CrossSectionSettings::default().openmc_make_ace().with_ace_suffix(1).with_heatr_izap_carry(carry);
+    let typed = match cross_sections(&endf, Temperature::new::<kelvin>(293.6), &settings) {
+        Ok(x) => x,
+        Err(e) => panic!("{file}: cross_sections: {e}"),
+    };
+    table = match typed.to_ace() {
+        Ok(t) => t,
+        Err(e) => panic!("{file}: to_ace: {e}"),
+    };
+    table.comment = comment;
+    table.date = date;
+    match table.to_type2_bytes() {
+        Ok(b) => assert!(b == expected, "{file}: cross_sections differs from run_deck"),
+        Err(e) => panic!("{file}: {e}"),
+    }
+}
+
+#[test]
+fn typed_routes_equal_the_deck_on_o18_awr() {
+    // O-18's MF=1 and MF=3/MT=2 AWR differ; the deck broadens with MF=3's.
+    typed_routes_equal_the_deck("n-008_O_018-ENDF8.0.endf", 831, HeatrIzapCarry::Clean);
+}
+
+#[test]
+fn typed_routes_equal_the_deck_on_b11_clean() {
+    typed_routes_equal_the_deck("n-005_B_011-ENDF8.0.endf", 528, HeatrIzapCarry::Clean);
+}
+
+#[test]
+fn typed_routes_equal_the_deck_on_b11_with_njoys_carry() {
+    typed_routes_equal_the_deck("n-005_B_011-ENDF8.0.endf", 528, HeatrIzapCarry::Njoy201680Bug);
+}
+
+/// The default is not NJOY2016.80 on B-11: its MT=316 heating changes with
+/// the carry-over, and nothing changes the table's size.
+#[test]
+fn b11_izap_variants_differ() {
+    let Some(source) = reference_endf_or_skip("n-005_B_011-ENDF8.0.endf", "izap variants") else {
+        return;
+    };
+    assert_eq!(HeatrIzapCarry::default(), HeatrIzapCarry::Clean);
+    let clean = deck_table(&source, 528, HeatrIzapCarry::Clean);
+    let upstream = deck_table(&source, 528, HeatrIzapCarry::Njoy201680Bug);
+    assert_eq!(clean.len(), upstream.len());
+    let differing = clean.chunks(8).zip(upstream.chunks(8)).filter(|(a, b)| a != b).count();
+    println!("B-11: {differing} 8-byte words differ between the izap variants, FNV clean {:#x}", fnv1a(&clean));
+    assert!(differing > 0);
 }

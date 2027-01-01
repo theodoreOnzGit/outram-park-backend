@@ -74,8 +74,12 @@ The crate's own suite on the same code, run under the 12 GB cap
 
 The B-11 case is **upstream behaviour reproduced, not correct physics**: in
 NJOY2016.80 the (n,2n) heating of the lowest MF=6 panel depends on whether
-another HEATR run preceded it. The deck route does the same
-(`heatr::HeatrCarry`); the single-call `heatr::heatr` starts clean.
+another HEATR run preceded it. ~~The deck route does the same
+(`heatr::HeatrCarry`)~~ **CHANGED 2026-12-31 (gh:#2250)**: the deck route
+reproduces it only when asked (`heatr::HeatrIzapCarry::Njoy201680Bug`,
+`njoy-deck --njoy2016.80-izap`, which the sweep and the parity gate pass);
+the default starts each HEATR run clean, and B-11's table then differs from
+NJOY2016.80's in 31 eight-byte words.
 
 ### NJOY2016.79 against 2016.80
 

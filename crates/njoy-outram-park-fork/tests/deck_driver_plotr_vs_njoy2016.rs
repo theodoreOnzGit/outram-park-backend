@@ -106,6 +106,7 @@ fn run_both(tag: &str, deck: &str, resources: &[(&str, u32)]) -> Option<Pair> {
             workdir: Some(ours.clone()),
             parse_only: false,
             run_date: Some(date.clone()),
+            ..DeckOptions::default()
         },
     )
     .unwrap();

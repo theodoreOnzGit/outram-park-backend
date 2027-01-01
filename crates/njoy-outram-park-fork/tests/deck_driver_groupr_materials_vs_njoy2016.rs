@@ -152,7 +152,7 @@ fn run_both(tag: &str, deck: &str, tape: &[PathBuf], units: &[i32]) -> Option<Ve
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let mut out = Vec::new();
     for &n in units {
@@ -234,7 +234,7 @@ fn negative_first_matb_without_ngout1_is_refused() {
     let dir = std::env::temp_dir().join(format!("njoy_deck_gm_auto_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("tape20"), text).unwrap();
-    let run = run_deck(&deck, &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(&deck, &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     let (_, msg) = run.blocked.expect("must be refused");
     assert!(msg.contains("does not terminate"), "{msg}");

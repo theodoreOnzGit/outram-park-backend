@@ -310,7 +310,7 @@ fn run_both(tag: &str, deck: &str, tape: &str) -> Option<(String, String)> {
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let read = |d: &Path| std::fs::read_to_string(d.join("tape25")).unwrap_or_default();
     let out = (read(&ours), read(&theirs));
@@ -424,7 +424,7 @@ fn l45_deck_with_ltp14_is_refused_by_name() {
     let dir = std::env::temp_dir().join(format!("njoy_law45_deck55_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("tape20"), synthetic_tape(&si)).unwrap();
-    let run = run_deck(L45_WITH_55, &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(L45_WITH_55, &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     let (module, why) = run.blocked.expect("MT 55 must be refused");
     assert_eq!(module, "groupr");

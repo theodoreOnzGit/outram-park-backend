@@ -7,6 +7,7 @@ use crate::nostd_prelude::*;
 use uom::si::energy::electronvolt;
 
 use crate::acer::thermal::InelasticForm;
+use crate::heatr::HeatrIzapCarry;
 use crate::leapr::vintage::PhysicalConstants;
 use crate::units::NeutronEnergy;
 
@@ -49,6 +50,19 @@ pub struct CrossSectionSettings {
     pub purr: Option<PurrSettings>,
     /// Whether HEATR runs; without it the ACE heating column is zero.
     pub heatr: bool,
+    /// Whether HEATR's card asks for the partial kermas 302, 318, 402 and the
+    /// damage energy 444, as OpenMC's `make_ace` does, and the ACE table then
+    /// carries MT=444. PURR's heating column uses the partials (`ihave = 2`).
+    /// Off by default (a plain card, MT=301 only); on in
+    /// [`Self::openmc_make_ace`].
+    pub heatr_partials: bool,
+    /// Whether GASPR runs (MT=203-207, gas production). Off by default; on in
+    /// [`Self::openmc_make_ace`].
+    pub gaspr: bool,
+    /// Whether HEATR's second run inherits the first's `izap`, as NJOY2016.80
+    /// does ([`HeatrIzapCarry`]). Off by default: only for reproducing
+    /// NJOY2016.80 byte for byte.
+    pub heatr_izap_carry: HeatrIzapCarry,
     /// ACER only: the ZAID suffix, `0` for `.00c`, `80` for `.80c`.
     pub ace_suffix: u32,
     /// Whether the result carries the 0 K elastic cross section DBRC needs
@@ -57,11 +71,13 @@ pub struct CrossSectionSettings {
     pub elastic_0k: bool,
     /// HEATR's threshold displacement energy `ed` \[eV\] for the damage-energy
     /// cross section (OpenMC #4022, `make_ace(displacement_energy=...)`).
-    /// `None` (default) asks HEATR for no damage energy; `Some(0.0)` asks for it
+    /// `None` (default) keeps no damage energy in
+    /// [`super::NuclearCrossSections::damage_energy`]; `Some(0.0)` asks for it
     /// with NJOY's built-in per-element table (OpenMC's `None`), `Some(ed)`
-    /// overrides the table with `ed`. It changes only
-    /// [`super::NuclearCrossSections::damage_energy`], never MT=301 or the ACE
-    /// table.
+    /// overrides the table with `ed`. It never changes MT=301. With the
+    /// default plain HEATR card the ACE table does not depend on `ed`; with
+    /// [`Self::openmc_make_ace`] it carries MT=444, which `ed` reaches as in
+    /// `make_ace(displacement_energy=ed)`.
     pub displacement_energy: Option<f64>,
 }
 
@@ -72,6 +88,9 @@ impl Default for CrossSectionSettings {
             broadr_tolerance: 1.0e-3,
             purr: Some(PurrSettings::default()),
             heatr: true,
+            heatr_partials: false,
+            gaspr: false,
+            heatr_izap_carry: HeatrIzapCarry::Clean,
             ace_suffix: 0,
             elastic_0k: true,
             displacement_energy: None,
@@ -95,6 +114,28 @@ impl CrossSectionSettings {
     /// Ablate HEATR: the ACE heating column is written as zero.
     pub fn without_heatr(mut self) -> Self {
         self.heatr = false;
+        self
+    }
+
+    /// The modules and cards of OpenMC's `make_ace` deck on top of the
+    /// defaults: HEATR asks for `302 318 402 444` and GASPR runs, so the ACE
+    /// table gains MT=444 and MT=203-207 (gh:#2250).
+    ///
+    /// ```
+    /// use njoy_outram_park_fork::process::CrossSectionSettings;
+    /// let s = CrossSectionSettings::default().openmc_make_ace();
+    /// assert!(s.gaspr && s.heatr_partials);
+    /// ```
+    pub fn openmc_make_ace(mut self) -> Self {
+        self.heatr_partials = true;
+        self.gaspr = true;
+        self
+    }
+
+    /// Choose what HEATR's `izap` does between its two runs
+    /// ([`HeatrIzapCarry`]).
+    pub fn with_heatr_izap_carry(mut self, carry: HeatrIzapCarry) -> Self {
+        self.heatr_izap_carry = carry;
         self
     }
 
@@ -265,6 +306,9 @@ impl ThermalSettings {
             broadr_tolerance: self.broadr_tolerance,
             purr: None,
             heatr: false,
+            heatr_partials: false,
+            gaspr: false,
+            heatr_izap_carry: HeatrIzapCarry::Clean,
             ace_suffix: 0,
             elastic_0k: false,
             displacement_energy: None,

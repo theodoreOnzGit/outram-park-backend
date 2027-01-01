@@ -130,7 +130,7 @@ fn om1_openmc_thermal_deck_h_in_h2o_two_temperatures() {
     std::fs::write(theirs.join("deck"), OM1).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on OM1");
-    let run = run_deck(OM1, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(OM1, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "OM1 must run to its end");
     let mut bad = Vec::new();
     let mut seq_only = Vec::new();

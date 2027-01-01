@@ -258,7 +258,7 @@ fn run_variant(root: &Path, tmp: &Path, name: &str, tsl: &str, deck: &str) -> (V
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 failed on variant {name}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "variant {name} must run to its end");
     (lines(&ours.join("tape60")), lines(&theirs.join("tape60")))
 }

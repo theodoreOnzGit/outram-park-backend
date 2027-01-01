@@ -66,7 +66,7 @@ fn l2_groupr_mf6_law2_si30() {
     std::fs::write(theirs.join("deck"), L2).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on L2");
-    let run = run_deck(L2, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(L2, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "L2 must run to its end");
     let read = |d: &Path| std::fs::read_to_string(d.join("tape25")).unwrap_or_default();
     let (a, b) = (read(&ours), read(&theirs));

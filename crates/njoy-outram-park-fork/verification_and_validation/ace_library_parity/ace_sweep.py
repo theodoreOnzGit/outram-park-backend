@@ -129,7 +129,7 @@ def attempt(job):
             if who == "njoy":
                 code, seconds, text = run([njoy], folder, deck)
             else:
-                code, seconds, text = run([port, "deck", "."], folder)
+                code, seconds, text = run([port, "--njoy2016.80-izap", "deck", "."], folder)
             result[who + "_seconds"] = seconds
             ace = folder / f"tape{unit}"
             if code != 0 or not ace.exists() or ace.stat().st_size == 0:

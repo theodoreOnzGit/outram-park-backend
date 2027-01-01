@@ -220,6 +220,24 @@ pub struct HeatrCarry {
     izap: i64,
 }
 
+/// What a second `heatr` run in one deck starts from (gh:#2250).
+///
+/// NJOY2016.80 never resets the module variable `izap` (`heatr.f90:43`), so
+/// with two HEATR blocks (OpenMC's `make_ace` deck) the second computes its
+/// first reaction's lowest MF=6 panel with the first run's last ejectile as
+/// the Kalbach projectile. [`Self::Clean`] (the default) starts every run
+/// from zero, which `bacha` reads as a neutron (`heatr.f90:3998`).
+/// [`Self::Njoy201680Bug`] reproduces NJOY2016.80 byte for byte (B-11's
+/// heating); it exists for code-to-code comparison only.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HeatrIzapCarry {
+    /// Each HEATR run starts clean.
+    #[default]
+    Clean,
+    /// `izap` survives from one HEATR run to the next, as in NJOY2016.80.
+    Njoy201680Bug,
+}
+
 /// Run HEATR (`heatr.f90`'s `heatr`) on material `input.matd` of `endf`, using
 /// the pointwise cross sections of `pendf` (a RECONR/BROADR tape).
 ///

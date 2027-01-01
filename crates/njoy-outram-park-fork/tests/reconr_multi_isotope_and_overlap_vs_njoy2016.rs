@@ -154,7 +154,7 @@ fn run_both(root: &Path, tmp: &Path, name: &str, text: &str) -> (Vec<String>, Ve
     std::fs::write(theirs.join("deck"), DECK).unwrap();
     let (ok, date) = common::run_njoy_dated(&root.join("build/njoy"), &theirs);
     assert!(ok, "NJOY2016 failed on {name}");
-    let run = run_deck(DECK, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(DECK, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{name} must run to its end");
     (lines(&ours.join("tape22")), lines(&theirs.join("tape22")))
 }

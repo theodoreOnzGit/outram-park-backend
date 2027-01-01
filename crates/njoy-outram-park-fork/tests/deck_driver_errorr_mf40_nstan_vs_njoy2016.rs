@@ -129,7 +129,7 @@ fn compare_on(tag: &str, deck: &str, tapes: &[(u32, String)], units: &[u32]) -> 
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let mut out = Vec::new();
     for &u in units {
@@ -181,7 +181,7 @@ fn m40_two_final_states_are_refused_by_name() {
     let tmp = std::env::temp_dir().join(format!("njoy_deck_mf40_ns2_{}", std::process::id()));
     std::fs::create_dir_all(&tmp).unwrap();
     std::fs::write(tmp.join("tape20"), t).unwrap();
-    let run = run_deck(M40, &DeckOptions { workdir: Some(tmp.clone()), parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(M40, &DeckOptions { workdir: Some(tmp.clone()), parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     let _ = std::fs::remove_dir_all(&tmp);
     let (module, why) = run.blocked.expect("NS = 2 must stop the run");
     assert_eq!(module, "errorr");
@@ -472,7 +472,7 @@ fn iread1_from_a_gendf_is_refused_where_njoy_stops() {
     std::fs::create_dir_all(&tmp).unwrap();
     std::fs::write(tmp.join("tape22"), t).unwrap();
     let deck = nstan_deck_cards(" 1 33 1 1 -1 /\n 2 0 /\n 18 102 /\n").replacen(" 22 0 92 27 0 24 /", " 22 0 92 27 0 0 /", 1);
-    let run = run_deck(&deck, &DeckOptions { workdir: Some(tmp.clone()), parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(&deck, &DeckOptions { workdir: Some(tmp.clone()), parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     let _ = std::fs::remove_dir_all(&tmp);
     let (module, why) = run.blocked.expect("iread = 1 from a GENDF must stop the run");
     assert_eq!(module, "errorr");

@@ -75,7 +75,7 @@ use crate::{
 /// ```text
 /// NuclearDataLibrary::from_file(path)?     // or from_bytes / from_tape; MAT from the tape
 ///     .reconstruct(tolerance)?             // process::reconstruct      (RECONR, 0 K)
-///     .broaden(temperature)?               // process::cross_sections_at (BROADR, PURR, HEATR)
+///     .broaden(temperature)?               // process::cross_sections_at (BROADR, HEATR, GASPR, PURR)
 /// ```
 ///
 /// Query with [`elastic_xs`][Self::elastic_xs], [`capture_xs`][Self::capture_xs]

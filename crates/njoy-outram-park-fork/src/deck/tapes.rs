@@ -324,6 +324,13 @@ impl TapeUnits {
         Ok(())
     }
 
+    /// Put a tape on coded unit `lun` **as it is**, as a `tape<n>` file in the
+    /// work directory is read: an input of the run, not a module's output, so
+    /// nothing is re-printed through ENDF text (gh:#2250).
+    pub(crate) fn put_input(&mut self, lun: i32, tape: Tape) {
+        self.units.insert(lun.abs(), Unit { meta: PendfMeta::default(), tape, binary: lun < 0, pointwise: None });
+    }
+
     /// Put an ENDF tape on coded unit `lun` as the text a module wrote, line for
     /// line (ERRORR's `covadd`, gh:#1369): the unit's tape is that text parsed, not
     /// re-rendered through [`Tape::write`], so records `Tape::write` does not lay
