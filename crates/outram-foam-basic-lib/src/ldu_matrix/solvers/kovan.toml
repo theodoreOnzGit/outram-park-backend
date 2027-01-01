@@ -3,10 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/ldu_matrix/solvers"
 test_ids = [
-    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
-    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
-    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
-    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/conjugate_gradient.rs::cg_faster_than_gs_on_symmetric",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/conjugate_gradient.rs::cg_identity",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/conjugate_gradient.rs::cg_solves_1d_poisson",
@@ -18,7 +14,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/krylov_solve.rs::warm_start_from_the_answer_costs_no_iterations",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/pbicgstab_dilu.rs::fixed_iteration_count_is_honoured_with_zero_tolerance",
     "crates/outram-foam-basic-lib/src/ldu_matrix/solvers/pbicgstab_dilu.rs::solves_a_1d_laplacian_to_tolerance",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."conjugate_gradient.rs"]
@@ -527,10 +522,14 @@ hash = "sha256:0cccbba9d21a07610eeb59fcb234353b888489626b1ee659f21c2a92fcf03c38"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
     "#4",
     "#5",
     "#6",
@@ -538,28 +537,12 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#15",
-]
