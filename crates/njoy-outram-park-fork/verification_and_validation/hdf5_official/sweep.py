@@ -155,6 +155,19 @@ def port_deck(kind, tape, neutron_dir, temperature):
     return captured["deck"], captured["tapein"], unit
 
 
+def add_metastable_zaid(table, tape):
+    """`make_ace`'s own edit after NJOY has run (openmc/data/njoy.py): a
+    metastable target gets 400 added to its ZAID. The captured deck does not
+    carry it, and without it the port's file is named as the ground state."""
+    import openmc.data
+
+    if openmc.data.endf.Evaluation(str(tape)).target["isomeric_state"] > 0:
+        text = table.read_text()
+        digit = int(text[3])
+        if digit <= 2:
+            table.write_text(text[:3] + str(digit + 4) + text[4:])
+
+
 def port_file(kind, tape, neutron_dir, temperature, binaries, work):
     deck, tapein, unit = port_deck(kind, tape, neutron_dir, temperature)
     folder = work / f"port-{temperature}"
@@ -169,6 +182,8 @@ def port_file(kind, tape, neutron_dir, temperature, binaries, work):
         raise RuntimeError(f"njoy-deck exit {code}: {sweep.last_lines(text)}")
     named = folder / "table.ace"
     table.rename(named)
+    if kind == "neutron":
+        add_metastable_zaid(named, tape)
     command = [binaries[1], str(folder)] + (["--thermal"] if kind == "thermal" else []) + [str(named)]
     code, _, text = sweep.run(command, folder)
     if code != 0:
