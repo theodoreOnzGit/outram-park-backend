@@ -28,7 +28,9 @@ usage (openmc 617d35a, h5py, and `njoy` on PATH):
   python -I sweep.py <official dir> <neutron ENDF dir> <thermal ENDF dir> \
       <njoy-deck> <ace_to_hdf5> <results.jsonl> [--jobs N] [--only NAME ...]
 `<official dir>` is the extracted `endfb-viii.0-hdf5/`; with
-OUTRAM_SWEEP_SHARD=i/n every n-th official file from i is taken.
+OUTRAM_SWEEP_SHARD=i/n every n-th official file from i is taken. With
+OUTRAM_SWEEP_DIVIDE=1 both B and C take `divide_incoherent_elastic=True`, the
+setting the official thermal files were made with.
 """
 import argparse
 import importlib.util
@@ -57,6 +59,7 @@ def load(name, path):
 
 compare = None
 ace = None
+DIVIDE = os.environ.get("OUTRAM_SWEEP_DIVIDE") == "1"
 
 
 def helpers():
@@ -184,7 +187,16 @@ def port_file(kind, tape, neutron_dir, temperature, binaries, work):
     table.rename(named)
     if kind == "neutron":
         add_metastable_zaid(named, tape)
-    command = [binaries[1], str(folder)] + (["--thermal"] if kind == "thermal" else []) + [str(named)]
+    if kind == "neutron":
+        # What `from_njoy` reads beside the ACE table (gh:#2253). OpenMC's
+        # deck runs HEATR twice, the local-deposition run first.
+        local, heatr = (abs(int(m)) for m in re.findall(
+            r"^heatr\b[^\n]*\n\s*-?\d+\s+-?\d+\s+(-?\d+)", deck, re.M))
+        extra = ["--njoy"] + [str(folder / f"tape{n}") for n in (20, 21, heatr, local)]
+    else:
+        # `ThermalScattering.from_njoy` (gh:#2254).
+        extra = (["--divide-incoherent-elastic"] if DIVIDE else []) + ["--thermal", "--endf", str(tape)]
+    command = [binaries[1], str(folder)] + extra + [str(named)]
     code, _, text = sweep.run(command, folder)
     if code != 0:
         raise RuntimeError(f"ace_to_hdf5 exit {code}: {sweep.last_lines(text)}")
@@ -265,7 +277,8 @@ def reference_file(kind, tape, neutron_dir, temps, work):
     else:
         base = helpers()[1].thermal_helpers().scatterer(Path(tape).stem)
         data = openmc.data.ThermalScattering.from_njoy(
-            os.path.join(neutron_dir, base + ".endf"), str(tape), temperatures=temps)
+            os.path.join(neutron_dir, base + ".endf"), str(tape), temperatures=temps,
+            divide_incoherent_elastic=DIVIDE)
     out = work / "reference.h5"
     data.export_to_hdf5(out, "w")
     return out
@@ -296,9 +309,11 @@ def one(job):
                 continue
             result.setdefault("roots", [root_a, root_b, root_c])
             for key, value in c.items():
-                if label in TEMPERATURE.findall(key):
+                # "0K" (0 K elastic) belongs to the file, not to a temperature.
+                found = [t for t in TEMPERATURE.findall(key) if t != "0K"]
+                if label in found:
                     port[key] = value
-                elif not TEMPERATURE.search(key):
+                elif not found:
                     port.setdefault(key, value)
         if errors:
             result["port_errors"] = errors
