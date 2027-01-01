@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer"
 test_ids = [
-    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::gorenflo_t_chf_is_the_wall_temperature_that_delivers_the_critical_heat_flux",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::nusselt_upstream_order_and_earlier_order_agree_to_a_few_ulp",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/boiling_trace_tests.rs::trace_below_saturation_and_below_onset_return_the_forced_convection_coefficient",
@@ -55,7 +54,6 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::shah_coefficient_blend_matches_literature_endpoints_and_is_continuous",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::shah_nonpositive_delta_t_returns_zero",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/heat_transfer/tests.rs::superposition_nucleate_boiling_is_linear_combination",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."boiling.rs"]
@@ -1255,10 +1253,11 @@ test = true
 physical_interface = true
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -1309,17 +1308,12 @@ passed = [
     "#48",
     "#49",
     "#50",
-    "#51",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = ["#0"]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#52",
-]

@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "outram-park-fork-coolprop"
 dir = "crates/outram-park-fork-coolprop/src/openfoam_algorithms/rhoPimpleFoam"
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-fork-coolprop/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::clear_vectors_empties_after_step",
     "crates/outram-park-fork-coolprop/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::energy_balance_modes_agree_at_small_courant",
     "crates/outram-park-fork-coolprop/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::energy_convection_is_bounded_at_an_advected_front",
@@ -950,10 +949,11 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -981,14 +981,12 @@ passed = [
     "#25",
     "#26",
     "#27",
-    "#28",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#0"]

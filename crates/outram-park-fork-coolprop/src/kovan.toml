@@ -4,7 +4,6 @@ crate = "outram-park-fork-coolprop"
 dir = "crates/outram-park-fork-coolprop/src"
 crate_root = true
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-fork-coolprop/src/flash.rs::helium_enthalpy_round_trips_through_the_backward_solve",
     "crates/outram-park-fork-coolprop/src/flash.rs::hem_c_single_phase_gas_matches_eos",
     "crates/outram-park-fork-coolprop/src/flash.rs::hem_c_two_phase_equilibrium_is_finite_and_low",
@@ -1054,26 +1053,25 @@ hash = "sha256:a30e6f11c249d264b59046ae52653d784c20e989309dff074339dfc5efb929bf"
 doc_hash = "sha256:33a9e26265d71ad38b604aec29aa155c9be71abbaf4bab72737a597684011432"
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
     "#4",
     "#5",
-    "#6",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#0"]
 
 [[deleted_folder]]
 dir = "crates/outram-park-fork-coolprop/src/openfoam_algorithms/openfoam_source/fields"

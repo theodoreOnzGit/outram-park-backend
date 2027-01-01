@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/hem"
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/tampines-steam-tables/src/hem/tests.rs::choked_break_needs_a_break_model_and_failed_steps_roll_back",
     "crates/tampines-steam-tables/src/hem/tests.rs::errors_display_their_values",
     "crates/tampines-steam-tables/src/hem/tests.rs::gh1102_break_flow_tends_to_bernoulli_as_dp_vanishes",
@@ -2068,10 +2067,11 @@ hash = "sha256:3b4ae63ee934c1eae5dcf99411ca095a48040c3fd6feef2741d97029f52b8c60"
 doc_hash = "sha256:3f9d0d320c5cec71045ca26c71cd7190418080915db639dcddcd79d10c496b7c"
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -2087,14 +2087,12 @@ passed = [
     "#13",
     "#14",
     "#15",
-    "#16",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#0"]

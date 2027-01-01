@@ -3,14 +3,12 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag"
 test_ids = [
-    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::algebraic_fits_reproduce_formulae",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::baxi_dalle_donne_geometry_coefficients",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::bundle_blend_is_continuous_at_re_400",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::churchill_matches_colebrook_white_smooth_pipe",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::churchill_recovers_laminar_hagen_poiseuille",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/closures/fs_drag/tests.rs::engel_laminar_constant_is_99",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."mod.rs"]
@@ -135,26 +133,22 @@ doc_hash = "sha256:0fb61e806451c19bc6f8c63bd452f83ddeb349362d77b427b0207cd6e68f2
 test = true
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
     "#4",
     "#5",
-    "#6",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = ["#0"]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#7",
-]

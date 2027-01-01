@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium"
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::hs_backward_sat_temp_test_1",
     "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::hs_backward_sat_temp_test_2",
     "crates/tampines-steam-tables/src/region_4_vap_liq_equilibrium/tests.rs::hs_backward_sat_temp_test_3",
@@ -464,10 +463,11 @@ doc_hash = "sha256:9e783614a926de7ca50102c751eeafc88c9e6eb7bfde2f8a39b5ff7f7e844
 test = true
 
 [test_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -489,14 +489,12 @@ passed = [
     "#19",
     "#20",
     "#21",
-    "#22",
 ]
 failed = []
 
 [targeted_run]
-commit = "eca9b1414edb65808fd3a5fd12716d57f90b1f21"
-cargo_lock = "sha256:f4b438e76f391a23d6060b8d0d988e99da97e97401ac5dc25309e8aac2eabec0"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#0"]
