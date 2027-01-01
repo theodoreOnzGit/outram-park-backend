@@ -280,3 +280,60 @@ fn b11_izap_variants_differ() {
     println!("B-11: {differing} 8-byte words differ between the izap variants, FNV clean {:#x}", fnv1a(&clean));
     assert!(differing > 0);
 }
+
+/// OpenMC's `make_ace` deck for two temperatures (gh:#2255): one RECONR,
+/// BROADR, HEATR, GASPR and PURR run over both, then one ACER card each.
+fn two_temperature_deck(mat: i32) -> String {
+    let acer = |t: &str, unit: i32| {
+        format!("acer /\n20 26 0 {unit} {}\n1 0 2 .01 /\n'parity'/\n{mat} {t}\n1 1 1/\n/\n", unit + 1)
+    };
+    format!(
+        "reconr /\n20 21\n'pendf'/\n{mat} 2/\n0.001/\n'material'/\n'parity'/\n0/\n\
+         broadr /\n20 21 22\n{mat} 2 0 0 0. /\n0.001/\n293.6 900.0\n0/\n\
+         heatr /\n20 22 23 /\n{mat} 4 0 0 1 0 0/\n302 318 402 444 /\n\
+         heatr /\n20 22 24 /\n{mat} 4 0 0 0 0 0/\n302 318 402 444 /\n\
+         gaspr /\n20 24 25 /\n\
+         purr /\n20 25 26 /\n{mat} 2 1 20 64 /\n293.6 900.0\n1.e10\n0/\n\
+         {}{}stop\n",
+        acer("293.6", 27),
+        acer("900.0", 29)
+    )
+}
+
+/// Both tables of a two-temperature deck on Zn-70 (`LSSF = 1`), against the
+/// ones NJOY2016.80 wrote for the same deck and tape on 2027-01-01. The
+/// second is the one the port refused before gh:#2255, and it needs HEATR's
+/// and GASPR's sections of the second temperature block.
+#[test]
+fn zn70_two_temperatures() {
+    let Some(source) = reference_endf_or_skip("n-030_Zn_070-ENDF8.0.endf", "ACE deck parity") else {
+        return;
+    };
+    let work = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("no work directory: {e}"),
+    };
+    if let Err(e) = std::fs::copy(&source, work.path().join("tape20")) {
+        panic!("cannot copy {} into the work directory: {e}", source.display());
+    }
+    let options = DeckOptions {
+        workdir: Some(work.path().to_path_buf()),
+        parse_only: false,
+        run_date: Some("01/01/27".into()),
+        heatr_izap_carry: HeatrIzapCarry::Njoy201680Bug,
+    };
+    match run_deck(&two_temperature_deck(3043), &options) {
+        Ok(run) => assert_eq!(run.blocked, None, "a module did not run"),
+        Err(e) => panic!("the deck failed: {e}"),
+    }
+    for (unit, length, hash) in [
+        ("tape27", 2_072_636, 0xcaae_17d4_c3e2_dfd9_u64),
+        ("tape29", 2_002_108, 0x1faa_02ed_f79a_59a0),
+    ] {
+        let ace = match std::fs::read(work.path().join(unit)) {
+            Ok(b) => b,
+            Err(e) => panic!("{unit}: no ACE table was written: {e}"),
+        };
+        assert_eq!((ace.len(), fnv1a(&ace)), (length, hash), "{unit}: differs from NJOY2016.80's");
+    }
+}

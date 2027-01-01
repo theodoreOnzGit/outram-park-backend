@@ -74,4 +74,8 @@ running when this was committed.
 
 - Only ENDF/B-VIII.0; no photon or WMP libraries.
 - The port was run one temperature per deck; OpenMC runs one deck for all
-  temperatures, which the port's deck driver cannot yet do (gh:#2255).
+  temperatures. ~~The port's deck driver cannot yet do that~~ **CHANGED
+  2027-01-01** (gh:#2255): it can now, and on a two-temperature Zn-70 deck
+  both ACE tables are byte-identical to NJOY2016.80's
+  (`tests/ace_deck_parity_vs_njoy2016.rs`, `zn70_two_temperatures`). The
+  sweep has not been re-run that way.

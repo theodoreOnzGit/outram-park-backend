@@ -449,6 +449,7 @@ pub struct AceDeck {
     heatr: bool,
     purr: Option<(usize, usize, usize)>,
     temperature_k: Option<f64>,
+    purr_first_temperature_k: Option<f64>,
     /// HEATR's card 3 asked for the partial kermas `302`, `318`, `402` (each
     /// flag in that order): PURR's `rdheat` then finds them (`ihave = 2`).
     heatr_partials: [bool; 3],
@@ -495,6 +496,7 @@ impl Default for AceDeck {
             heatr: true,
             purr: None,
             temperature_k: None,
+            purr_first_temperature_k: None,
             heatr_partials: [false; 3],
             purr_binary: false,
             heatr_binary: false,
@@ -636,6 +638,12 @@ impl AceDeck {
         self
     }
 
+    /// PURR's first temperature, when [`Self::with_temperature`] is a later one.
+    pub fn with_purr_first_temperature(mut self, temperature_k: Option<f64>) -> Self {
+        self.purr_first_temperature_k = temperature_k;
+        self
+    }
+
     /// The deck's card temperature \[K\] (BROADR's and PURR's `293.6/`).
     /// PURR samples its ladders at this temperature. Without it, PURR uses
     /// `kt_mev / k_B`. That is exact only when `kt_mev` was computed from the
@@ -757,9 +765,10 @@ pub(crate) fn deck_modules(
         partial[slot] = k;
     }
     let urr = match deck.purr {
-        Some((nbin, nladr, nsamp)) => crate::purr::UrrProbabilityTables::from_endf_with_heating_nunx(
+        Some((nbin, nladr, nsamp)) => crate::purr::UrrProbabilityTables::from_endf_after_temperature(
             tape,
             mat,
+            deck.purr_first_temperature_k,
             deck.temperature_k.unwrap_or(kt_mev / K_BOLTZMANN_MEV),
             nbin,
             nladr,

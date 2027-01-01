@@ -66,6 +66,8 @@ pub(crate) struct NeutronRequest {
     pub(crate) endf_binary: bool,
     /// PURR's `(nbin, nladr, samples, nunx)`, when the chain ran it.
     pub(crate) purr: Option<(usize, usize, usize, usize)>,
+    /// PURR's first temperature, when `tempd` is a later one (gh:#2255).
+    pub(crate) purr_first_temperature: Option<f64>,
     /// HEATR's card-2 `ed`, when damage energy was asked for.
     pub(crate) displacement_energy: Option<f64>,
     /// `gamout`'s photon matrix from ACER's `ngend`.
@@ -100,9 +102,10 @@ impl NeutronInputs {
 /// [`crate::process::cross_sections`] both go through here (gh:#2250).
 pub(crate) fn neutron_inputs(endf: &Tape, pend: &Unit, q: &NeutronRequest) -> Result<NeutronInputs, NjoyError> {
     // `first`: the temperature block within `ttol = 1` K of `tempd`.
-    let Some((_, res)) = pend.meta.blocks.iter().find(|(t, _)| (t - q.tempd).abs() < 1.0) else {
+    let Some((index, (_, res))) = pend.meta.blocks.iter().enumerate().find(|(_, (t, _))| (t - q.tempd).abs() < 1.0) else {
         return Err(NjoyError::InvalidInput("acer: desired temperature not found.".into()));
     };
+    let tape = temperature_block(&pend.tape, q.matd, index);
     let mut deck = AceDeck::default();
     if !pend.meta.heatr {
         deck = deck.without_heatr();
@@ -120,7 +123,7 @@ pub(crate) fn neutron_inputs(endf: &Tape, pend: &Unit, q: &NeutronRequest) -> Re
     // rows[0] is the HEAD, rows[1] the TAB1 record (NR, NP), then the
     // interpolation table (three pairs a row), then the points.
     let tab1_pairs = |mt: i32| -> Option<Vec<(f64, f64)>> {
-        let sec = pend.tape.section(q.matd, 3, mt)?;
+        let sec = tape.section(q.matd, 3, mt)?;
         let nr = sec.rows.get(1).map_or(0, |r| r[4] as usize);
         let np = sec.rows.get(1).map_or(0, |r| r[5] as usize);
         let start = 2 + nr.div_ceil(3);
@@ -152,6 +155,7 @@ pub(crate) fn neutron_inputs(endf: &Tape, pend: &Unit, q: &NeutronRequest) -> Re
     }
     if let Some((nbin, nladr, samples, nunx)) = q.purr {
         deck = deck.with_purr(nbin, nladr, samples).with_purr_nunx(nunx).with_temperature(q.tempd);
+        deck = deck.with_purr_first_temperature(q.purr_first_temperature);
     }
     deck = deck.with_photon_matrix(q.photon_matrix.clone());
     // ACER reads its cross sections from a PENDF tape: text when coded.
@@ -165,6 +169,25 @@ pub(crate) fn neutron_inputs(endf: &Tape, pend: &Unit, q: &NeutronRequest) -> Re
         if q.pendf_binary { other } else { other.through_pendf_text() }
     });
     Ok(NeutronInputs { pendf, modules, isomer: liso(endf, &pend.tape, q.matd) })
+}
+
+/// The sections of the `index`-th temperature of `mat` on a PENDF tape (its
+/// `index`-th MF=1/MT=451 up to the next). [`Tape::section`] alone returns the
+/// first temperature's (gh:#2255). A tape with one block comes back whole.
+fn temperature_block(tape: &Tape, mat: i32, index: usize) -> alloc::borrow::Cow<'_, Tape> {
+    let mine = || tape.sections().iter().filter(|s| s.key.mat == mat);
+    if mine().filter(|s| s.key.mf == 1 && s.key.mt == 451).count() < 2 {
+        return alloc::borrow::Cow::Borrowed(tape);
+    }
+    let mut seen = 0usize;
+    let block = mine()
+        .filter(|s| {
+            seen += usize::from(s.key.mf == 1 && s.key.mt == 451);
+            seen == index + 1
+        })
+        .cloned()
+        .collect();
+    alloc::borrow::Cow::Owned(Tape::from_sections(tape.tpid.clone(), block))
 }
 
 /// The PENDF block whose MF=3 `gamsum` multiplies into GPD, when it is not the

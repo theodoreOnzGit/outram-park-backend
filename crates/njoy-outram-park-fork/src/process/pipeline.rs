@@ -102,6 +102,7 @@ pub(super) fn at_temperature(
         pendf_binary: false,
         endf_binary: false,
         purr,
+        purr_first_temperature: None,
         displacement_energy: settings.displacement_energy,
         photon_matrix: None,
     };

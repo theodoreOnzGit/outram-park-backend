@@ -884,14 +884,13 @@ fn run_acer(
         units.put_text(c.nace, ace);
         return Ok(None);
     }
+    let mut purr_first_temperature = None;
     let purr = match &pend.meta.purr {
         Some((nbin, nladr, temps)) => {
-            // PURR draws one random sequence over all its temperatures in
-            // order; the table for the first is what a run at that temperature
-            // alone gives.
-            if temps.first().is_none_or(|t| (t - c.tempd).abs() >= 1.0) {
-                return Err(NjoyError::NotPorted("ACER at a PURR temperature other than PURR's first"));
-            }
+            let Some(at) = temps.iter().position(|t| (t - c.tempd).abs() < 1.0) else {
+                return Err(NjoyError::NotPorted("ACER at a temperature PURR did not run"));
+            };
+            purr_first_temperature = temps.first().copied().filter(|_| at > 0);
             Some((*nbin, *nladr, 10_000, pend.meta.purr_nunx))
         }
         None => None,
@@ -915,6 +914,7 @@ fn run_acer(
         pendf_binary: c.npend < 0,
         endf_binary: c.nendf < 0,
         purr,
+        purr_first_temperature,
         displacement_energy: None,
         photon_matrix,
     };
