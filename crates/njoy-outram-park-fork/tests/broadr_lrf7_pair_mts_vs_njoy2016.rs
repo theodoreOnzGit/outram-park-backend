@@ -108,7 +108,7 @@ fn fe57_pair_channel_above_eresh_is_broadened_as_njoy2016_does() {
     assert!(ok, "NJOY2016 failed on the Fe-57 deck");
     let log = std::fs::read_to_string(theirs.join("output")).unwrap_or_default();
     assert!(log.contains("mt   2   5  51 102"), "NJOY2016 broadens the pair MT=51: {log}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None);
 
     let mut bad = Vec::new();

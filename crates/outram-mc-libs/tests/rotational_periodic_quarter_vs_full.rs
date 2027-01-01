@@ -36,18 +36,29 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::crossing::GeometryExt;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 const R: f64 = 7.0;
 const HALF_H: f64 = 7.0;
@@ -59,70 +70,26 @@ enum Arm {
     QuarterVacuum,
 }
 
-fn hs(i: usize, s: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx: i, sense: s }
-}
-
-/// RPN for the intersection of the half-spaces: every token after the first is
-/// followed by an `Intersection`. Without them `Cell::contains` tests only the
-/// last token (found 2026-11-14 when the first picture showed a plane, not a
-/// cylinder).
-fn all_of(tokens: Vec<RegionToken>) -> Vec<RegionToken> {
-    let mut out = Vec::new();
-    for (i, t) in tokens.into_iter().enumerate() {
-        out.push(t);
-        if i > 0 {
-            out.push(RegionToken::Intersection);
-        }
-    }
-    out
-}
-
-fn model(arm: Arm) -> (Geometry, SourceBox) {
-    let cyl = SurfaceKind::z_cylinder(0.0, 0.0, R, BoundaryType::Vacuum);
-    let zlo = SurfaceKind::z_plane(-HALF_H, BoundaryType::Vacuum);
-    let zhi = SurfaceKind::z_plane(HALF_H, BoundaryType::Vacuum);
+fn geometry(arm: Arm, fill: &openmc::Material) -> (openmc::Geometry, SourceBox) {
+    let cyl = openmc::ZCylinder(openmc::cm_exact(R)).vacuum();
+    let [zlo, zhi] = [-HALF_H, HALF_H].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let barrel = -&cyl & !&zlo & -&zhi;
     let h = 4.0;
-    match arm {
-        Arm::Full => {
-            let g = Geometry::new(vec![cyl, zlo, zhi], vec![Cell::material(
-                    1,
-                    all_of(vec![
-                        hs(0, HalfSpaceSense::Inside),
-                        hs(1, HalfSpaceSense::Outside),
-                        hs(2, HalfSpaceSense::Inside),
-                    ]),
-                    0,
-                    293.6,
-                )], vec![Universe::new(0, vec![0])], vec![], 0);
-            (g, SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) })
-        }
+    let (region, lower) = match arm {
+        Arm::Full => (barrel, Position::new(-h, -h, -h)),
         Arm::QuarterPeriodic | Arm::QuarterVacuum => {
             let (bc_y, bc_x) = match arm {
                 Arm::QuarterPeriodic => (BoundaryType::PeriodicWith(4), BoundaryType::PeriodicWith(3)),
                 _ => (BoundaryType::Vacuum, BoundaryType::Vacuum),
             };
-            let g = Geometry::new(vec![
-                    cyl,
-                    zlo,
-                    zhi,
-                    SurfaceKind::y_plane(0.0, bc_y),
-                    SurfaceKind::x_plane(0.0, bc_x),
-                ], vec![Cell::material(
-                    1,
-                    all_of(vec![
-                        hs(0, HalfSpaceSense::Inside),
-                        hs(1, HalfSpaceSense::Outside),
-                        hs(2, HalfSpaceSense::Inside),
-                        hs(3, HalfSpaceSense::Outside),
-                        hs(4, HalfSpaceSense::Outside),
-                    ]),
-                    0,
-                    293.6,
-                )], vec![Universe::new(0, vec![0])], vec![], 0);
-            (g, SourceBox { lower: Position::new(0.0, 0.0, -h), upper: Position::new(h, h, h) })
+            let y = openmc::YPlane(openmc::cm_exact(0.0)).boundary_type(bc_y);
+            let x = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(bc_x);
+            (barrel & !&y & !&x, Position::new(0.0, 0.0, -h))
         }
-    }
+    };
+    let cell = openmc::Cell::new(fill, region).id(1).temperature(openmc::at_kelvin(293.6));
+    let geometry = openmc::Geometry::new(vec![cell]).materials(&[fill]);
+    (geometry, SourceBox { lower, upper: Position::new(h, h, h) })
 }
 
 fn materials() -> (Vec<Material>, Vec<Nuclide>) {
@@ -131,11 +98,7 @@ fn materials() -> (Vec<Material>, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6);
+    let heu = named_material(1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
     (vec![heu], nuclides)
 }
 
@@ -145,14 +108,14 @@ fn n_seeds() -> usize {
 
 /// Mean and standard error of the mean of `k_mean` over seeds.
 fn ensemble(arm: Arm) -> (f64, f64) {
-    let (geom, sb) = model(arm);
-    geom.validate_boundary_conditions().expect("boundary conditions are well formed");
     let (mats, nucs) = materials();
+    let (geom, sb) = geometry(arm, &mats[0]);
+    geom.clone().lower().geometry.validate_boundary_conditions().expect("boundary conditions are well formed");
     let n = n_seeds();
     let ks: Vec<f64> = (1..=n as u64)
         .map(|seed| {
             let settings = KeffSettings::new(1000, 10, 30).seed(seed);
-            match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+            match model_new(geom.clone(), &nucs, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
                 .k_mean
         })
         .collect();
@@ -193,7 +156,8 @@ fn draw_the_wedge_models() {
     }
     let palette = [(Rgb::new(200, 90, 40), "HEU (Godiva composition)")];
     for (arm, name) in [(Arm::Full, "full"), (Arm::QuarterPeriodic, "quarter")] {
-        let (geom, _) = model(arm);
+        let (geom, _) = geometry(arm, &materials().0[0]);
+        let geom = geom.lower().geometry;
         for (basis, tag, width) in [
             (PlotBasis::Xy, "xy_z0", [18.0, 18.0]),
             (PlotBasis::Xz, "xz_y3", [18.0, 18.0]),

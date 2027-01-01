@@ -314,6 +314,21 @@ pub fn build_emissions_smooth(tape: &Tape, mat: i32, awr: f64, partials: &[(i32,
                         angular: fission_angular(tape, mat, mt, newfor),
                     });
                 }
+            } else if let Some(sec) = tape.section(mat, 6, mt) {
+                // No MF=5: upstream takes MF=6 for MT=18 (`acefc.f90:5916`),
+                // in the laboratory system with TYR = 19 (`:7276-7277`).
+                // Th-232 and Pa-233 (gh:#2249): they were written with no
+                // fission law at all.
+                let iza = sec.rows.first().map_or(0, |r| r[0].round() as i32);
+                let q_mev = crate::mixr::mix::sigfig(qi / EMEV, 7, 0);
+                if let Ok(Some(entry)) = crate::acer::acelf6::acelf6_mode(sec, mt, q_mev, iza, ismooth, text) {
+                    out.push(Emission {
+                        mt,
+                        tyr: TYR_FISSION,
+                        law: EnergyLaw::Acelf6(entry),
+                        angular: fission_angular(tape, mat, mt, newfor),
+                    });
+                }
             }
             continue;
         }

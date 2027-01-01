@@ -32,45 +32,27 @@
 //! one that does and skips with a printed note otherwise, so it cannot pass
 //! silently by never having run anything.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, SurfaceToken};
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{emit_python, sample_slice, ColourBy, Slice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 
 /// Three concentric shells: r<1, 1<r<2, 2<r<3.
 fn shells() -> Geometry {
-    let radii = [1.0, 2.0, 3.0];
-    let surfaces: Vec<SurfaceKind> = radii
-        .iter()
-        .enumerate()
-        .map(|(i, &r)| {
-            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
-                    BoundaryType::Vacuum
-                } else {
-                    BoundaryType::Transmissive
-                })
+    let fill = openmc::Material::new("fill");
+    let spheres = [1.0, 2.0, 3.0].map(|r| {
+        let s = openmc::Sphere(openmc::cm_exact(r));
+        if r == 3.0 { s.vacuum() } else { s }
+    });
+    let cells = (0..3)
+        .map(|i| {
+            let region = if i == 0 { -&spheres[0] } else { !&spheres[i - 1] & -&spheres[i] };
+            openmc::Cell::new(&fill, region).id(i as i32 + 1).temperature(openmc::at_kelvin(293.6))
         })
         .collect();
-    let mut cells = vec![Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    )];
-    for i in 1..radii.len() {
-        cells.push(Cell::material(
-            (i + 1) as i32,
-            (outside(i - 1) & inside(i)).tokens(),
-            0,
-            293.6,
-        ));
-    }
-    let cell_indices = (0..cells.len()).collect();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
+    openmc::Geometry::new(cells).materials(&[&fill]).lower().geometry
 }
 
 fn xy_slice(n: usize) -> Slice {
@@ -245,9 +227,9 @@ fn the_emitted_script_runs_on_a_bare_interpreter() {
 /// analytic circle fraction `pi r^2 / 24^2` = **41.68 %**.
 #[test]
 fn our_godiva_slice_matches_openmcs_own_rasteriser() {
-    use outram_mc_libs::geometry::cell::{Cell, CellFill};
-    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-    use outram_mc_libs::geometry::universe::Universe;
+    
+    use outram_mc_libs::geometry::surface::BoundaryType;
+    
 
     // Must match the reference script's constants exactly.
     const R_CM: f64 = 8.7407;
@@ -268,12 +250,7 @@ fn our_godiva_slice_matches_openmcs_own_rasteriser() {
     assert_eq!(theirs.len(), PIXELS, "reference row count");
     assert!(theirs.iter().all(|r| r.len() == PIXELS), "reference row widths");
 
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_CM, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = outram_mc_libs::vv::one_sphere(R_CM, BoundaryType::Vacuum, false, None);
     let slice = Slice {
         origin: Position::ZERO,
         basis_u: Direction::new(1.0, 0.0, 0.0),

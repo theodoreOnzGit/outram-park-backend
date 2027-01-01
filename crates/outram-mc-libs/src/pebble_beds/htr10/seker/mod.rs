@@ -53,7 +53,7 @@ use crate::model::prelude::*;
 
 pub mod bed;
 pub mod layer;
-pub use bed::{bed, BedMaterials, SekerBed};
+pub use bed::{bed, bed_surface_tracked, BedMaterials, SekerBed};
 #[allow(unused_imports)]
 pub use layer::{
     height_cm, materials, own_sites, pitch_cm, site_centre, Materials, Site, BALL_DIAMETER_CM,

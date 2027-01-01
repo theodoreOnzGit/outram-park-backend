@@ -34,16 +34,16 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{
-    Cell, CellFill, SurfaceToken, TrackingMethod,
+    SurfaceToken, TrackingMethod,
 };
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::geometry::crossing::GeometryExt;
@@ -56,41 +56,34 @@ const ROD_R: f64 = 0.5;
 /// "rod" sphere declared explicitly SURFACE-tracked. Mirrors the HTR-10 shape:
 /// a delta-tracked bed with a surface-tracked control-rod channel through it.
 fn geometry_with_rod_channel() -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::sphere(0.0, 0.0, 0.0, BED_R, BoundaryType::Transmissive),
-        SurfaceKind::sphere(0.0, 0.0, 0.0, ROD_R, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::x_plane(BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(BOX_HALF, BoundaryType::Reflective),
-    ];
-
-    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
-
-    // Root: reflector, surface-tracked by default (declares nothing).
-    let root_reflector = Cell::material(1, box_region.clone(), 2, 293.6);
-    // The bed: a nested universe, DELTA-tracked.
-    let bed =
-        Cell::fill(2, inside(0).tokens(), CellFill::Universe(1), Position::ZERO).delta_tracked(0);
-
-    // Inside the bed universe: fuel everywhere (declares NOTHING -> inherits
-    // delta), and a rod channel that declares surface tracking explicitly.
-    let bed_fuel = Cell::material(3, outside(1).tokens(), 0, 293.6);
-    let rod = Cell::material(4, inside(1).tokens(), 1, 293.6).surface_tracked();
-
-    Geometry {
-        surfaces,
-        cells: vec![root_reflector, bed, bed_fuel, rod],
-        universes: vec![
-            Universe::new(0, vec![1, 0]), // bed tried before reflector
-            Universe::new(1, vec![3, 2]), // rod tried before fuel
-        ],
-        lattices: vec![],
-        root_universe: 0,
-        albedos: Vec::new(),
+    let fills = [openmc::Material::new("fuel"), openmc::Material::new("rod"), openmc::Material::new("reflector")];
+    let bed_s = openmc::Sphere(openmc::cm_exact(BED_R));
+    let rod_s = openmc::Sphere(openmc::cm_exact(ROD_R));
+    let [x0, x1] = [-BOX_HALF, BOX_HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-BOX_HALF, BOX_HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-BOX_HALF, BOX_HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    // Inside the bed universe: a rod channel that declares surface tracking
+    // explicitly (tried first), and fuel everywhere else, which declares
+    // nothing and so inherits delta.
+    let inside_bed = openmc::Universe::new(vec![
+        openmc::Cell::new(&fills[1], -&rod_s).id(4).temperature(t),
+        openmc::Cell::new(&fills[0], !&rod_s).id(3).temperature(t),
+    ])
+    .id(1);
+    // The bed: a nested universe, DELTA-tracked, tried before the reflector,
+    // which declares nothing and is surface-tracked by default.
+    let bed = openmc::Cell::new(&inside_bed, -&bed_s).id(2).delta_tracked(0);
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let reflector = openmc::Cell::new(&fills[2], walls).id(1).temperature(t);
+    let mut geometry =
+        openmc::Geometry::new(vec![bed, reflector]).materials(&[&fills[0], &fills[1], &fills[2]]).lower().geometry;
+    // OpenMC has no tracking method on a cell, so `outrammc` cannot declare the
+    // rod channel surface-tracked: it is set on the lowered cell.
+    for cell in geometry.cells.iter_mut().filter(|c| c.id == 4) {
+        *cell = cell.clone().surface_tracked();
     }
+    geometry
 }
 
 /// A region that declares nothing is surface-tracked — the default, and what
@@ -202,7 +195,7 @@ fn a_region_local_majorant_ignores_materials_outside_its_index_list() {
         eprintln!("SKIP: reference-data/endf/n-005_B_010 not in this checkout");
         return;
     };
-    let mat = |id: i32, dens: f64| Material::from_components(id, format!("m{id}"), vec![NuclideComponent::new(0, dens)], 293.6);
+    let mat = |id: i32, dens: f64| named_material_in(&["B10"], id, &format!("m{id}"), &[("B10", dens)], 293.6);
     // m3 is 100x m1 — the "control rod" of this miniature.
     let all = vec![mat(1, 1.0e-5), mat(2, 1.0e-4), mat(3, 1.0e-2)];
     let grid: Vec<f64> = (0..24)

@@ -280,6 +280,23 @@ pub fn navigation_style(ui: &mut egui::Ui) {
     style.spacing.item_spacing.x = 8.0;
 }
 
+/// Give idle input fields the theme's border, so an empty field still reads
+/// as a field. Call it inside a form's own `ui`.
+pub fn outline_fields(ui: &mut egui::Ui) {
+    let outline = ui.visuals().widgets.noninteractive.bg_stroke;
+    ui.visuals_mut().widgets.inactive.bg_stroke = outline;
+}
+
+/// Behind a text editor's Visual selection.
+pub fn editor_selection_fill() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(100, 140, 220, 90)
+}
+
+/// Behind a text editor's search and substitution matches.
+pub fn editor_match_fill() -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(235, 150, 40, 120)
+}
+
 /// A page's primary action: filled with the theme's selection colour and
 /// full height, so it stands out from the page's other buttons.
 pub fn primary_button(ui: &egui::Ui, text: impl Into<String>) -> egui::Button<'static> {

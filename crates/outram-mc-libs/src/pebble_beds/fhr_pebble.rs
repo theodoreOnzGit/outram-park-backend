@@ -364,10 +364,10 @@ pub fn homogenise_by_volume(
     }
     acc.sort_by_key(|(idx, _)| *idx);
 
-    Material::from_components(id, name.to_string(), acc
+    Material { id, components: acc
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), temperature)
+            .collect(), temperature_kelvin: temperature, ..Material::new(name) }
 }
 
 /// The outer radius \[cm\] of the ring-RPT homogenised-fuel shell.
@@ -431,6 +431,22 @@ pub fn fhr_pebble_geometry(
     root_bc: BoundaryType,
     temperature: f64,
 ) -> Geometry {
+    fhr_pebble_model_geometry(r_inner, r_fuel_outer, r_shell_outer, r_root, fuel_mat, graphite_mat, coolant_mat, root_bc, temperature).lower().geometry
+}
+
+/// [`fhr_pebble_geometry`] unlowered, for `openmc.Model`.
+#[must_use]
+pub fn fhr_pebble_model_geometry(
+    r_inner: f64,
+    r_fuel_outer: f64,
+    r_shell_outer: f64,
+    r_root: f64,
+    fuel_mat: usize,
+    graphite_mat: usize,
+    coolant_mat: usize,
+    root_bc: BoundaryType,
+    temperature: f64,
+) -> openmc::Geometry {
     assert!(
         r_inner >= 0.0
             && r_inner < r_fuel_outer
@@ -459,7 +475,7 @@ pub fn fhr_pebble_geometry(
     }));
     cells.push(cell(graphite_mat, !&fuel_surface & -&shell_surface));
     cells.push(cell(coolant_mat, !&shell_surface & -&root_surface));
-    openmc::Geometry::new(cells).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
+    openmc::Geometry::new(cells).materials(&materials.iter().collect::<Vec<_>>())
 }
 
 
@@ -468,6 +484,12 @@ pub fn fhr_pebble_geometry(
 /// single material, reflective on all six faces — the k∞ unit cell for
 /// comparing an explicit packing against its homogenised equivalent.
 pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geometry {
+    homogeneous_cube_model_geometry(h, material_idx, temperature).lower().geometry
+}
+
+/// [`homogeneous_cube`] unlowered, for `openmc.Model`.
+#[must_use]
+pub fn homogeneous_cube_model_geometry(h: f64, material_idx: usize, temperature: f64) -> openmc::Geometry {
     // Placeholders that only fix which material index the cell holds.
     let materials: Vec<openmc::Material> = (0..=material_idx).map(|_| openmc::Material::new("")).collect();
     let [lo, hi] = [cm_exact(-h), cm_exact(h)];
@@ -477,7 +499,7 @@ pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geomet
     let [z0, z1] = [openmc::ZPlane(lo).boundary_type(bc), openmc::ZPlane(hi).boundary_type(bc)];
     let cube = openmc::Cell::new(&materials[material_idx], !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1)
         .temperature(ThermodynamicTemperature::new::<kelvin>(temperature));
-    openmc::Geometry::new(vec![cube]).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
+    openmc::Geometry::new(vec![cube]).materials(&materials.iter().collect::<Vec<_>>())
 }
 
 #[cfg(test)]
@@ -625,10 +647,10 @@ mod tests {
     }
 
     fn mat(id: i32, comps: &[(usize, f64)]) -> Material {
-        Material::from_components(id, format!("m{id}"), comps
+        Material { id, components: comps
                 .iter()
                 .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-                .collect(), 600.0)
+                .collect(), temperature_kelvin: 600.0, ..Material::new(&format!("m{id}")) }
     }
 
     #[test]

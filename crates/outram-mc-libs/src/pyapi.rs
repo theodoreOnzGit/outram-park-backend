@@ -135,6 +135,12 @@ pub fn cm_exact(value: f64) -> Centimetres {
     Centimetres(value)
 }
 
+/// A temperature in kelvin, for `Cell::temperature`.
+#[must_use]
+pub fn at_kelvin(value: f64) -> ThermodynamicTemperature {
+    ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(value)
+}
+
 /// The number a caller wrote, back from `uom`'s base unit.
 ///
 /// `uom` stores metres, and `-7.0 cm` read back is `-7.000000000000001`: a
@@ -163,7 +169,11 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
 }
 
 pub(crate) mod xml_export;
-pub use xml_export::{model_xml, XmlExportError};
+#[cfg(feature = "std")]
+pub(crate) mod xml_import;
+#[cfg(feature = "std")]
+pub use xml_import::XmlImportError;
+pub use xml_export::{model_xml, Materials, XmlExportError};
 
 // ---------------------------------------------------------------- materials
 
@@ -210,6 +220,7 @@ impl Material {
     #[must_use]
     pub fn add_nuclide_percent(mut self, nuclide: &str, percent: f64, percent_type: PercentType) -> Self {
         let data = Arc::make_mut(&mut self.composition);
+        data.final_densities = false;
         data.nuclides.push((nuclide.into(), percent));
         data.percent_types.push(percent_type);
         self
@@ -234,10 +245,129 @@ impl Material {
         }
     }
 
+    /// [`Material::add_nuclide`] with an S(alpha, beta) table that applies to
+    /// **this entry alone**, so one material can hold a nuclide both bound and
+    /// as a free gas (the HTTR control-rod absorber: graphite carbon beside
+    /// B4C carbon).
+    ///
+    /// **OpenMC has no equivalent**: its `add_s_alpha_beta` applies to every
+    /// entry of the nuclides the table covers. Such a material can only be
+    /// bound with [`Material::bind_slots`]; lowering, loading and XML export
+    /// refuse it.
+    #[must_use]
+    pub fn add_nuclide_bound(mut self, nuclide: &str, percent: f64, table: &str) -> Self {
+        let entry = self.composition.nuclides.len();
+        Arc::make_mut(&mut self.composition).bound.push((entry, table.into()));
+        self.add_nuclide(nuclide, percent)
+    }
+
+    /// The thermal table of entry `entry`, if [`Material::add_nuclide_bound`]
+    /// gave it one.
+    #[must_use]
+    pub fn bound_table(&self, entry: usize) -> Option<&str> {
+        self.composition.bound.iter().find(|(e, _)| *e == entry).map(|(_, t)| t.as_str())
+    }
+
+    /// The loaded form against a nuclide list where each position holds one
+    /// nuclide with one thermal treatment: `slot(nuclide, table)` gives the
+    /// position, `table` being the one that applies to the entry and `None`
+    /// for a free-gas entry.
+    ///
+    /// An entry's table is its own ([`Material::add_nuclide_bound`]) or else
+    /// the material's ([`Material::add_s_alpha_beta`]) that `slot` accepts for
+    /// that nuclide, so `slot` must answer `None` for a nuclide a table does
+    /// not cover.
+    ///
+    /// # Errors
+    ///
+    /// An entry `slot` does not know; a material-wide table that covers no
+    /// entry (as one with a fraction other than 1 does here) or shares an entry
+    /// with another table; or isotropic nuclides, which a slot list does not
+    /// express.
+    pub fn bind_slots(&self, mut slot: impl FnMut(&str, Option<&str>) -> Option<usize>) -> Result<CsgMaterial, String> {
+        self.bind_slots_fraction(|nuclide, table, fraction| if fraction == 1.0 { slot(nuclide, table) } else { None })
+    }
+
+    /// [`Material::bind_slots`] for a list that holds partly bound nuclides:
+    /// `slot` also gets the table's fraction (1 for a free-gas entry).
+    ///
+    /// # Errors
+    ///
+    /// As [`Material::bind_slots`], except that `slot` decides which fractions
+    /// it holds.
+    pub fn bind_slots_fraction(&self, mut slot: impl FnMut(&str, Option<&str>, f64) -> Option<usize>) -> Result<CsgMaterial, String> {
+        let tables = &self.composition.s_alpha_beta;
+        if !self.composition.isotropic.is_empty() {
+            return Err(format!("material '{}' has isotropic nuclides", self.name));
+        }
+        let mut used = alloc::vec![false; tables.len()];
+        let mut components = Vec::new();
+        for (entry, (name, density)) in self.atom_densities().iter().enumerate() {
+            let mut index = None;
+            if let Some(table) = self.bound_table(entry) {
+                index = slot(name, Some(table), 1.0);
+            } else {
+                for (k, (table, fraction)) in tables.iter().enumerate() {
+                    let Some(found) = slot(name, Some(table), *fraction) else { continue };
+                    if index.is_some() {
+                        return Err(format!("material '{}': two thermal tables cover {name}", self.name));
+                    }
+                    index = Some(found);
+                    used[k] = true;
+                }
+                index = index.or_else(|| slot(name, None, 1.0));
+            }
+            match index {
+                Some(index) => components.push(NuclideComponent::new(index, *density)),
+                None => return Err(format!("material '{}': no slot for {name} with table {:?}", self.name, self.bound_table(entry))),
+            }
+        }
+        if let Some(k) = used.iter().position(|u| !u) {
+            return Err(format!("material '{}': thermal table {} covers none of its nuclides", self.name, tables[k].0));
+        }
+        Ok(CsgMaterial {
+            id: self.composition.id.unwrap_or(1),
+            name: self.name.clone(),
+            temperature_kelvin: self.temperature_kelvin,
+            composition: Arc::clone(&self.composition),
+            components,
+            isotropic_in_lab: Vec::new(),
+        })
+    }
+
+    /// `(table, fraction)` for every [`Material::add_s_alpha_beta`], in order.
+    #[must_use]
+    pub fn s_alpha_beta_tables(&self) -> &[(String, f64)] {
+        &self.composition.s_alpha_beta
+    }
+
+    /// `openmc.lib.Material.set_densities(nuclides, densities)`: the
+    /// material's nuclides and their final atom densities
+    /// \[atoms/barn-cm\], stored as given (`Material::set_densities`,
+    /// `src/material.cpp`). Use it for densities read back from OpenMC;
+    /// [`Material::add_nuclide`] normalises as `units="sum"` does, which can
+    /// move the last bit.
+    ///
+    /// The XML export has no way to state "as given" (OpenMC reads it as
+    /// `sum`), so an exported copy of such a material can differ in that bit.
+    #[must_use]
+    pub fn set_densities(mut self, nuclides: &[&str], densities: &[f64]) -> Self {
+        assert_eq!(nuclides.len(), densities.len(), "set_densities: one density per nuclide");
+        let data = Arc::make_mut(&mut self.composition);
+        data.nuclides = nuclides.iter().zip(densities).map(|(n, &d)| ((*n).into(), d)).collect();
+        data.percent_types = vec![PercentType::Ao; nuclides.len()];
+        let sum = densities.iter().sum();
+        data.density = Some((DensityUnits::AtomPerBarnCm, sum));
+        data.final_densities = true;
+        self
+    }
+
     /// `material.set_density(units, density)`.
     #[must_use]
     pub fn set_density(mut self, units: DensityUnits, density: f64) -> Self {
-        Arc::make_mut(&mut self.composition).density = Some((units, density));
+        let data = Arc::make_mut(&mut self.composition);
+        data.final_densities = false;
+        data.density = Some((units, density));
         self
     }
 
@@ -307,6 +437,9 @@ impl Material {
     ///
     /// As [`Material::bind`].
     pub fn bind_names(&self, names: &[&str]) -> Result<CsgMaterial, String> {
+        if !self.composition.bound.is_empty() {
+            return Err(format!("material '{}' binds tables per entry: use Material::bind_slots", self.name));
+        }
         if let Some((table, _)) = self.composition.s_alpha_beta.first() {
             return Err(format!("material '{}' names the thermal table {table}: load it with Model::load_with_thermal", self.name));
         }
@@ -332,7 +465,12 @@ impl Material {
     fn components_indexed(&self, default_id: i32, mut index_of: impl FnMut(&str) -> usize) -> CsgMaterial {
         assert!(
             !self.composition.nuclides.is_empty() || self.components.is_empty(),
-            "material '{}' was made from list positions (Material::from_components) and has no nuclide names",
+            "material '{}' was made from list positions and has no nuclide names",
+            self.name
+        );
+        assert!(
+            self.composition.bound.is_empty(),
+            "material '{}' binds tables per entry (Material::add_nuclide_bound): only Material::bind_slots can place it",
             self.name
         );
         CsgMaterial {
@@ -364,12 +502,20 @@ impl Material {
     #[must_use]
     pub fn atom_densities(&self) -> Vec<(String, f64)> {
         let data = &self.composition;
+        if data.final_densities {
+            return data.nuclides.clone();
+        }
         let all_atom = data.percent_types.iter().all(|&p| p == PercentType::Ao);
         let (units, value) = match data.density {
             Some(set) => set,
-            // No density and atom percents: used as written, which keeps a
-            // model that gives atom densities bit for bit.
-            None if all_atom => return data.nuclides.clone(),
+            // No density and atom percents is `units="sum"`: the values are
+            // the densities, stored as OpenMC stores them on reading that
+            // (`Material::normalize_density`, `src/material.cpp`): x / S * S,
+            // which differs from x in the last bit for some x.
+            None if all_atom => {
+                let sum: f64 = data.nuclides.iter().map(|(_, x)| *x).sum();
+                return data.nuclides.iter().map(|(name, x)| (name.clone(), x / sum * sum)).collect();
+            }
             None => (DensityUnits::Sum, 0.0),
         };
         let entries: Vec<(String, f64, PercentType)> = data
@@ -388,14 +534,6 @@ impl Material {
     #[must_use]
     pub fn volume_cm3(&self) -> Option<f64> {
         self.composition.volume_cm3
-    }
-
-    /// Set the temperature.
-    #[must_use]
-    pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
-        self.temperature_kelvin = temperature.get::<kelvin>();
-        Arc::make_mut(&mut self.composition).temperature_set = true;
-        self
     }
 }
 
@@ -1049,7 +1187,7 @@ impl HexLattice {
     /// given in centimetres and kept bit for bit (computed values, which a
     /// round trip through `uom`'s metres can move by one ulp).
     #[must_use]
-    pub(crate) fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
+    pub fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
         HexLattice(Arc::new(HexData { center, pitch: [pitch, 0.0], orientation: HexOrientation::Y, levels: vec![rings], outer: None, axial: false, serial: next_serial() }))
     }
 
@@ -1311,6 +1449,14 @@ pub struct Geometry {
     id_order: bool,
     /// Parts to lower even where the root does not reach them.
     keep: Keep,
+    /// Nuclides numbered before any material's ([`Geometry::nuclide_order`]).
+    nuclide_order: Vec<String>,
+    /// The thermal table of each position of `nuclide_order`, when it is a
+    /// slot list ([`Geometry::nuclide_slots`]); else empty.
+    slot_tables: Vec<Option<String>>,
+    /// `(position, fraction)` for the partly bound positions of the slot list
+    /// ([`Geometry::slot_fraction`]).
+    slot_fractions: Vec<(usize, f64)>,
 }
 
 /// Surfaces, universes and lattices to lower even where no cell of the root
@@ -1336,6 +1482,11 @@ pub struct Lowered {
     pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// `(material, table, fraction)` for every [`Material::add_s_alpha_beta`].
     pub s_alpha_beta: Vec<(usize, String, f64)>,
+    /// The thermal table of each of `nuclide_names` when the geometry was
+    /// lowered onto [`Geometry::nuclide_slots`]; else empty.
+    pub nuclide_tables: Vec<Option<String>>,
+    /// `(position, fraction)` for the partly bound positions.
+    pub slot_fractions: Vec<(usize, f64)>,
     /// [`Cell::id`] of each cell of `geometry`, in its order.
     pub cell_ids: Vec<Option<i32>>,
     /// The [`Surface`] each surface of `geometry` came from, in its order.
@@ -1623,7 +1774,7 @@ impl Geometry {
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new(), slot_tables: Vec::new(), slot_fractions: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -1672,7 +1823,11 @@ impl Geometry {
     /// 1, as the assembly builder's own arrays are (OpenMC, too, indexes by
     /// the order its XML lists, which is id order). Every cell and universe
     /// must have a distinct id.
-    pub(crate) fn in_id_order(mut self) -> Self {
+    ///
+    /// `openmc.Geometry` has no such option: it writes the XML and OpenMC's
+    /// reader does the ordering.
+    #[must_use]
+    pub fn in_id_order(mut self) -> Self {
         self.id_order = true;
         self
     }
@@ -1762,12 +1917,58 @@ impl Geometry {
         Ok(FilterKind::CellInstance(crate::tally::filter_extra::CellInstanceFilter { pairs: indexed, tables }))
     }
 
+    /// Number the nuclides in this order, before any a material adds. OpenMC
+    /// has no counterpart; it keeps a model written by name running the same
+    /// bits as one that indexed a fixed nuclide list (the unresolved-range
+    /// random stream is keyed by nuclide index). A listed nuclide no material
+    /// holds is still loaded.
+    #[must_use]
+    pub fn nuclide_order(mut self, names: &[&str]) -> Self {
+        self.nuclide_order = names.iter().map(|&n| String::from(n)).collect();
+        self
+    }
+
+    /// The nuclide list the run will be given, where each position holds one
+    /// nuclide with one thermal treatment: lowering then places every
+    /// material entry by `(nuclide, table)`
+    /// ([`Material::bind_slots`]), `None` being the free-gas position.
+    ///
+    /// OpenMC has no equivalent: it binds tables to a whole material.
+    #[must_use]
+    pub fn nuclide_slots(mut self, slots: &[(&str, Option<&str>)]) -> Self {
+        self.nuclide_order = slots.iter().map(|&(name, _)| String::from(name)).collect();
+        self.slot_tables = slots.iter().map(|&(_, table)| table.map(String::from)).collect();
+        self
+    }
+
+    /// Drop [`Geometry::nuclide_slots`] (and any [`Geometry::nuclide_order`]):
+    /// nuclides are numbered as the materials name them and tables are the
+    /// materials' own, as data loading needs.
+    #[must_use]
+    pub fn without_nuclide_slots(mut self) -> Self {
+        self.nuclide_order.clear();
+        self.slot_tables.clear();
+        self.slot_fractions.clear();
+        self
+    }
+
+    /// Say that position `index` of [`Geometry::nuclide_slots`] has its table
+    /// on only `fraction` of the atoms, as in
+    /// [`Material::add_s_alpha_beta_fraction`].
+    #[must_use]
+    pub fn slot_fraction(mut self, index: usize, fraction: f64) -> Self {
+        self.slot_fractions.push((index, fraction));
+        self
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
-    /// numbered in order of first use.
+    /// numbered in order of first use (nuclides after any
+    /// [`Geometry::nuclide_order`]).
     #[must_use]
     pub fn lower(&self) -> Lowered {
         let mut l = Lowering::default();
         l.materials = self.materials.clone();
+        l.nuclide_names = self.nuclide_order.clone();
         l.surfaces = self.keep.surfaces.clone();
         for lattice in &self.keep.lattices {
             l.lattice(lattice);
@@ -1784,16 +1985,61 @@ impl Geometry {
             }
         }
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
-        let mut materials: Vec<CsgMaterial> = l
-            .materials
-            .iter()
-            .enumerate()
-            .map(|(i, m)| m.components_indexed(i as i32 + 1, |name| index_of(&mut l.nuclide_names, &String::from(name), |a, b| a == b)))
-            .collect();
-        // A second pass: a material may scatter isotropically off a nuclide
-        // that a later material numbers.
-        for (material, written) in materials.iter_mut().zip(&l.materials) {
-            material.isotropic_in_lab = written.isotropic_indices(&l.nuclide_names);
+        let materials: Vec<CsgMaterial> = if self.slot_tables.is_empty() {
+            // Nuclides are numbered as OpenMC numbers them on reading the XML
+            // this model writes: materials in id order. The number keys the
+            // unresolved-resonance random stream.
+            let mut by_id: Vec<usize> = (0..l.materials.len()).collect();
+            by_id.sort_by_key(|&i| l.materials[i].composition.id.unwrap_or(i as i32 + 1));
+            for i in by_id {
+                for (name, _) in l.materials[i].atom_densities() {
+                    index_of(&mut l.nuclide_names, &name, |a, b| a == b);
+                }
+            }
+            let mut materials: Vec<CsgMaterial> = l
+                .materials
+                .iter()
+                .enumerate()
+                .map(|(i, m)| m.components_indexed(i as i32 + 1, |name| index_of(&mut l.nuclide_names, &String::from(name), |a, b| a == b)))
+                .collect();
+            // A second pass: a material may scatter isotropically off a nuclide
+            // that a later material numbers.
+            for (material, written) in materials.iter_mut().zip(&l.materials) {
+                material.isotropic_in_lab = written.isotropic_indices(&l.nuclide_names);
+            }
+            materials
+        } else {
+            let fraction_of = |i: usize| self.slot_fractions.iter().find(|(k, _)| *k == i).map_or(1.0, |(_, f)| *f);
+            let slot = |name: &str, table: Option<&str>, fraction: f64| {
+                (0..self.slot_tables.len()).find(|&i| {
+                    self.nuclide_order[i] == name && self.slot_tables[i].as_deref() == table && fraction_of(i) == fraction
+                })
+            };
+            l.materials
+                .iter()
+                .enumerate()
+                .map(|(i, m)| match m.bind_slots_fraction(slot) {
+                    Ok(mut bound) => {
+                        bound.id = m.composition.id.unwrap_or(i as i32 + 1);
+                        bound
+                    }
+                    Err(e) => panic!("{e}"),
+                })
+                .collect()
+        };
+        // A material's temperature is its cells', when all of them declare the
+        // same one (temperature is set on cells only). Cells that disagree
+        // are bound at run time, `material::cell_temperature`.
+        let mut materials = materials;
+        for (i, material) in materials.iter_mut().enumerate() {
+            let mut declared = l.cells.iter().filter(|c| matches!(c.fill, CellFill::Material(m) if m == i)).map(|c| c.temperature);
+            let Some(Some(t)) = declared.next() else {
+                continue;
+            };
+            if declared.all(|other| other.is_some_and(|o| o.to_bits() == t.to_bits())) {
+                material.temperature_kelvin = t;
+                Arc::make_mut(&mut material.composition).temperature_set = true;
+            }
         }
         let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
         let pairs: Vec<(usize, usize)> = self
@@ -1823,6 +2069,8 @@ impl Geometry {
             ),
             materials,
             nuclide_names: l.nuclide_names,
+            nuclide_tables: self.slot_tables.clone(),
+            slot_fractions: self.slot_fractions.clone(),
             dh_regions,
             surfaces,
             s_alpha_beta: l
@@ -2300,7 +2548,7 @@ pub struct Model {
     pub geometry: CsgGeometry,
     pub materials: Vec<CsgMaterial>,
     /// Nuclide names the materials index, for [`Model::load`]; empty for a
-    /// model made with [`Model::from_parts`].
+    /// model the library builds from an already lowered geometry.
     pub nuclide_names: Vec<String>,
     pub settings: Settings,
     /// Majorants for `TrackingMethod::Delta` regions declared in the CSG
@@ -2315,6 +2563,10 @@ pub struct Model {
     pub s_alpha_beta: Vec<(usize, String, f64)>,
     /// `model.tallies`: all scored in one run by [`Model::run_tallies`].
     pub tallies: Vec<Tally>,
+    /// [`Lowered::nuclide_tables`].
+    nuclide_tables: Vec<Option<String>>,
+    /// [`Lowered::slot_fractions`], which data loading refuses.
+    partial_slots: Vec<(usize, f64)>,
     /// The geometry as written, for [`Model::model_xml`]; `None` for a model
     /// made with [`Model::from_parts`].
     source_geometry: Option<Geometry>,
@@ -2344,7 +2596,7 @@ impl Model {
     /// modes that carry their own settings ([`Model::run_fixed_source`],
     /// [`Model::run_mg`]). Both are copied into the model.
     #[must_use]
-    pub fn from_geometry(geometry: &CsgGeometry, materials: &[CsgMaterial]) -> Self {
+    pub(crate) fn from_geometry(geometry: &CsgGeometry, materials: &[CsgMaterial]) -> Self {
         let source = SourceBox { lower: Position::ZERO, upper: Position::ZERO };
         Model::from_parts(geometry, materials, source, &KeffSettings::default())
     }
@@ -2505,11 +2757,21 @@ impl Model {
     #[must_use]
     pub fn new(geometry: Geometry, settings: Settings) -> Self {
         let lowered = geometry.clone().lower();
+        #[cfg_attr(not(feature = "std"), allow(unused_mut))]
+        let mut materials = lowered.materials;
+        // `settings.temperature['default']`, for materials and cells that set
+        // no temperature.
+        #[cfg(feature = "std")]
+        for material in materials.iter_mut().filter(|m| !m.composition.temperature_set) {
+            material.temperature_kelvin = settings.temperature.default_kelvin;
+        }
         Model {
             geometry: lowered.geometry,
-            materials: lowered.materials,
+            materials,
             nuclide_names: lowered.nuclide_names,
             dh_regions: lowered.dh_regions,
+            nuclide_tables: lowered.nuclide_tables,
+            partial_slots: lowered.slot_fractions,
             settings,
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2519,9 +2781,20 @@ impl Model {
         }
     }
 
+    /// This model running `materials`, which number their nuclides by list
+    /// position: for the assembly builder, whose list can hold one nuclide at
+    /// two temperatures. The model can then no longer be written as XML,
+    /// since the materials it was built from are not the ones it runs.
+    #[must_use]
+    pub(crate) fn with_transport_materials(mut self, materials: &[CsgMaterial]) -> Self {
+        self.materials = materials.to_vec();
+        self.source_geometry = None;
+        self
+    }
+
     /// A model of an index-based geometry and its materials.
     #[must_use]
-    pub fn from_parts(
+    pub(crate) fn from_parts(
         geometry: &CsgGeometry,
         materials: &[CsgMaterial],
         source: SourceBox,
@@ -2532,6 +2805,8 @@ impl Model {
             materials: materials.to_vec(),
             nuclide_names: Vec::new(),
             dh_regions: Vec::new(),
+            nuclide_tables: Vec::new(),
+            partial_slots: Vec::new(),
             settings: Settings::from_keff(settings, source),
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2597,42 +2872,198 @@ impl Model {
         self
     }
 
-    /// Load the nuclides [`Model::nuclide_names`] lists.
+    /// Load the nuclides [`Model::nuclide_names`] lists, at the temperatures
+    /// of the cells, as OpenMC does: `load(name, table, kelvin)` is called once for every temperature
+    /// a nuclide is needed at. `table` is the thermal table of the position
+    /// for a geometry lowered onto [`Geometry::nuclide_slots`], else `None`. A cell without a temperature keeps its
+    /// material's (the default, 293.6 K, when none was set).
+    ///
+    /// A material used at several temperatures is copied, one copy per extra
+    /// temperature, after the written materials; a nuclide needed at several
+    /// temperatures takes one position per temperature, in ascending order.
+    /// With one temperature everywhere no position moves.
+    ///
+    /// Call it once, before running. For materials with thermal tables use
+    /// [`Model::load_with_thermal`]. A nuclide needed at several temperatures
+    /// takes several positions here, where OpenMC keeps one; for bit parity
+    /// with OpenMC on such a model use [`Model::load_data`].
     ///
     /// # Errors
     ///
-    /// The first error `load` returns.
-    pub fn load<E>(&self, mut load: impl FnMut(&str) -> Result<Nuclide, E>) -> Result<Vec<Nuclide>, E> {
-        let mut nuclides = Vec::with_capacity(self.nuclide_names.len());
-        for name in &self.nuclide_names {
-            match load(name) {
-                Ok(n) => nuclides.push(n),
-                Err(e) => return Err(e),
-            }
+    /// The first error `load` returns, as text; or a material that names a
+    /// thermal table.
+    pub fn load<E: core::fmt::Display>(
+        &mut self,
+        load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
+    ) -> Result<Vec<Nuclide>, String> {
+        if let Some((_, table, _)) = self.s_alpha_beta.first() {
+            return Err(format!("a material names {table}: use load_with_thermal"));
         }
-        Ok(nuclides)
+        self.load_with_thermal(load, |table, _| Err::<(ThermalScattering, Vec<String>), _>(format!("no loader for {table}")))
     }
 
-    /// [`Model::load`], then load the S(alpha, beta) tables the materials
-    /// name and bind them. `thermal` returns the table and the names of the
-    /// nuclides it binds to (`c_H_in_H2O` binds `H1`; `c_Zr_in_ZrH` binds
-    /// each zirconium isotope). Those a material does not hold are skipped. Rewrites
-    /// [`Model::materials`] to index the bound copies, so call it once and
-    /// run with the returned nuclides.
+    /// [`Model::load`], then load the S(alpha, beta) tables the materials name
+    /// and bind them: `thermal(table, kelvin)` returns a table at that
+    /// temperature and the names of the nuclides it binds (`c_H_in_H2O` binds
+    /// `H1`). Those a material does not hold are skipped.
     ///
     /// # Errors
     ///
-    /// A loader's error, a bound nuclide the model does not use, or
+    /// A loader's error, a table that binds no nuclide of its material, or
     /// [`assign_material_sab`]'s.
-    pub fn load_with_thermal<E: core::fmt::Display>(
+    pub fn load_with_thermal<E: core::fmt::Display, T: core::fmt::Display>(
         &mut self,
-        load: impl FnMut(&str) -> Result<Nuclide, E>,
+        mut load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
+        mut thermal: impl FnMut(&str, f64) -> Result<(ThermalScattering, Vec<String>), T>,
+    ) -> Result<Vec<Nuclide>, String> {
+        // One material per (material, temperature) its cells use.
+        let written = self.materials.len();
+        let mut used: Vec<Vec<(u64, usize)>> = vec![Vec::new(); written];
+        for cell in &mut self.geometry.cells {
+            let CellFill::Material(m) = cell.fill else {
+                continue;
+            };
+            // `settings.temperature['default']` for a material nothing set one on.
+            #[cfg(feature = "std")]
+            let unset = if self.materials[m].composition.temperature_set {
+                self.materials[m].temperature_kelvin
+            } else {
+                self.settings.temperature.default_kelvin
+            };
+            #[cfg(not(feature = "std"))]
+            let unset = self.materials[m].temperature_kelvin;
+            let t = cell.temperature.unwrap_or(unset);
+            let index = match used[m].iter().find(|u| u.0 == t.to_bits()) {
+                Some(u) => u.1,
+                None => {
+                    let index = if used[m].is_empty() {
+                        m
+                    } else {
+                        self.materials.push(self.materials[m].clone());
+                        self.materials.len() - 1
+                    };
+                    self.materials[index].temperature_kelvin = t;
+                    used[m].push((t.to_bits(), index));
+                    index
+                }
+            };
+            cell.fill = CellFill::Material(index);
+            cell.temperature = Some(t);
+        }
+        // A copy of a material keeps its tables and its delta-tracked regions.
+        let copies = |m: usize| used.get(m).into_iter().flatten().map(|u| u.1).filter(move |&i| i != m);
+        for (material, table, fraction) in self.s_alpha_beta.clone() {
+            self.s_alpha_beta.extend(copies(material).map(|i| (i, table.clone(), fraction)));
+        }
+        for region in &mut self.dh_regions {
+            for (material, temperature) in region.clone() {
+                region.extend(copies(material).map(|i| (i, temperature)));
+            }
+        }
+        if !self.partial_slots.is_empty() {
+            return Err("a slot list with partly bound positions cannot be loaded from data: state the tables on the materials".into());
+        }
+        // One nuclide position per (nuclide, temperature).
+        let mut temperatures: Vec<Vec<f64>> = vec![Vec::new(); self.nuclide_names.len()];
+        for material in &self.materials {
+            for c in &material.components {
+                let list = &mut temperatures[c.nuclide_idx];
+                if !list.iter().any(|t| t.to_bits() == material.temperature_kelvin.to_bits()) {
+                    list.push(material.temperature_kelvin);
+                }
+            }
+        }
+        let fallback = self.materials.first().map_or(293.6, |m| m.temperature_kelvin);
+        let mut names = Vec::new();
+        let mut entries: Vec<f64> = Vec::new();
+        let mut first = Vec::with_capacity(temperatures.len());
+        let mut tables_of: Vec<Option<String>> = Vec::new();
+        for (k, (name, list)) in self.nuclide_names.iter().zip(&mut temperatures).enumerate() {
+            if list.is_empty() {
+                list.push(fallback);
+            }
+            list.sort_by(f64::total_cmp);
+            first.push(entries.len());
+            for &t in list.iter() {
+                names.push(name.clone());
+                entries.push(t);
+                tables_of.push(self.nuclide_tables.get(k).cloned().flatten());
+            }
+        }
+        let moved = |k: usize, t: f64| {
+            first[k] + temperatures[k].iter().position(|x| x.to_bits() == t.to_bits()).unwrap_or(0)
+        };
+        for material in &mut self.materials {
+            let t = material.temperature_kelvin;
+            for c in &mut material.components {
+                *c = NuclideComponent::new(moved(c.nuclide_idx, t), c.atom_density);
+            }
+            for k in &mut material.isotropic_in_lab {
+                *k = moved(*k, t);
+            }
+        }
+        let mut nuclides = Vec::with_capacity(names.len());
+        for ((name, &t), table) in names.iter().zip(&entries).zip(&tables_of) {
+            match load(name, table.as_deref(), t) {
+                Ok(n) => nuclides.push(n),
+                Err(e) => return Err(format!("{e}")),
+            }
+        }
+        self.nuclide_names = names;
+        if !self.nuclide_tables.is_empty() {
+            self.nuclide_tables = tables_of;
+        }
+        // Each table at each temperature its materials are at.
+        let mut keys: Vec<(String, u64)> = Vec::new();
+        let mut tables = Vec::new();
+        let mut bound = Vec::new();
+        for (material, table, fraction) in &self.s_alpha_beta {
+            let t = self.materials[*material].temperature_kelvin;
+            let key = (table.clone(), t.to_bits());
+            let index = match keys.iter().position(|k| *k == key) {
+                Some(i) => i,
+                None => {
+                    tables.push(match thermal(table, t) {
+                        Ok(loaded) => loaded,
+                        Err(e) => return Err(format!("{table} at {t} K: {e}")),
+                    });
+                    keys.push(key);
+                    tables.len() - 1
+                }
+            };
+            let before = bound.len();
+            // In the table's order, which fixes the bound copies' positions.
+            for bound_name in &tables[index].1 {
+                let held = self.materials[*material].components.iter().find(|c| self.nuclide_names[c.nuclide_idx] == *bound_name);
+                if let Some(c) = held {
+                    bound.push(MaterialSab { material: *material, nuclide: c.nuclide_idx, table: index, fraction: *fraction });
+                }
+            }
+            if bound.len() == before {
+                return Err(format!("{table} binds no nuclide of material {material}"));
+            }
+        }
+        if bound.is_empty() {
+            return Ok(nuclides);
+        }
+        let tables: Vec<ThermalScattering> = tables.into_iter().map(|t| t.0).collect();
+        match assign_material_sab(&self.materials, &nuclides, &tables, &bound) {
+            Ok((materials, nuclides)) => {
+                self.materials = materials;
+                Ok(nuclides)
+            }
+            Err(e) => Err(format!("{e}")),
+        }
+    }
+
+    /// Bind the materials' tables to `nuclides`, one position per
+    /// [`Model::nuclide_names`] entry. A nuclide holding several temperatures
+    /// stays one position, as in OpenMC; [`Model::load_data`] uses this.
+    pub(crate) fn bind_thermal<E: core::fmt::Display>(
+        &mut self,
+        nuclides: Vec<Nuclide>,
         mut thermal: impl FnMut(&str) -> Result<(ThermalScattering, Vec<String>), E>,
     ) -> Result<Vec<Nuclide>, String> {
-        let nuclides = match self.load(load) {
-            Ok(nuclides) => nuclides,
-            Err(e) => return Err(format!("{e}")),
-        };
         let mut names: Vec<&String> = Vec::new();
         let mut tables = Vec::new();
         let mut entries = Vec::new();
@@ -2892,6 +3323,179 @@ impl Model {
 mod tests {
     use super::*;
 
+    /// gh:#2234: [`Geometry::nuclide_order`] numbers the nuclides before any
+    /// material does, and the components follow.
+    #[test]
+    fn a_nuclide_bound_per_entry_takes_its_own_slot() {
+        let absorber = Material::new("absorber").add_nuclide("C12", 2.0).add_nuclide_bound("C12", 3.0, "c_Graphite");
+        let slot = |n: &str, t: Option<&str>| match (n, t) {
+            ("C12", None) => Some(4),
+            ("C12", Some("c_Graphite")) => Some(7),
+            _ => None,
+        };
+        let bound = match absorber.bind_slots(slot) {
+            Ok(m) => m,
+            Err(e) => panic!("{e}"),
+        };
+        let got: Vec<(usize, f64)> = bound.components.iter().map(|c| (c.nuclide_idx, c.atom_density)).collect();
+        assert_eq!(got, vec![(4, 2.0), (7, 3.0)]);
+        assert!(absorber.bind_names(&["C12"]).is_err());
+        assert!(absorber.bind_slots(|_, _| None).is_err());
+    }
+
+    /// Methodology: one material, no temperature of its own, in two shells
+    /// whose cells are at 900 K and 600 K. Pass: the loader is asked for each
+    /// nuclide at 600 and 900 K, the material is copied once, and each copy
+    /// indexes its own temperature. Result (2026-12-27): as stated.
+    #[test]
+    fn cell_temperatures_alone_decide_what_is_loaded() {
+        use crate::outrammc as openmc;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let k = |t: f64| uom::si::f64::ThermodynamicTemperature::new::<kelvin>(t);
+        let fuel = openmc::Material::new("fuel").add_nuclide("U235", 1.0e-3).add_nuclide("U238", 2.0e-2);
+        let inner = openmc::Sphere(openmc::cm(1.0));
+        let outer = openmc::Sphere(openmc::cm(2.0)).boundary_type(BoundaryType::Vacuum);
+        let hot = openmc::Cell::new(&fuel, -&inner).temperature(k(900.0));
+        let cold = openmc::Cell::new(&fuel, !(-&inner) & -&outer).temperature(k(600.0));
+        let geometry = openmc::Geometry::new(vec![hot, cold]);
+        let settings = openmc::Settings::from_keff(
+            &crate::physics::keff::KeffSettings::new(10, 1, 1),
+            crate::physics::transport_csg::SourceBox { lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0), upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0) },
+        );
+        let mut model = openmc::Model::new(geometry, settings);
+        let mut asked = Vec::new();
+        let nuclides = match model.load(|name, _, t| {
+            asked.push((String::from(name), t));
+            Nuclide::from_core(name)
+        }) {
+            Ok(n) => n,
+            Err(e) => panic!("embedded data: {e}"),
+        };
+        let want = [("U235", 600.0), ("U235", 900.0), ("U238", 600.0), ("U238", 900.0)];
+        assert_eq!(asked, want.map(|(n, t)| (String::from(n), t)));
+        assert_eq!(nuclides.len(), 4);
+        let (geometry, materials) = model.parts();
+        let got: Vec<(f64, Vec<usize>)> = materials
+            .iter()
+            .map(|m| (m.temperature_kelvin, m.components.iter().map(|c| c.nuclide_idx).collect()))
+            .collect();
+        assert_eq!(got, vec![(900.0, vec![1, 3]), (600.0, vec![0, 2])]);
+        let fills: Vec<usize> = geometry
+            .cells
+            .iter()
+            .filter_map(|c| match c.fill {
+                CellFill::Material(m) => Some(m),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fills, vec![0, 1]);
+    }
+
+    /// Methodology: a material naming `c_Graphite` in cells at two
+    /// temperatures. Pass: without a thermal loader it is refused; with one the
+    /// table is asked for at each temperature. The loader returns an error, so
+    /// no table data is needed. Result (2026-12-27): as stated.
+    #[test]
+    fn thermal_tables_are_asked_for_at_the_cell_temperature() {
+        use crate::outrammc as openmc;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let k = |t: f64| uom::si::f64::ThermodynamicTemperature::new::<kelvin>(t);
+        let block = openmc::Material::new("block").add_nuclide("U235", 1.0e-3).add_s_alpha_beta("c_Graphite");
+        let sphere = openmc::Sphere(openmc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&block, -&sphere).temperature(k(700.0))]);
+        let source = crate::physics::transport_csg::SourceBox {
+            lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
+            upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
+        };
+        let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
+        let model = openmc::Model::new(geometry, settings);
+        assert!(model.clone().load(|n, _, _| Nuclide::from_core(n)).is_err());
+        let mut asked = Vec::new();
+        let result = model.clone().load_with_thermal(
+            |n, _, _| Nuclide::from_core(n),
+            |table, t| {
+                asked.push((String::from(table), t));
+                Err::<(ThermalScattering, Vec<String>), _>("not needed here")
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(asked, vec![(String::from("c_Graphite"), 700.0)]);
+    }
+
+    /// Methodology: one nuclide in two slots, free and graphite-bound, at one
+    /// cell temperature. Pass: the loader is told each slot's table. Result
+    /// (2026-12-27): as stated.
+    #[test]
+    fn a_slot_geometry_tells_the_loader_each_table() {
+        use crate::outrammc as openmc;
+        let block = openmc::Material::new("block")
+            .add_nuclide("U235", 1.0e-3)
+            .add_nuclide_bound("U235", 2.0e-3, "c_Graphite");
+        let sphere = openmc::Sphere(openmc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&block, -&sphere)])
+            .nuclide_slots(&[("U235", None), ("U235", Some("c_Graphite"))]);
+        let source = crate::physics::transport_csg::SourceBox {
+            lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
+            upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
+        };
+        let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
+        let mut asked = Vec::new();
+        let loaded = openmc::Model::new(geometry, settings).load(|n, table, t| {
+            asked.push((table.map(String::from), t));
+            Nuclide::from_core(n)
+        });
+        assert_eq!(loaded.map(|n| n.len()), Ok(2));
+        assert_eq!(asked, vec![(None, 293.6), (Some(String::from("c_Graphite")), 293.6)]);
+    }
+
+    /// Nuclides are numbered by material id, as in the XML the model writes,
+    /// not by which material the geometry meets first.
+    #[test]
+    fn nuclides_are_numbered_by_material_id() {
+        let first = Material::new("a").id(1).add_nuclide("H1", 1.0);
+        let second = Material::new("b").id(2).add_nuclide("O16", 1.0);
+        let s = crate::outrammc::Sphere(crate::outrammc::cm(1.0));
+        let outer = crate::outrammc::Sphere(crate::outrammc::cm(2.0)).boundary_type(BoundaryType::Vacuum);
+        let g = crate::outrammc::Geometry::new(vec![
+            crate::outrammc::Cell::new(&second, -&s),
+            crate::outrammc::Cell::new(&first, !&s & -&outer),
+        ]);
+        assert_eq!(g.lower().nuclide_names, ["H1", "O16"]);
+    }
+
+    /// Atom densities with no set density are stored as OpenMC stores them
+    /// from `<density units="sum"/>`: x / S * S, one bit away for some x.
+    #[test]
+    fn sum_densities_are_normalised_as_openmc_does() {
+        // The HTTR 3.4 wt% kernel: O17 is the value that moves.
+        let x = [6.1026e-06, 0.00079888, 0.022405, 0.046386, 1.7633e-05, 1.7299e-07, 6.963064824120604e-07];
+        let m = ["U234", "U235", "U238", "O16", "O17", "B10", "B11"].iter().zip(x).fold(Material::new("m"), |m, (n, x)| m.add_nuclide(n, x));
+        let sum: f64 = x.iter().sum();
+        let got: Vec<u64> = m.atom_densities().iter().map(|(_, d)| d.to_bits()).collect();
+        assert_eq!(got, x.map(|x| (x / sum * sum).to_bits()).to_vec());
+        assert_ne!(got, x.map(f64::to_bits).to_vec(), "the case must be able to tell the two apart");
+
+        // `set_densities` keeps the values as given, until the material is
+        // changed again.
+        let names = ["U234", "U235", "U238", "O16", "O17", "B10", "B11"];
+        let given = Material::new("g").set_densities(&names, &x);
+        let kept: Vec<u64> = given.atom_densities().iter().map(|(_, d)| d.to_bits()).collect();
+        assert_eq!(kept, x.map(f64::to_bits).to_vec());
+        assert_eq!(given.add_nuclide("H1", 1.0e-3).atom_densities().len(), 8);
+    }
+
+    #[test]
+    fn nuclide_order_fixes_the_nuclide_indices() {
+        let m = Material::new("m").add_nuclide("H1", 2.0).add_nuclide("O16", 1.0);
+        let sphere = crate::outrammc::Sphere(crate::outrammc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let g = crate::outrammc::Geometry::new(vec![crate::outrammc::Cell::new(&m, -&sphere)]);
+        assert_eq!(g.lower().nuclide_names, ["H1", "O16"]);
+        let l = g.nuclide_order(&["U235", "O16"]).lower();
+        assert_eq!(l.nuclide_names, ["U235", "O16", "H1"]);
+        let indices: Vec<usize> = l.materials[0].components.iter().map(|c| c.nuclide_idx).collect();
+        assert_eq!(indices, [2, 1]);
+    }
+
     #[test]
     fn regions_lower_to_reverse_polish_and_shared_things_are_numbered_once() {
         let fuel = Material::new("fuel").add_nuclide("U235", 4.5e-2).add_nuclide("U238", 2.5e-3);
@@ -2957,8 +3561,8 @@ mod tests {
         let s = Sphere(cm(8.7));
         let settings = Settings::new(100, 5, 2, [cm(-1.0); 3], [cm(1.0); 3]);
         assert_eq!(settings.keff_settings().n_active, 3);
-        let model = Model::new(Geometry::new(vec![Cell::new(&fuel, -&s)]), settings);
-        let error = model.load(|n| Err::<Nuclide, String>(n.into())).map(|_| ());
+        let mut model = Model::new(Geometry::new(vec![Cell::new(&fuel, -&s)]), settings);
+        let error = model.load(|n, _, _| Err::<Nuclide, String>(n.into())).map(|_| ());
         assert_eq!(error, Err("Nope1".to_string()));
     }
 
@@ -3080,4 +3684,38 @@ mod bind_tests {
         let thermal = Material::new("b").add_nuclide("H1", 2.0).add_s_alpha_beta("c_H_in_H2O").bind(&loaded);
         assert!(thermal.is_err_and(|e| e.contains("c_H_in_H2O")));
     }
+
+    /// A material-wide table goes to the nuclides the slot list says it
+    /// covers, and every way of not fitting a slot list is refused.
+    #[test]
+    fn bind_slots_places_material_wide_tables() {
+        let slot = |name: &str, table: Option<&str>| match (name, table) {
+            ("C12", None) => Some(0),
+            ("C12", Some("c_Graphite")) => Some(1),
+            ("B10", None) => Some(2),
+            _ => None,
+        };
+        let graphite = Material::new("g").add_nuclide("C12", 2.0).add_nuclide("B10", 1.0).add_s_alpha_beta("c_Graphite");
+        let placed = graphite.bind_slots(slot).map(|m| m.components.iter().map(|c| c.nuclide_idx).collect::<Vec<_>>());
+        assert_eq!(placed, Ok(alloc::vec![1, 2]));
+        assert!(Material::new("b").add_nuclide("B10", 1.0).add_s_alpha_beta("c_Graphite").bind_slots(slot).is_err(), "covers nothing");
+        assert!(Material::new("f").add_nuclide("C12", 1.0).add_s_alpha_beta_fraction("c_Graphite", 0.5).bind_slots(slot).is_err(), "fraction");
+        let twice = Material::new("t").add_nuclide("C12", 1.0).add_s_alpha_beta("c_Graphite").add_s_alpha_beta("c_Graphite");
+        assert!(twice.bind_slots(slot).is_err(), "two tables on one nuclide");
+    }
+
+
+    /// A partial table reaches the slot function with its fraction, and only
+    /// the entries it covers are bound.
+    #[test]
+    fn bind_slots_fraction_passes_the_fraction() {
+        let m = Material::new("a").add_nuclide("C12", 2.0).add_nuclide("B10", 1.0).add_s_alpha_beta_fraction("c_Graphite", 0.25);
+        let placed = m.bind_slots_fraction(|name, table, fraction| match (name, table, fraction) {
+            ("C12", Some("c_Graphite"), 0.25) => Some(3),
+            ("B10", None, 1.0) => Some(1),
+            _ => None,
+        });
+        assert_eq!(placed.map(|m| m.components.iter().map(|c| c.nuclide_idx).collect::<Vec<_>>()), Ok(alloc::vec![3, 1]));
+    }
+
 }

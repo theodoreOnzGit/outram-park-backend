@@ -25,6 +25,13 @@
 //! deck has one.~~ **CORRECTED 2026-11-12 (gh:#1487):** wall bridges are
 //! ported; the four wall decks are below.
 //!
+//! ## Against PETIR-shimmed LIGGGHTS (2026-12-30, gh:#2241)
+//!
+//! The five Washino decks, rerun on `build_liggghts_petir.sh` with the shim
+//! (same build without it reproduces the committed CSVs byte for byte), are
+//! `cap_washino_*_petir.csv`. **Prediction:** every value bit-identical.
+//! The glibc counts below are kept as the second record.
+//!
 //! ## Prediction (written before the first run, 2026-11-11)
 //! Bit-identical, as the multicontact decks: every formula is translated in
 //! upstream's order. The only place a last-ulp difference may enter is
@@ -390,7 +397,13 @@ fn ulp(a: f64, b: f64) -> u64 {
 }
 
 fn compare(case: Case) -> Outcome {
+    compare_against(case, None)
+}
+
+/// [`compare`] against `reference` in place of the case's own stock-glibc CSV.
+fn compare_against(case: Case, reference: Option<&str>) -> Outcome {
     let (mut sys, rows) = system(case);
+    let rows = reference.unwrap_or(rows);
     let nvar = 14;
     // `CAP_REF=<csv>` swaps in a finer-sampled upstream run (debugging only).
     let ovr = std::env::var("CAP_REF").ok().map(|f| std::fs::read_to_string(f).unwrap());
@@ -465,6 +478,13 @@ fn report(name: &str, case: Case, pin: Option<(usize, u64)>) {
     }
 }
 
+/// gh:#2241: against LIGGGHTS built with PETIR's libm
+/// (`build_liggghts_petir.sh`), every value must be bit-identical.
+fn report_petir(name: &str, case: Case, reference: &str) {
+    let o = compare_against(case, Some(reference));
+    assert_eq!(o.same, o.total, "{name} (PETIR libm), first at {:?}", o.first_diff_step);
+}
+
 /// Easo, two equal spheres: formation, rebound, stretch and rupture.
 #[test]
 fn easo_pair_matches_upstream() {
@@ -481,12 +501,22 @@ fn easo_hard_limit_matches_upstream() {
 #[test]
 fn washino_pair_matches_upstream() {
     report("washino_pair", Case::WashinoPair, Some((5620, 4)));
+    report_petir(
+        "washino_pair",
+        Case::WashinoPair,
+        include_str!("../../../reference-data/liggghts/cap_washino_pair_petir.csv"),
+    );
 }
 
 /// Washino with `limitLiquidContent`, `modifyLbVolume`, `tangential_reduce`.
 #[test]
 fn washino_limited_matches_upstream() {
     report("washino_limit", Case::WashinoLimit, Some((5606, 2)));
+    report_petir(
+        "washino_limit",
+        Case::WashinoLimit,
+        include_str!("../../../reference-data/liggghts/cap_washino_limit_petir.csv"),
+    );
 }
 
 /// Easo, 84-pebble bed (integration: many bridges, transfer, re-formation).
@@ -499,6 +529,11 @@ fn easo_bed_matches_upstream() {
 #[test]
 fn washino_bed_matches_upstream() {
     report("washino_bed", Case::WashinoBed, Some((19601, 1118)));
+    report_petir(
+        "washino_bed",
+        Case::WashinoBed,
+        include_str!("../../../reference-data/liggghts/cap_washino_bed_petir.csv"),
+    );
 }
 
 /// gh:#1487: Easo on a `zplane` primitive wall (dry): a fast sphere bridges at
@@ -520,6 +555,11 @@ fn easo_mesh_wall_matches_upstream() {
 #[test]
 fn washino_plane_wall_matches_upstream() {
     report("washino_plane", Case::WashinoPlane, Some((5624, 8)));
+    report_petir(
+        "washino_plane",
+        Case::WashinoPlane,
+        include_str!("../../../reference-data/liggghts/cap_washino_plane_petir.csv"),
+    );
 }
 
 /// gh:#1487: Washino on a `mesh/surface/liquidtransfer` mesh: the facet film
@@ -528,6 +568,11 @@ fn washino_plane_wall_matches_upstream() {
 #[test]
 fn washino_liquid_mesh_wall_matches_upstream() {
     report("washino_mesh", Case::WashinoMesh, Some((5622, 2)));
+    report_petir(
+        "washino_mesh",
+        Case::WashinoMesh,
+        include_str!("../../../reference-data/liggghts/cap_washino_mesh_petir.csv"),
+    );
 }
 
 /// gh:#1487 ablations: the wall bridges carry the agreement (judged on x, v,

@@ -434,10 +434,10 @@ mod tests {
     use crate::material::material::NuclideComponent;
 
     fn two_nuclide_material() -> Material {
-        Material::from_components(1, "fuel", vec![
+        Material { id: 1, components: vec![
                 NuclideComponent::new(0, 4.0e-2),
                 NuclideComponent::new(1, 1.0e-2),
-            ], 293.6)
+            ], temperature_kelvin: 293.6, ..Material::new("fuel") }
     }
 
     /// A density derivative accumulates `1/ρ` at every collision in the
@@ -490,7 +490,7 @@ mod tests {
             material_idx: 0,
             variable: DerivativeVariable::Density,
         };
-        let void = Material::from_components(9, "void", vec![], 293.6);
+        let void = Material { id: 9, components: vec![], temperature_kelvin: 293.6, ..Material::new("void") };
         let mut f = FluxDerivative::default();
         let err = d
             .accumulate_at_collision(&mut f, 0, &void, &[], 0, 1.0e6)

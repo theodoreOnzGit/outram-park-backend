@@ -75,7 +75,7 @@ use std::path::Path;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::HexOrientation;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::outrammc::assembly::{AtomicMasses, Element, Isotope, AVOGADRO_PER_MOL};
 use outram_mc_libs::outrammc::{self as openmc, cm, cm_exact, BoundaryType};
 use uom::si::f64::ThermodynamicTemperature;
@@ -435,23 +435,31 @@ impl Study {
         ])
     }
 
+    /// The materials in [`MATERIALS`] order, as `openmc.Material`s written by
+    /// nuclide name. The cells carry the temperature.
+    ///
+    /// # Errors
+    /// As [`Self::materials`].
+    pub fn openmc_materials(&self, masses: &AtomicMasses) -> Result<Vec<openmc::Material>, String> {
+        Ok(self
+            .materials(masses)?
+            .into_iter()
+            .enumerate()
+            .map(|(k, comps)| {
+                comps
+                    .into_iter()
+                    .fold(openmc::Material::new(MATERIALS[k]).id(k as i32 + 1), |m, (n, d)| m.add_nuclide(&n, d))
+            })
+            .collect())
+    }
+
     /// The transport materials, each component pointing at its nuclide's
     /// position in [`NUCLIDES`].
     ///
     /// # Errors
-    /// As [`Self::materials`], or a nuclide not in [`NUCLIDES`].
+    /// As [`Self::materials`].
     pub fn transport_materials(&self, masses: &AtomicMasses) -> Result<Vec<Material>, String> {
-        let mats = self.materials(masses)?;
-        let mut out = Vec::with_capacity(mats.len());
-        for (k, comps) in mats.into_iter().enumerate() {
-            let mut components = Vec::with_capacity(comps.len());
-            for (n, d) in comps {
-                let i = NUCLIDES.iter().position(|(m, _)| *m == n).ok_or_else(|| format!("{n} is not in NUCLIDES"))?;
-                components.push(NuclideComponent::new(i, d));
-            }
-            out.push(Material::from_components(k as i32 + 1, MATERIALS[k], components, self.temperature_k));
-        }
-        Ok(out)
+        Ok(self.openmc_geometry(&self.openmc_materials(masses)?).lower().materials)
     }
 
     /// The control rods' fuel-bundle bottom, cm (the drivers' is at
@@ -463,6 +471,15 @@ impl Study {
     /// **The assembled geometry**, in [`MATERIALS`]' order (module docs).
     pub fn geometry(&self) -> Geometry {
         let materials: Vec<openmc::Material> = MATERIALS.iter().map(|&name| openmc::Material::new(name)).collect();
+        self.openmc_geometry(&materials).lower().geometry
+    }
+
+    /// [`Self::geometry`] as an `openmc.Geometry` filled with `materials`
+    /// (in [`MATERIALS`] order), numbering nuclides as [`NUCLIDES`] does.
+    ///
+    /// # Panics
+    /// If `materials` is shorter than [`MATERIALS`].
+    pub fn openmc_geometry(&self, materials: &[openmc::Material]) -> openmc::Geometry {
         let t = ThermodynamicTemperature::new::<kelvin>(self.temperature_k);
         // A column: materials between ascending z breaks (one more material
         // than breaks), as one universe.
@@ -519,7 +536,8 @@ impl Study {
         let top = openmc::ZPlane(cm_exact(0.5 * COLUMN_CM)).boundary_type(v);
         let core = openmc::Cell::new(&lattice, -&cylinder & !&bottom & -&top);
         let all: Vec<&openmc::Material> = materials.iter().collect();
-        openmc::Geometry::new(vec![core]).materials(&all).lower().geometry
+        let names: Vec<&str> = NUCLIDES.iter().map(|&(n, _)| n).collect();
+        openmc::Geometry::new(vec![core]).materials(&all).nuclide_order(&names)
     }
 }
 
@@ -592,7 +610,7 @@ pub fn keff(
     progress("reading the tapes");
     let data = library(endf_dir)?;
     let masses = data.atomic_masses();
-    let materials = study.transport_materials(&masses)?;
+    let materials = study.openmc_materials(&masses)?;
     let mut nuclides = Vec::with_capacity(NUCLIDES.len());
     for (k, (n, _)) in NUCLIDES.iter().enumerate() {
         progress(&format!("processing {n} ({}/{})", k + 1, NUCLIDES.len()));
@@ -600,7 +618,7 @@ pub fn keff(
     }
     progress("transport");
     let settings = KeffSettings { temperature_k: study.temperature_k, ..KeffSettings::new(particles, inactive, active).seed(seed) };
-    Ok(match outram_mc_libs::outrammc::Model::from_parts(&study.geometry(), &materials, source_box(), &settings).threads(outram_mc_libs::physics::compute::ThreadCount::Auto).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") })
+    Ok(match openmc::Model::new(study.openmc_geometry(&materials), openmc::Settings::from_keff(&settings, source_box())).threads(outram_mc_libs::physics::compute::ThreadCount::Auto).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") })
 }
 
 #[cfg(test)]
@@ -636,6 +654,34 @@ mod tests {
         let count = |k: u8| RUN_138B.iter().filter(|e| e.2 == k).count();
         assert_eq!((count(b'D'), count(b'H'), count(b'X')), (73, 13, 1), "87 fuelled drivers");
         assert_eq!((count(b'C'), count(b'R'), count(b'S'), count(b'B')), (7, 1, 2, 330));
+    }
+
+    /// gh:#2234: the materials written by name come out indexed by
+    /// [`NUCLIDES`], id and temperature as the study sets them.
+    #[test]
+    fn transport_materials_index_the_nuclide_list() {
+        let dir = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../reference-data/endf"));
+        let masses = match library(dir) {
+            Ok(d) => d.atomic_masses(),
+            Err(e) => panic!("the core's tapes: {e}"),
+        };
+        let study = Study::default();
+        let (written, built) = match (study.materials(&masses), study.transport_materials(&masses)) {
+            (Ok(w), Ok(b)) => (w, b),
+            (w, b) => panic!("{:?} {:?}", w.err(), b.err()),
+        };
+        assert_eq!(built.len(), MATERIALS.len());
+        for (k, (w, m)) in written.iter().zip(&built).enumerate() {
+            assert_eq!((m.id, m.name.as_str(), m.temperature_kelvin), (k as i32 + 1, MATERIALS[k], study.temperature_k));
+            assert_eq!(w.len(), m.components.len());
+            // OpenMC stores a "sum" density as x / S * S, and so does the
+            // transport material (gh:#2234).
+            let sum: f64 = w.iter().map(|(_, d)| *d).sum();
+            for ((name, d), c) in w.iter().zip(&m.components) {
+                assert_eq!(NUCLIDES[c.nuclide_idx].0, name.as_str());
+                assert_eq!(c.atom_density.to_bits(), (d / sum * sum).to_bits());
+            }
+        }
     }
 
     /// Every position lands on its own lattice cell, inside the 16 rings

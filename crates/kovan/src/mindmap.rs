@@ -166,6 +166,35 @@ pub enum MindmapAction {
     /// Mindmap with that equation open in the editor
     /// ([`MindmapState::open_equation`]).
     OpenEquation(String),
+    /// "Add website/BibTeX here…" on a concept's menu (maintainer, 2026-12-28):
+    /// the caller opens Ingest Website, and files what is saved there under
+    /// `concept` ([`file_under`]).
+    IngestWebsite {
+        /// The concept path to file under.
+        concept: String,
+        /// Whether that concept is a project, not a topic.
+        project: bool,
+    },
+}
+
+/// File the library paper `citekey` under the concept path `concept`, in its
+/// projects when `as_project`, else its topics. Filing it takes it out of
+/// the unsorted inbox.
+pub(crate) fn file_under(root: &KovanRoot, citekey: &str, concept: &str, as_project: bool) -> Result<(), String> {
+    let dir = root.paper_dir(citekey);
+    let mut config = match EntityConfig::load(&dir) {
+        Ok(c) => c,
+        Err(e) => return Err(format!("could not read {citekey:?}: {e}")),
+    };
+    let list = if as_project { &mut config.classification.projects } else { &mut config.classification.topics };
+    if !list.iter().any(|p| p == concept) {
+        list.push(concept.to_string());
+    }
+    config.classification.topics.retain(|t| t != crate::entity::UNSORTED);
+    match config.save(&dir) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(format!("could not file it: {e}")),
+    }
 }
 
 /// One paper's mindmap/literature card (§9). Author/year is a **display
@@ -789,6 +818,20 @@ fn literature_menu_item(
         .clicked()
     {
         *draft = Some((parent.to_string(), String::new()));
+        ui.close();
+    }
+}
+
+/// The "Add website/BibTeX here…" entry: asks for Ingest Website, filing under
+/// this concept.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn website_menu_item(ui: &mut egui::Ui, concept: &str, label: &str, project: bool, request: &mut Option<(String, bool)>) {
+    if ui
+        .button("Add website/BibTeX here\u{2026}")
+        .on_hover_text(format!("ingest a website and file it under {label}"))
+        .clicked()
+    {
+        *request = Some((concept.to_string(), project));
         ui.close();
     }
 }
@@ -2233,6 +2276,7 @@ impl MindmapState {
         let mut draft = self.subtopic_draft.take();
         let mut open_setup = false;
         let mut literature_draft = self.literature_draft.take();
+        let mut website_request: Option<(String, bool)> = None;
         let mut rename_draft = self.rename_draft.take();
         let mut move_draft = self.move_draft.take();
         let mut delete_draft = self.delete_draft.take();
@@ -2672,6 +2716,13 @@ impl MindmapState {
                                 &concept.title,
                                 &mut literature_draft,
                             );
+                            website_menu_item(
+                                ui,
+                                &concept.id.path,
+                                &concept.title,
+                                concept.kind == crate::runtime_graph::ConceptKind::Project,
+                                &mut website_request,
+                            );
                             // 2026-12-21: equations, written and listed here.
                             if let Some(k) = equation_kind(concept.kind) {
                                 equation_menu_item(ui, k, &concept.id.path, &concept.title, &mut equation_request);
@@ -2949,6 +3000,9 @@ impl MindmapState {
         }
         self.subtopic_draft = draft;
         self.literature_draft = literature_draft;
+        if let Some((concept, project)) = website_request {
+            action = Some(MindmapAction::IngestWebsite { concept, project });
+        }
         self.rename_draft = rename_draft;
         self.move_draft = move_draft;
         self.delete_draft = delete_draft;
@@ -3537,31 +3591,12 @@ impl MindmapState {
                 .iter()
                 .find(|c| c.path == concept)
                 .is_some_and(|c| c.kind == EntityKind::Project);
-            let dir = root.paper_dir(&citekey);
-            match EntityConfig::load(&dir) {
-                Ok(mut config) => {
-                    let list = if as_project {
-                        &mut config.classification.projects
-                    } else {
-                        &mut config.classification.topics
-                    };
-                    if !list.iter().any(|p| p == &concept) {
-                        list.push(concept.clone());
-                    }
-                    // Filing it anywhere real takes it out of the inbox.
-                    config
-                        .classification
-                        .topics
-                        .retain(|t| t != crate::entity::UNSORTED);
-                    match config.save(&dir) {
-                        Ok(()) => {
-                            self.message = format!("filed {citekey:?} under {concept:?}");
-                            filed = true;
-                        }
-                        Err(e) => self.message = format!("could not file it: {e}"),
-                    }
+            match file_under(root, &citekey, &concept, as_project) {
+                Ok(()) => {
+                    self.message = format!("filed {citekey:?} under {concept:?}");
+                    filed = true;
                 }
-                Err(e) => self.message = format!("could not read {citekey:?}: {e}"),
+                Err(e) => self.message = e,
             }
             self.literature_draft = None;
         }
@@ -4321,6 +4356,67 @@ mod tests {
         assert_eq!(drop_target(&targets, egui::pos2(250.0, 20.0), "loops/a", Topic).map(|t| t.1.as_str()), Some("loops/b"));
         assert_eq!(drop_target(&targets, egui::pos2(50.0, 20.0), "loops/a", Topic), None, "not on itself");
         assert_eq!(drop_target(&targets, egui::pos2(150.0, 20.0), "loops/a", Topic), None, "not between cards");
+    }
+
+    /// Maintainer, 2026-12-28: right-click a node, "Add website/BibTeX here…", and
+    /// the map asks for Ingest Website filing under that node. By pointer
+    /// events. `KOVAN_SHOT_DIR` takes a picture of the menu.
+    #[test]
+    fn a_node_menu_offers_add_website() {
+        let (_dir, root) = make_root();
+        for (path, title) in [("loops", "Loops"), ("loops/a", "Alpha")] {
+            EntityConfig::topic(path.rsplit('/').next().unwrap(), title).save(&root.topics_dir().join(path)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        state.set_current(Some(crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "loops")));
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let size = egui::vec2(1400.0, 900.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |events: Vec<egui::Event>, shot: bool| {
+            let mut action = None;
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    action = state.ui(ui, Some(&root), Some(&index), Some(&graph), None, None);
+                });
+            });
+            let texts: Vec<(String, egui::Pos2)> = out
+                .shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some((t.galley.job.text.clone(), t.galley.rect.translate(t.pos.to_vec2()).center())),
+                    _ => None,
+                })
+                .collect();
+            if let (Ok(d), true) = (std::env::var("KOVAN_SHOT_DIR"), shot) {
+                let bg = ctx.global_style().visuals.panel_fill;
+                shots.save(&ctx, out, size, bg, &std::path::Path::new(&d).join("mindmap-add-website.png"));
+            }
+            (action, texts)
+        };
+        let press = |at: egui::Pos2, button, pressed| {
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() },
+            ]
+        };
+        for _ in 0..3 {
+            frame(vec![], false);
+        }
+        let find = |texts: &[(String, egui::Pos2)], label: &str| {
+            texts.iter().rev().find(|(t, _)| t == label).map(|(_, p)| *p).unwrap_or_else(|| panic!("{label}: {texts:?}"))
+        };
+        let card = find(&frame(vec![], false).1, "Alpha");
+        frame(press(card, egui::PointerButton::Secondary, true), false);
+        frame(press(card, egui::PointerButton::Secondary, false), false);
+        frame(vec![], false);
+        let entry = find(&frame(vec![], true).1, "Add website/BibTeX here\u{2026}");
+        frame(press(entry, egui::PointerButton::Primary, true), false);
+        let (action, _) = frame(press(entry, egui::PointerButton::Primary, false), false);
+        assert!(matches!(action, Some(MindmapAction::IngestWebsite { concept, project: false }) if concept == "loops/a"));
     }
 
     /// Maintainer, 2026-12-21: right-click a concept, "Add equation

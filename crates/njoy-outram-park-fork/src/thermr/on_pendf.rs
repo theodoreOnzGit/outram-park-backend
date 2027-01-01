@@ -69,6 +69,9 @@ pub struct ThermrTables {
     /// THERMR's inelastic MF=3 (`mtref`) on the incident PENDF's grid,
     /// rounded as `tpend` writes it. `None` without an incident PENDF.
     pub inelastic_mf3: Option<Vec<(f64, f64)>>,
+    /// THERMR's MF=3 coherent-elastic column on the incident PENDF's grid,
+    /// after `tpend`; `None` without an incident PENDF or Bragg data.
+    pub coherent_elastic_mf3: Option<Vec<(f64, f64)>>,
     /// The cumulative Bragg `S(E)` table, `(E [eV], S [eV·b])`: `rdelas`'s
     /// on the incident PENDF, temperature-resolved without it. `None` without
     /// coherent elastic.
@@ -180,14 +183,23 @@ pub fn thermr_tables_lattice(
     let calcem = compute_iform0(&ii, natom, n_cosines, emax_ev, tol)?;
     // THERMR's MF=3 on the incident PENDF's grid (GitHub #865), for `mtref`
     // and, with incoherent elastic, for `mtei` (`iel`, GitHub #866).
-    let (mut inelastic_mf3, mut iel_mf3) = (None, None);
+    let (mut inelastic_mf3, mut iel_mf3, mut coh_mf3) = (None, None, None);
     if let Some(inc) = incident {
         use crate::thermr::mf3_grid;
         let (esi, xsi): (Vec<f64>, Vec<f64>) =
             calcem.records.iter().map(|r| (r.e_in_ev, r.cross_section_b)).unzip();
         let mut grid = mf3_grid::thermr_grid(&inc.elastic, emax_ev, &esi, &xsi, bragg_s.as_deref(), tol)?;
-        if let (Some(lat), None) = (lattice, bragg_s.as_ref()) {
-            let sc = mf3_grid::Sigcoh::builtin(lat, temp_k, emax_ev, natom)?;
+        // `coh`'s own column, which ACER walks for the Bragg edges (gh:#2249).
+        let sc = match (lattice, bragg_s.as_ref()) {
+            (_, Some(s_of_e)) => Some(mf3_grid::sigcoh_from_endf6(s_of_e, emax_ev)),
+            (Some(lat), None) => Some(mf3_grid::Sigcoh::builtin(lat, temp_k, emax_ev, natom)?),
+            (None, None) => None,
+        };
+        if let Some(sc) = &sc {
+            let column = mf3_grid::coherent_column(&inc.elastic, emax_ev, &esi, &xsi, sc, tol)?;
+            coh_mf3 = Some(mf3_grid::tpend_mf3(&column)?);
+        }
+        if let (Some(sc), None) = (&sc, bragg_s.as_ref()) {
             grid = mf3_grid::coh_with(&grid, &sc, emax_ev, tol).into_iter().map(|(e, z, _)| (e, z)).collect();
         }
         inelastic_mf3 = Some(mf3_grid::tpend_mf3(&grid)?);
@@ -208,6 +220,7 @@ pub fn thermr_tables_lattice(
         inelastic: calcem,
         incident: incident.cloned(),
         inelastic_mf3,
+        coherent_elastic_mf3: coh_mf3,
         coherent_elastic_s: bragg_s,
         incoherent_elastic: mf7.incoherent_elastic.clone(),
         incoherent_elastic_mf3: iel_mf3,

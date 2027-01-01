@@ -82,9 +82,12 @@ use outram_blender::mesh::Mesh;
 use crate::hash::HashMap;
 
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
+use outram_mc_libs::geometry::cell::{HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
+use outram_mc_libs::prelude::Tally;
 
 // Re-export the run-configuration and result types so a GUI/consumer needs only
 // `nee_soon::sim::*`, not a direct outram-mc-libs dependency.
@@ -190,14 +193,23 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
         nuclides.push(n);
     }
 
+    let names: Vec<&str> = order.iter().map(String::as_str).collect();
     let materials = specs
         .iter()
         .enumerate()
-        .map(|(i, s)| Material::from_components((i + 1) as i32, s.name.clone(), s
-                .nuclides
-                .iter()
-                .map(|(n, d)| NuclideComponent::new(index[n], *d))
-                .collect(), s.temperature_k))
+        .map(|(i, s)| {
+            let written = s.nuclides.iter().fold(
+                openmc::Material::new(&s.name).id((i + 1) as i32),
+                |m, (n, d)| m.add_nuclide(n, *d),
+            );
+            match written.bind_names(&names) {
+                Ok(mut m) => {
+                    m.temperature_kelvin = s.temperature_k;
+                    m
+                }
+                Err(e) => panic!("every name of the specs is in `order`: {e}"),
+            }
+        })
         .collect();
 
     Ok((nuclides, materials))
@@ -216,7 +228,7 @@ pub enum SimGeometry {
     /// sampling box and must overlap the fissile region.
     Csg {
         /// The `outram-mc-libs` CSG geometry (cells reference material indices).
-        geometry: Geometry,
+        geometry: openmc::Geometry,
         /// Initial source sampling box [cm].
         source: SourceBox,
     },
@@ -264,10 +276,70 @@ impl McSimSetup {
                     lower: source.lower,
                     upper: source.upper,
                 };
-                Ok(match outram_mc_libs::outrammc::Model::from_parts(geometry, &materials, src, &self.settings).run_tallied(&nuclides, tally) { Ok(r) => r, Err(e) => panic!("{e}") })
+                let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), outram_mc_libs::outrammc::Settings::from_keff(&self.settings, src));
+                model.materials = materials.clone();
+                Ok(match model.run_tallied(&nuclides, tally) { Ok(r) => r, Err(e) => panic!("{e}") })
             }
         }
     }
+}
+
+/// The exporter's cells as `openmc.Geometry`, each filled with material
+/// `material_idx`.
+///
+/// The exported body is the WHOLE model: nothing lies outside its surfaces, so
+/// they are vacuum boundaries. The export tags them Transmissive (it cannot
+/// know), and since gh:#699 a particle leaving through a Transmissive surface
+/// into no cell is a LOST particle (OpenMC `mark_as_lost`) that aborts the run
+/// past the lost-particle limit, instead of the silent leak it used to be.
+fn openmc_geometry_of(exported: &outram_mc_libs::prelude::Geometry, material_idx: usize) -> openmc::Geometry {
+    let surfaces: Vec<openmc::Surface> = exported
+        .surfaces
+        .iter()
+        .map(|surface| {
+            let mut surface = surface.clone();
+            match &mut surface {
+                SurfaceKind::XPlane(x) => x.bc = BoundaryType::Vacuum,
+                SurfaceKind::YPlane(x) => x.bc = BoundaryType::Vacuum,
+                SurfaceKind::ZPlane(x) => x.bc = BoundaryType::Vacuum,
+                SurfaceKind::Plane(x) => x.bc = BoundaryType::Vacuum,
+                SurfaceKind::Sphere(x) => x.bc = BoundaryType::Vacuum,
+                SurfaceKind::ZCylinder(x) => x.bc = BoundaryType::Vacuum,
+                _ => {}
+            }
+            openmc::Surface::from(surface)
+        })
+        .collect();
+    // One placeholder per index up to the body's own.
+    let materials: Vec<openmc::Material> = (0..=material_idx).map(|_| openmc::Material::new("")).collect();
+    let cells = exported
+        .cells
+        .iter()
+        .map(|cell| openmc::Cell::new(&materials[material_idx], region_of(&cell.region, &surfaces)))
+        .collect();
+    openmc::Geometry::new(cells).materials(&materials.iter().collect::<Vec<_>>())
+}
+
+/// The reverse-Polish region `tokens` as an `openmc.Region`.
+fn region_of(tokens: &[RegionToken], surfaces: &[openmc::Surface]) -> openmc::Region {
+    let mut stack: Vec<openmc::Region> = Vec::new();
+    for token in tokens {
+        let region = match token {
+            RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Inside } => -&surfaces[*surface_idx],
+            RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Outside } => !&surfaces[*surface_idx],
+            RegionToken::Intersection | RegionToken::Union => match (stack.pop(), stack.pop()) {
+                (Some(b), Some(a)) if matches!(token, RegionToken::Union) => a | b,
+                (Some(b), Some(a)) => a & b,
+                _ => panic!("the exporter wrote a region with a missing operand"),
+            },
+            RegionToken::Complement => match stack.pop() {
+                Some(a) => !a,
+                None => panic!("the exporter wrote a region with a missing operand"),
+            },
+        };
+        stack.push(region);
+    }
+    stack.pop().unwrap_or_else(openmc::Region::all)
 }
 
 /// Build a [`SimGeometry::Csg`] from an authored [`Mesh`], assigning
@@ -279,28 +351,7 @@ impl McSimSetup {
 /// (inflated slightly so it overlaps the body). Returns [`SimError::Export`] for
 /// a mesh that is not a fittable primitive (e.g. a non-convex solid).
 pub fn csg_from_mesh(mesh: &Mesh, material_idx: usize) -> Result<SimGeometry, SimError> {
-    let mut geometry = to_mc_geometry(mesh)?;
-    // Fill the exported placeholder cell with the requested material.
-    if let Some(cell) = geometry.cells.first_mut() {
-        cell.fill = CellFill::Material(material_idx);
-    }
-    // The exported body is the WHOLE model: nothing lies outside its surfaces, so
-    // they are vacuum boundaries. The export tags them Transmissive (it cannot
-    // know), and since gh:#699 a particle leaving through a Transmissive surface
-    // into no cell is a LOST particle (OpenMC `mark_as_lost`) that aborts the run
-    // past the lost-particle limit, instead of the silent leak it used to be.
-    for surface in &mut geometry.surfaces {
-        use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-        match surface {
-            SurfaceKind::XPlane(x) => x.bc = BoundaryType::Vacuum,
-            SurfaceKind::YPlane(x) => x.bc = BoundaryType::Vacuum,
-            SurfaceKind::ZPlane(x) => x.bc = BoundaryType::Vacuum,
-            SurfaceKind::Plane(x) => x.bc = BoundaryType::Vacuum,
-            SurfaceKind::Sphere(x) => x.bc = BoundaryType::Vacuum,
-            SurfaceKind::ZCylinder(x) => x.bc = BoundaryType::Vacuum,
-            _ => {}
-        }
-    }
+    let geometry = openmc_geometry_of(&to_mc_geometry(mesh)?, material_idx);
 
     // Source box = the mesh's bounding box (a fissile body sits inside it).
     let verts = mesh.positions();
@@ -353,6 +404,21 @@ pub fn tally_value(tally: &Tally, cell: usize, score: usize, n_active: u64) -> O
 mod tests {
     use super::*;
 
+    /// The mesh export's surfaces and regions survive the trip through
+    /// `openmc.Geometry`, with vacuum on every surface.
+    #[test]
+    fn openmc_geometry_of_keeps_the_exported_surfaces_and_region() {
+        for mesh in [outram_blender::primitives::cube(4.0), outram_blender::primitives::uv_sphere(32, 16, 8.7407)] {
+            let exported = to_mc_geometry(&mesh).expect("exports");
+            let lowered = openmc_geometry_of(&exported, 0).lower().geometry;
+            assert_eq!(format!("{:?}", lowered.cells[0].region), format!("{:?}", exported.cells[0].region));
+            assert_eq!(lowered.surfaces.len(), exported.surfaces.len());
+            for (ours, theirs) in lowered.surfaces.iter().zip(&exported.surfaces) {
+                assert_eq!(format!("{ours:?}"), format!("{theirs:?}").replace("Transmissive", "Vacuum"));
+            }
+        }
+    }
+
     /// V&V — the atom-density conversion matches the Godiva HEU U-235 number
     /// density. Methodology: pure U-235 metal component, ρ_eff for the U-235
     /// weight in HEU. Here we check the formula against a known pure-isotope
@@ -390,6 +456,14 @@ mod tests {
         let o16_in_fuel = materials[0].components[1].nuclide_idx;
         let o16_in_mod = materials[1].components[1].nuclide_idx;
         assert_eq!(o16_in_fuel, o16_in_mod, "shared nuclide has one index");
+        // gh:#2234: written by name, the densities, ids and temperatures
+        // are the spec's to the bit.
+        for (i, (spec, m)) in specs.iter().zip(&materials).enumerate() {
+            assert_eq!((m.id, m.temperature_kelvin.to_bits()), (i as i32 + 1, spec.temperature_k.to_bits()));
+            for ((_, d), c) in spec.nuclides.iter().zip(&m.components) {
+                assert_eq!(c.atom_density.to_bits(), d.to_bits());
+            }
+        }
     }
 
     /// An empty material list is rejected.

@@ -254,10 +254,10 @@ fn reflective_concentric_shells_do_not_leak() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = |id| Material::from_components(id, "HEU", vec![
+    let heu = |id| Material { id, components: vec![
             NuclideComponent::new(0, 4.4994e-2),
             NuclideComponent::new(1, 2.4984e-3),
-        ], 293.6);
+        ], temperature_kelvin: 293.6, ..Material::new("HEU") };
     let materials = vec![heu(1), heu(2), heu(3), heu(4)];
 
     let geom = concentric_shells();

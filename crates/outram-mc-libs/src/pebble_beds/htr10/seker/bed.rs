@@ -51,6 +51,8 @@ pub struct BedMaterials {
     pub graphite: Material,
     /// Boronated carbon brick.
     pub brick: Material,
+    /// The temperature every cell of the bed is set to.
+    pub temperature: ThermodynamicTemperature,
 }
 
 impl BedMaterials {
@@ -78,7 +80,7 @@ impl BedMaterials {
                 Some(Moderator::SiliconCarbide) => &["c_Si_in_SiC", "c_C_in_SiC"],
                 Some(_) | None => &[],
             };
-            let material = resolved.to_outrammc(t).0;
+            let material = resolved.to_outrammc().0;
             Ok(tables.iter().fold(material, |material, table| material.add_s_alpha_beta(table)))
         };
         Ok(Self {
@@ -91,7 +93,13 @@ impl BedMaterials {
             helium: make(&m.helium)?,
             graphite: make(&r.graphite)?,
             brick: make(&r.brick)?,
+            temperature: t,
         })
+    }
+
+    /// A cell of `material` at the bed's temperature.
+    fn cell(&self, material: &Material, region: impl Into<Region>) -> Cell {
+        Cell::new(material, region.into()).temperature(self.temperature)
     }
 
     fn all(&self) -> [&Material; 9] {
@@ -121,19 +129,21 @@ fn sphere_at(c: [f64; 3], r: f64) -> Surface {
 }
 
 /// A fuel ball at the origin: the TRISO particles, whole ones only, in a
-/// cubic lattice over the fuel zone, delta tracked, inside the shell.
-fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials) -> Result<Universe, ModelError> {
+/// cubic lattice over the fuel zone, inside the shell. `zone` makes the fuel
+/// zone's universe, and so chooses how it is tracked: [`Universe::dh`] (delta)
+/// or [`Universe::new`] (surface).
+fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials, zone_of: fn(Vec<Cell>) -> Universe) -> Result<Universe, ModelError> {
     let r = TrisoRadii::HTR10;
     let [s0, s1, s2, s3, s4] = [r.kernel, r.buffer, r.ipyc, r.sic, r.opyc].map(|r| sphere_at([0.0; 3], r));
     let particle = Universe::new(alloc::vec![
-        Cell::new(&m.uo2, -&s0),
-        Cell::new(&m.buffer, !&s0 & -&s1),
-        Cell::new(&m.pyc, !&s1 & -&s2),
-        Cell::new(&m.sic, !&s2 & -&s3),
-        Cell::new(&m.pyc, !&s3 & -&s4),
-        Cell::new(&m.matrix, !&s4),
+        m.cell(&m.uo2, -&s0),
+        m.cell(&m.buffer, !&s0 & -&s1),
+        m.cell(&m.pyc, !&s1 & -&s2),
+        m.cell(&m.sic, !&s2 & -&s3),
+        m.cell(&m.pyc, !&s3 & -&s4),
+        m.cell(&m.matrix, !&s4),
     ]);
-    let matrix = Universe::new(alloc::vec![Cell::new(&m.matrix, Region::all())]);
+    let matrix = Universe::new(alloc::vec![m.cell(&m.matrix, Region::all())]);
 
     let shape = Sphere::radius(centimetres(r.opyc)).filled_with(recipes.matrix.clone());
     let zone = Sphere::radius(centimetres(FUEL_ZONE_R_CM));
@@ -160,10 +170,10 @@ fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials) -> Result<Universe, M
         .collect();
     let particles = RectLattice::from_cm(lower, [pitch; 3], planes).outer(&matrix);
     let fuel_zone = sphere_at([0.0; 3], FUEL_ZONE_R_CM);
-    let zone_universe = Universe::dh(alloc::vec![Cell::new(&particles, Region::all())]);
+    let zone_universe = zone_of(alloc::vec![Cell::new(&particles, Region::all())]);
     Ok(Universe::new(alloc::vec![
         Cell::new(&zone_universe, -&fuel_zone),
-        Cell::new(&m.shell, !&fuel_zone),
+        m.cell(&m.shell, !&fuel_zone),
     ]))
 }
 
@@ -188,12 +198,34 @@ fn tile_pieces(recipes: &layer::Materials) -> Result<Vec<PieceGeom>, ModelError>
 
 /// Şeker's bed of `layers` layers in the HTR-10 core, with the simplified
 /// reflector of tutorial 8 (see the module documentation of [`super`]).
+/// **The fuel zones are delta tracked** (a `dh` universe);
+/// [`bed_surface_tracked`] is the same bed tracked surface by surface.
 ///
 /// # Errors
 ///
 /// A fuel zone the TRISO particles do not fit, or a tile whose balls are not
 /// spheres.
 pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Result<SekerBed, ModelError> {
+    bed_with(m, recipes, layers, Universe::dh)
+}
+
+/// [`bed`] with the fuel zones as ordinary universes, so every particle
+/// surface is tracked. This is the version for bit parity with OpenMC, which
+/// has no `dh` universe: it can be written as `model.xml`. Slower than [`bed`].
+///
+/// # Errors
+///
+/// As [`bed`].
+pub fn bed_surface_tracked(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Result<SekerBed, ModelError> {
+    bed_with(m, recipes, layers, Universe::new)
+}
+
+fn bed_with(
+    m: &BedMaterials,
+    recipes: &layer::Materials,
+    layers: usize,
+    zone_of: fn(Vec<Cell>) -> Universe,
+) -> Result<SekerBed, ModelError> {
     let r = 0.5 * BALL_DIAMETER_CM;
     let hopper = Hopper::new(centimetres(super::CORE_RADIUS_CM), centimetres(super::CAVITY_HEIGHT_CM))
         .conical_floor(centimetres(super::CONE_HEIGHT_CM), centimetres(super::TUBE_RADIUS_CM))
@@ -203,8 +235,8 @@ pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Resul
     let owned: Vec<[f64; 3]> = pieces.iter().take(own_sites().len()).map(|p| p.local).collect();
     let layout = BedLayout::compute(hopper, owned, r, pitch_cm(), height_cm(), FUEL_BALL_FRACTION, bed_top);
 
-    let fuel = fuel_ball(m, recipes)?;
-    let moderator = Universe::new(alloc::vec![Cell::new(&m.shell, Region::all())]);
+    let fuel = fuel_ball(m, recipes, zone_of)?;
+    let moderator = Universe::new(alloc::vec![m.cell(&m.shell, Region::all())]);
     let spheres: Vec<Surface> = pieces.iter().map(|p| sphere_at(p.local, r)).collect();
 
     // One universe per distinct state of a tile's sites (absent, moderator,
@@ -220,7 +252,7 @@ pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Resul
             cells.push(Cell::new(ball, -sphere).translation_at(Position::new(p.local[0], p.local[1], p.local[2])));
             helium = helium & !sphere;
         }
-        cells.push(Cell::new(&m.helium, helium));
+        cells.push(m.cell(&m.helium, helium));
         Universe::new(cells)
     };
     let mut states: Vec<Vec<u8>> = alloc::vec![alloc::vec![0; pieces.len()]];
@@ -263,7 +295,7 @@ pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Resul
         }
         levels.push(plane);
     }
-    let helium_everywhere = Universe::new(alloc::vec![Cell::new(&m.helium, Region::all())]);
+    let helium_everywhere = Universe::new(alloc::vec![m.cell(&m.helium, Region::all())]);
     let core = HexLattice::stacked_from_cm(
         [0.0, 0.0, layout.lattice_centre_z()],
         [pitch_cm(), height_cm()],
@@ -296,8 +328,8 @@ pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Resul
     let brick = !&bottom & -&top & -&brick_side;
     let root = alloc::vec![
         Cell::new(&core, cavity.clone()),
-        Cell::new(&m.graphite, !cavity & graphite.clone()),
-        Cell::new(&m.brick, !graphite & brick),
+        m.cell(&m.graphite, !cavity & graphite.clone()),
+        m.cell(&m.brick, !graphite & brick),
     ];
     let geometry = Geometry::new(root).materials(&m.all());
 

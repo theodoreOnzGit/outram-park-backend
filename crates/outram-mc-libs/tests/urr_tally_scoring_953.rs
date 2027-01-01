@@ -30,6 +30,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use njoy_outram_park_fork::endf::tape::Tape;
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::material::material::{urr_xi, Material, NuclideComponent};
@@ -56,7 +59,7 @@ fn fixture() -> Option<(Nuclide, Nuclide)> {
 }
 
 fn mat() -> Material {
-    Material::from_components(1, "U238", vec![NuclideComponent::new(0, N_DENS)], TEMP_K)
+    named_material_in(&["U238"], 1, "U238", &[("U238", N_DENS)], TEMP_K)
 }
 
 #[test]

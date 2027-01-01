@@ -1540,13 +1540,34 @@ python api as closely as possible." Binds `outram-mc-libs` and
   paths.
 - **Here that API is `outrammc`** (see "The short API: `outrammc`").
 
+### The one exception: temperature is set on cells only
+
+**Maintainer direction, 2026-12-27:** "I want material temperatures to be
+defined in cell only, not in material", and "this is the only exception,
+because I don't want two temperatures, it was confusing when I used OpenMC".
+
+- `openmc::Material` takes no temperature. A region's temperature is
+  `openmc::Cell::temperature`; a cell without one takes
+  `settings.temperature.default_kelvin`.
+- Do not add a second way to set it on the user-facing API. The index-based
+  transport material keeps its `temperature_kelvin` field, which lowering
+  fills from the cells.
+- **In the XML input decks we produce it is the only documented difference**
+  from OpenMC's (maintainer, same day: "no where else shld it differ ... in
+  terms of the XML input decks produced, not the api"). A temperature is
+  written on cells, never on materials; any other difference in a deck is a
+  defect. A model the decks cannot express is refused, not written
+  approximately.
+- Status: being carried out under gh:#2234; `openmc::Material::temperature`
+  still exists until its callers are moved.
+
 ## The short API: `outrammc` (2026-12-23)
 
 Maintainer: trim the verbosity, make the API read like OpenMC's Python one, and
 use it inside the crate too. Use these in new code:
 
 - **Run a CSG k-eigenvalue problem only through `outrammc::Model`**
-  (`from_parts(..)` or `new(geometry, settings)`, then `run`, `run_tallied`,
+  (`new(geometry, settings)`, `from_xml` or `from_model_xml`, then `run`, `run_tallied`,
   `run_with_progress` or `run_full`). Every `run*` returns
   `Result<KeffResult, EmptyFissionBank>`; a dead fission source or too many
   lost particles is an `Err`, where OpenMC aborts. The old `run_keff_csg*`
@@ -1560,6 +1581,9 @@ use it inside the crate too. Use these in new code:
   is not yet fast:** flights still stop at every surface
   (`delta_tracking::handoff`). `set_dh_tracking` takes a `DhTreatment`; only
   `DeltaTracking` runs in the CSG transport, the rest return an error.
+- ~~`Model::from_parts` / `from_geometry`~~ **are crate-private since
+  2026-12-29 (gh:#2234).** Outside the crate a model is built from an
+  `openmc.Geometry` or from XML; `model.materials` may then be replaced.
 - **Fixed source and multigroup** also go through `Model`
   (`run_fixed_source`, `run_mg`).
 - **Regions:** `inside(i) & outside(j)`, `|`, `!`, then `.tokens()`

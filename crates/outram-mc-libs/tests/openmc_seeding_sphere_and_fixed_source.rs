@@ -33,13 +33,13 @@
 //! See the `println!` lines (`--nocapture`) and the 2026-11-11 run recorded in
 //! the commit message.
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
@@ -58,10 +58,7 @@ const SEED: u64 = 20261111;
 
 fn heu() -> (Material, Vec<Nuclide>) {
     (
-        Material::from_components(1, "HEU", vec![
-                NuclideComponent::new(0, 4.4994e-2),
-                NuclideComponent::new(1, 2.4984e-3),
-            ], 293.6),
+        named_material_in(&["U235", "U238"], 1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6),
         vec![
             Nuclide::from_core("U235").expect("U235 in CORE"),
             Nuclide::from_core("U238").expect("U238 in CORE"),
@@ -130,17 +127,12 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
 /// FixedSource seed layout (methodology item 2).
 #[test]
 fn fixed_source_samples_on_openmc_source_stream_seeds() {
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = outram_mc_libs::vv::one_sphere_geometry(50.0, BoundaryType::Vacuum, None, None);
     let (lo, hi) = (Position::new(-2.0, -3.0, -4.0), Position::new(2.0, 3.0, 4.0));
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
     let st = outram_mc_libs::outrammc::Settings::fixed_source(3, 2).seed(SEED);
     let mut rec = TrackRecorder::new(100, 100);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(st.clone()).with_source(src.clone()).run_fixed_source_traced(&[], None, Some(&mut rec), None, None);
+    openmc::Model::new(geom.clone(), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(st.clone()).with_source(src.clone()).run_fixed_source_traced(&[], None, Some(&mut rec), None, None);
     assert_eq!(rec.tracks.len(), 6);
     for (p, t) in rec.tracks.iter().enumerate() {
         let mut seed = init_particle_seeds(p as i64 + 1, SEED as i64, DEFAULT_STRIDE)[STREAM_SOURCE];

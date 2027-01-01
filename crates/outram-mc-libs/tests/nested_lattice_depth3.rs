@@ -64,13 +64,10 @@
 //! outside the sphere, so probe points near the tile corners land in coolant at
 //! depth 2 and the descent looks broken when it is not.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 
 const BOX_HALF: f64 = 2.0; // root box half-width
 const OUTER_PITCH: f64 = 2.0; // lattice 0 cell size  (2x2x2 over [-2, 2])
@@ -90,53 +87,30 @@ const MAT_COOLANT: usize = 2;
 
 /// Build the three-level geometry described in the module docs.
 fn depth3_geometry() -> Geometry {
-    let surfaces = vec![
-        // 0: TRISO kernel, in the innermost universe's local frame
-        SurfaceKind::sphere(0.0, 0.0, 0.0, KERNEL_R, BoundaryType::Transmissive),
-        // 1: pebble surface, in the mid universe's local frame
-        SurfaceKind::sphere(0.0, 0.0, 0.0, PEBBLE_R, BoundaryType::Transmissive),
-        // 2..7: the reflective root box
-        SurfaceKind::x_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::x_plane(BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-BOX_HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(BOX_HALF, BoundaryType::Reflective),
-    ];
-
-
-    // Root box: outside the low planes, inside the high ones.
-    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
-
-    // LEVEL 0 — root cell filled by the outer lattice.
-    let root = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
-
-    // LEVEL 1 — the "pebble": inside the sphere is ANOTHER LATTICE. This is the
-    // cell that makes the test depth 3 rather than depth 2.
-    let pebble_interior = Cell::fill(2, inside(1).tokens(), CellFill::Lattice(1), Position::ZERO);
-    let coolant = Cell::material(3, outside(1).tokens(), MAT_COOLANT, 293.6);
-
-    // LEVEL 2 — the "TRISO" leaf.
-    let kernel = Cell::material(4, inside(0).tokens(), MAT_KERNEL, 293.6);
-    let matrix = Cell::material(5, outside(0).tokens(), MAT_MATRIX, 293.6);
-
-    let outer_lattice = RectLattice::new(0, [2, 2, 2], Position::new(-BOX_HALF, -BOX_HALF, -BOX_HALF), [OUTER_PITCH, OUTER_PITCH, OUTER_PITCH], vec![1; 8]).outer(1);
-    let inner_lattice = RectLattice {
-        id: 1,
-        n: [2, 2, 2],
-        lower_left: Position::new(-INNER_HALF, -INNER_HALF, -INNER_HALF),
-        pitch: [INNER_PITCH, INNER_PITCH, INNER_PITCH],
-        universes: vec![2; 8],
-        // Anything inside the pebble but outside the inner lattice bounds is
-        // matrix — the same role `outer` plays in the real TRISO model.
-        outer: Some(2),
+    let fills: Vec<openmc::Material> =
+        (0..=MAT_COOLANT.max(MAT_KERNEL).max(MAT_MATRIX)).map(|i| openmc::Material::new(&format!("m{i}"))).collect();
+    let kernel_s = openmc::Sphere(openmc::cm_exact(KERNEL_R));
+    let pebble_s = openmc::Sphere(openmc::cm_exact(PEBBLE_R));
+    let [x0, x1] = [-BOX_HALF, BOX_HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-BOX_HALF, BOX_HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-BOX_HALF, BOX_HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, i: usize, region| openmc::Cell::new(&fills[i], region).id(id).temperature(t);
+    let particle = openmc::Universe::new(vec![cell(4, MAT_KERNEL, -&kernel_s), cell(5, MAT_MATRIX, !&kernel_s)]).id(2);
+    let tiles = |u: &openmc::Universe| {
+        let row = vec![u.clone(), u.clone()];
+        vec![vec![row.clone(), row.clone()], vec![row.clone(), row]]
     };
-
-    Geometry::new(surfaces, vec![root, pebble_interior, coolant, kernel, matrix], vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-            Universe::new(2, vec![3, 4]),
-        ], vec![Lattice::Rect(outer_lattice), Lattice::Rect(inner_lattice)], 0)
+    let inner = openmc::RectLattice::from_cm([-INNER_HALF; 3], [INNER_PITCH; 3], tiles(&particle)).outer(&particle);
+    let pebble = openmc::Universe::new(vec![
+        openmc::Cell::new(&inner, -&pebble_s).id(2),
+        cell(3, MAT_COOLANT, !&pebble_s),
+    ])
+    .id(1);
+    let outer_lattice = openmc::RectLattice::from_cm([-BOX_HALF; 3], [OUTER_PITCH; 3], tiles(&pebble)).outer(&pebble);
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let materials: Vec<&openmc::Material> = fills.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&outer_lattice, walls).id(1)]).materials(&materials).lower().geometry
 }
 
 /// **The headline check: `locate` must descend THREE levels.**

@@ -22,12 +22,9 @@
 //! Printed with `--nocapture`; the shielded-room measurement is in
 //! `verification_and_validation/stats_epic_493/497_learned_importance.md`.
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
@@ -39,13 +36,8 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 const N_BATCHES: usize = 10;
 const N_PER_SEED: usize = 20_000;
 
-fn void_sphere() -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 6.0, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+fn void_sphere() -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(6.0, BoundaryType::Vacuum, None, None)
 }
 
 fn analog_box() -> FixedSource {
@@ -82,7 +74,7 @@ fn arm(src: &FixedSource, seed0: u64) -> Vec<f64> {
         .map(|s| {
             let mut t = tally();
             let settings = { assert_eq!((N_PER_SEED) % (N_BATCHES), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((N_PER_SEED) / (N_BATCHES), N_BATCHES).seed(seed0 + 1_000_003 * s) };
-            outram_mc_libs::outrammc::Model::from_geometry(&void_sphere(), &[]).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&[], Some(&mut t));
+            openmc::Model::new(void_sphere(), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&[], Some(&mut t));
             t.bins[0].mean(N_BATCHES as u64) / (N_PER_SEED / N_BATCHES) as f64
         })
         .collect()

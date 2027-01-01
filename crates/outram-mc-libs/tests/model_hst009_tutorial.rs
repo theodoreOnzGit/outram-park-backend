@@ -21,11 +21,18 @@
 //! - H-1 carries the H in H2O law in the solution and the reflector, and
 //!   nothing else carries a law.
 //!
-//! # Results (2026-10-18)
+//! # Results
 //!
-//! Passes: three surfaces and three cells identical; of the 14 (nuclide,
-//! density) pairs, 11 bit-identical and 3 one ulp off (U-236 and F-19 in
-//! the solution, Mn-55 in the tank); H in H2O on H-1 only.
+//! ~~2026-10-18: 11 of the 14 pairs bit-identical, 3 one ulp off (U-236 and
+//! F-19 in the solution, Mn-55 in the tank).~~ **CHANGED 2026-12-28:** passes
+//! with three surfaces and three cells identical; of the 14 (nuclide,
+//! density) pairs, 10 bit-identical and 4 one ulp off (U-235, F-19 and U-236
+//! in the solution, Mn-55 in the tank); H in H2O on H-1 only.
+//!
+//! U-235 joined the list when `vv::hst009` began storing its densities as
+//! OpenMC stores a `"sum"` density, x / S * S (`eb1e869c8`, gh:#2234): its
+//! value moved from 1.6626e-3 to 1.6625999999999998e-3, 1.3e-16 relative.
+//! This builder keeps the number as typed.
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
@@ -145,7 +152,8 @@ fn tutorial_hst009_lowers_to_the_vv_model() {
         // CHANGED 2026-12-19: ~~["U236", "F19", "Mn55"]~~. Same three nuclides;
         // the list follows `hst009::NUCLIDES` order, which the OpenMC track-parity
         // work (e3166ea53, 5694a3c2f) rearranged to OpenMC's order.
-        ["F19", "U236", "Mn55"],
+        // CHANGED 2026-12-28: U235 added, see "Results" above.
+        ["U235", "F19", "U236", "Mn55"],
         "the measured set; a change is a finding"
     );
     for k in &a.nuclides {

@@ -35,6 +35,20 @@ pub enum Elastic {
     Coherent(Coherent),
     Incoherent(Incoherent),
     Mixed(Coherent, Incoherent),
+    /// Analytic incoherent elastic from the ENDF file (OpenMC's
+    /// `IncoherentElastic` with `IncoherentElasticAE`).
+    IncoherentEndf(IncoherentAnalytic),
+    /// Coherent plus analytic incoherent, both from the ENDF file
+    /// (`Sum` with `MixedElasticAE`).
+    MixedEndf(Coherent, IncoherentAnalytic),
+}
+
+/// Characteristic bound cross section \[barn\] and Debye-Waller integral
+/// \[1/eV\] of incoherent elastic scattering.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IncoherentAnalytic {
+    pub bound_xs: f64,
+    pub debye_waller: f64,
 }
 
 /// The inelastic secondary distribution.
@@ -317,6 +331,17 @@ fn incoherent_distribution(g: &mut GroupBuilder, i: &Incoherent) {
     matrix(g, "mu_out", &i.mu_out);
 }
 
+fn analytic_xs(g: &mut GroupBuilder, name: &str, a: &IncoherentAnalytic) {
+    g.create_dataset(name)
+        .with_f64_data(&[a.bound_xs, a.debye_waller])
+        .set_attr("type", ascii("IncoherentElastic"));
+}
+
+fn analytic_distribution(g: &mut GroupBuilder, a: &IncoherentAnalytic) {
+    g.set_attr("type", ascii("incoherent_elastic"));
+    g.create_dataset("debye_waller").with_f64_data(&[a.debye_waller]).with_shape(&[]);
+}
+
 fn write_elastic(t: &mut GroupBuilder, elastic: &Elastic) {
     let mut rx = t.create_group("elastic");
     match elastic {
@@ -328,6 +353,15 @@ fn write_elastic(t: &mut GroupBuilder, elastic: &Elastic) {
             sum.set_attr("n", AttrValue::I64(2));
             coherent_xs(&mut sum, "func_1", c);
             i.xs.write(&mut sum, "func_2");
+            rx.add_group(sum.finish());
+        }
+        Elastic::IncoherentEndf(a) => analytic_xs(&mut rx, "xs", a),
+        Elastic::MixedEndf(c, a) => {
+            let mut sum = rx.create_group("xs");
+            sum.set_attr("type", ascii("Sum"));
+            sum.set_attr("n", AttrValue::I64(2));
+            coherent_xs(&mut sum, "func_1", c);
+            analytic_xs(&mut sum, "func_2", a);
             rx.add_group(sum.finish());
         }
     }
@@ -342,6 +376,16 @@ fn write_elastic(t: &mut GroupBuilder, elastic: &Elastic) {
             d.add_group(g.finish());
             let mut g = d.create_group("incoherent");
             incoherent_distribution(&mut g, i);
+            d.add_group(g.finish());
+        }
+        Elastic::IncoherentEndf(a) => analytic_distribution(&mut d, a),
+        Elastic::MixedEndf(c, a) => {
+            d.set_attr("type", ascii("mixed_elastic"));
+            let mut g = d.create_group("coherent");
+            coherent_distribution(&mut g, c);
+            d.add_group(g.finish());
+            let mut g = d.create_group("incoherent");
+            analytic_distribution(&mut g, a);
             d.add_group(g.finish());
         }
     }

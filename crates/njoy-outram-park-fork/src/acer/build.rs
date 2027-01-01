@@ -61,6 +61,16 @@ const EMEV: f64 = 1.0e6;
 /// `acelod`'s `eps` (`acefc.f90`, `real(kr),parameter::eps=1.e-10_kr`), the
 /// relative slack in its threshold-index search.
 const SIG_EPS: f64 = 1.0e-10;
+
+/// A [`Gety1`](crate::endf::gety1::Gety1) over lin-lin `pairs`.
+fn gety1_of(pairs: &[(f64, f64)]) -> crate::endf::gety1::Gety1 {
+    let n = pairs.len();
+    crate::endf::gety1::Gety1::new(&crate::endf::records::Tab1 {
+        head: crate::endf::records::Cont { c1: 0.0, c2: 0.0, l1: 0, l2: 0, n1: 1, n2: n as i32 },
+        interp: vec![(n as u32, 2)],
+        pairs: pairs.to_vec(),
+    })
+}
 /// `unionx`'s `eps` (`acefc.f90:1096`): its first grid point is read at
 /// `E*(1+eps)`.
 const UNIONX_EPS: f64 = 1.0e-10;
@@ -512,6 +522,12 @@ impl AceTable {
         // 0 K table (no PURR) carries 84.
         let mt4_has_mf12 = mt4_has_mf12 || urr.is_some_and(|t| t.inelastic_competition == 4);
         let has_partial_fission = present.iter().any(|&m| matches!(m, 19 | 20 | 21 | 38));
+        // The same `mf12s` rule keeps MT=3 (`acefc.f90:1713`): Yb-172's
+        // capture-and-inelastic photons are on MF=12/MT=3 (gh:#2249).
+        let mt3_has_mf12 = photons.is_some_and(|p| {
+            p.iter()
+                .any(|e| e.mtrp / 1000 == 3 && matches!(e.sigp, SigP::Yield { mftype: 12, .. }))
+        });
 
         // CAN the partial fission channels actually replace MT=18 here?
         //
@@ -568,7 +584,9 @@ impl AceTable {
             .sections
             .iter()
             .filter(|s| {
-                role_of(i32::from(s.mt), mt4_has_mf12, mt19, has_partial_fission) == Role::Partial
+                (mt3_has_mf12 && i32::from(s.mt) == 3)
+                    || role_of(i32::from(s.mt), mt4_has_mf12, mt19, has_partial_fission)
+                        == Role::Partial
             })
             .collect();
         // A kept MT=3/MT=4 is stored after every other reaction: `acelod`
@@ -659,19 +677,32 @@ impl AceTable {
             .iter()
             .zip(partial_xs.iter_mut())
             .map(|(sec, xs)| {
-                let t = crate::endf::records::Tab1 {
-                    head: crate::endf::records::Cont {
-                        c1: 0.0,
-                        c2: 0.0,
-                        l1: 0,
-                        l2: 0,
-                        n1: 1,
-                        n2: sec.pairs.len() as i32,
-                    },
-                    interp: vec![(sec.pairs.len() as u32, 2)],
-                    pairs: sec.pairs.clone(),
+                // `acelod` reads the section `unionx` rewrote on the union
+                // grid, not the PENDF's own points (`acefc.f90:1772-1830`):
+                // for a section that is zero everywhere the two thresholds
+                // differ (MT=444 of the neutron target, gh:#2249).
+                let thresh = if matches!(i32::from(sec.mt), 2 | 3 | 102 | 301 | 444) {
+                    egrid[0]
+                } else {
+                    gety1_of(&sec.pairs).get(0.0).xnext
                 };
-                let mut g = crate::endf::gety1::Gety1::new(&t);
+                // `unionx` writes 0 at a section's first point when that is
+                // not the first of the union grid (`:1800`), whatever the
+                // PENDF holds there: Ag-118m1's MT=4 is 28.17 b (gh:#2249).
+                if let Some(first) = egrid.iter().position(|&e| e >= (1.0 - SIG_EPS) * thresh) {
+                    if first > 0 {
+                        if let Some(v) = xs.get_mut(first) {
+                            *v = 0.0;
+                        }
+                    }
+                }
+                let union: Vec<(f64, f64)> = egrid
+                    .iter()
+                    .zip(xs.iter())
+                    .filter(|(&e, _)| e >= (1.0 - SIG_EPS) * thresh)
+                    .map(|(&e, &y)| (e, y))
+                    .collect();
+                let mut g = gety1_of(if union.is_empty() { &sec.pairs } else { &union });
                 let enext = g.get(0.0).xnext;
                 let mut j = nes; // 1-based
                 while j >= 1 && enext <= (1.0 + SIG_EPS) * egrid[j - 1] {
@@ -709,7 +740,9 @@ impl AceTable {
             // `acelod` adds to the total only `mth <= 200` or `>= 600`
             // (`acefc.f90:5655-5663`), so 444 does not, nor GASPR's 203-207
             // (gh:#1369, test 13).
-            let in_total = !(201..=599).contains(&mt) && contributes_to_total(mt, &present);
+            // A kept MT=3 is a sum of the others, stored for its photons.
+            let in_total =
+                mt != 3 && !(201..=599).contains(&mt) && contributes_to_total(mt, &present);
             for j in 0..nes {
                 if in_total {
                     total[j] += partial_xs[k][j];

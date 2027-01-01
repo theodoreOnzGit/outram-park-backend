@@ -205,6 +205,10 @@ Code: `src/physics/delta_tracking/temperature_cover.rs`; tests:
 `tests/majorant_temperature_cover.rs`, plus unit tests in the module and
 `src/model/advanced.rs`. Raw logs are not committed (private scratch).
 
+**2026-12-29:** the four data-level tests in that file (nine-temperature
+audits) are `#[ignore]`d, being over 15 minutes (maintainer: set aside for
+now). The unit-level test there still runs; run the others with `--ignored`.
+
 ## 6. Construction
 
 Maintainer direction (#945, 2026-10-17): "chebyshev polynomial to cover logE

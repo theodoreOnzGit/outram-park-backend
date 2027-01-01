@@ -124,6 +124,7 @@ impl RungBuilder for Builder {
         let bound = self.0.finish(&model::materials())?;
         let phys = sim::Physics {
             geometry: model::build_geometry(),
+            watch: crate::mc_demo::csgrung::watch_base(model::openmc_geometry()),
             materials: bound.materials,
             nuclides: bound.nuclides,
             birth: sim::Birth::Cube { half: model::HALF_CM },
@@ -219,6 +220,7 @@ pub(crate) mod tests {
         let bound = load(Tier::Exact, &model::materials());
         let phys = sim::Physics {
             geometry: model::build_geometry(),
+            watch: crate::mc_demo::csgrung::watch_base(model::openmc_geometry()),
             materials: bound.materials,
             nuclides: bound.nuclides,
             birth: sim::Birth::Cube { half: model::HALF_CM },

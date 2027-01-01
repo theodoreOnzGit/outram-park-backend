@@ -13,7 +13,6 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use super::{uniform_in_sphere, CsgModel, ThermalLaw, LEAPR_H_IN_H2O};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -75,8 +74,8 @@ impl CsgModel for Hst009 {
     fn materials() -> Vec<Material> {
         model::materials()
     }
-    fn geometry() -> Geometry {
-        model::geometry()
+    fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry {
+        model::openmc_geometry()
     }
     fn source_box() -> SourceBox {
         model::source_box()

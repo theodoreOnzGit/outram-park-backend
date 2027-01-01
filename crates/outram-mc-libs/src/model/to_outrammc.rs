@@ -8,7 +8,6 @@
 use crate::nostd_prelude::*;
 
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
-use uom::si::f64::ThermodynamicTemperature;
 
 use super::material::to_atoms_per_barn_cm;
 use super::model::AssembledModel;
@@ -26,26 +25,29 @@ impl AssembledModel {
     /// [`AssembledModel::source_box`].
     ///
     /// Not carried over: the presets, the stationarity watcher and the
-    /// diagnostics of `keff`. `settings` are used as given.
+    /// diagnostics of `keff`. `settings` are used as given. The geometry is
+    /// the one assembled: an edit made to the public `geometry` field
+    /// afterwards is not carried over.
     #[must_use]
     pub fn to_model(&self, nuclides: &[Nuclide], settings: &KeffSettings) -> crate::outrammc::Model {
-        crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source_box, settings)
+        let settings = crate::outrammc::Settings::from_keff(settings, self.source_box);
+        crate::outrammc::Model::new(self.source_geometry.clone(), settings)
+            .with_transport_materials(&self.materials)
             .majorants(&self.majorants(nuclides))
     }
 }
 
 impl ResolvedMaterial {
-    /// This material as an [`outrammc::Material`](crate::outrammc::Material) at
-    /// `temperature`, and the thermal scattering laws it needs as `(nuclide
+    /// This material as an [`outrammc::Material`](crate::outrammc::Material)
+    /// (its temperature goes on the cells), and the thermal scattering laws it needs as `(nuclide
     /// name, law)` pairs. **The pairs are not optional physics**:
     /// `outrammc::Model::load` is given names only, so the loader must bind
     /// each law to its nuclide.
     #[must_use]
     pub fn to_outrammc(
         &self,
-        temperature: ThermodynamicTemperature,
     ) -> (crate::outrammc::Material, Vec<(String, SabMaterial)>) {
-        let mut material = crate::outrammc::Material::new(&self.name).temperature(temperature);
+        let mut material = crate::outrammc::Material::new(&self.name);
         let mut laws = Vec::new();
         for &(isotope, density) in &self.nuclides {
             material = material.add_nuclide(&isotope.name(), to_atoms_per_barn_cm(density));
@@ -63,7 +65,6 @@ mod tests {
     use crate::model::isotopes::{C12, H1, O16, U235};
     use crate::model::masses::{AtomicMasses, MassSource};
     use crate::model::material::{atoms_per_barn_cm, Material, Moderator};
-    use uom::si::thermodynamic_temperature::kelvin;
 
     /// Masses for the four nuclides used; the densities do not depend on them.
     fn masses() -> AtomicMasses {
@@ -82,11 +83,11 @@ mod tests {
             Ok(r) => r,
             Err(e) => panic!("atom densities need no data: {e}"),
         };
-        let (material, laws) = resolved.to_outrammc(ThermodynamicTemperature::new::<kelvin>(293.6));
+        let (material, laws) = resolved.to_outrammc();
         assert_eq!(laws, [("H1".to_string(), SabMaterial::HInH2O)]);
         let fuel = Material::from_atom_densities([(U235, atoms_per_barn_cm(0.04)), (C12, atoms_per_barn_cm(0.01))]);
         assert!(match fuel.resolve(&masses()) {
-            Ok(r) => r.to_outrammc(ThermodynamicTemperature::new::<kelvin>(293.6)).1.is_empty(),
+            Ok(r) => r.to_outrammc().1.is_empty(),
             Err(e) => panic!("atom densities need no data: {e}"),
         });
         let sphere = crate::outrammc::Sphere(crate::outrammc::cm(1.0)).vacuum();

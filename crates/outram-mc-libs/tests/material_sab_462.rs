@@ -7,16 +7,22 @@
 //! criteria, all exact: the free material keeps the unbound entry and its
 //! macroscopic total at 0.0253 eV equals `N σ_free` bit for bit; water uses
 //! a bound copy whose total differs; a thermal collision on the free entry
-//! has no bound law to sample; and a `fraction = 0.25` split reproduces
+//! has no bound law to sample; and `fraction = 0.25` reproduces
 //! `0.25 N σ_bound + 0.75 N σ_free`, which is upstream's
 //! `σ_free + f (σ_sab − σ_el)` rearranged.
+//! ~~The fraction splits the component in two.~~ **CORRECTED 2026-12-27**
+//! (gh:#2201): since 2026-12-24 the component is not split; one bound copy
+//! carries the fraction, as `material_sab.rs` describes.
 //!
 //! Result (2026-11-14): see the test output recorded on #462.
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -26,7 +32,7 @@ const N_H: f64 = 6.7e-2;
 const E: f64 = 0.0253;
 
 fn mat(id: i32, name: &str) -> Material {
-    Material::from_components(id, name, vec![NuclideComponent::new(0, N_H)], T)
+    named_material_in(&["H1"], id, &name, &[("H1", N_H)], T)
 }
 
 #[test]
@@ -63,13 +69,16 @@ fn each_material_scatters_with_its_own_law() {
     assert_eq!(pick, 1);
     assert!(nucs[pick].sample_thermal(E, &mut seed).is_some());
 
-    // sab_frac = 0.25: split component.
+    // sab_frac = 0.25: one component, a bound copy that carries the fraction.
+    let bound_full = &nucs[1];
+    let full_bound_xs = bound_full.total_at_energy(E, T);
     let sab = [MaterialSab { material: 0, nuclide: 0, table: 0, fraction: 0.25 }];
     let (mats, nucs) =
         assign_material_sab(&materials, std::slice::from_ref(&h1), std::slice::from_ref(&table), &sab).unwrap();
-    assert_eq!(mats[0].components.len(), 2);
+    assert_eq!(mats[0].components.len(), 1);
+    assert_eq!(mats[0].components[0].nuclide_idx, 1);
     let mixed = mats[0].macro_xs_total(E, &nucs);
-    let want = 0.25 * N_H * nucs[1].total_at_energy(E, T) + 0.75 * N_H * h1.total_at_energy(E, T);
+    let want = 0.25 * N_H * full_bound_xs + 0.75 * N_H * h1.total_at_energy(E, T);
     assert!(((mixed - want) / want).abs() < 1e-15, "{mixed} vs {want}");
 
     // Refusals: a nuclide already bound by the old per-nuclide API, a bad

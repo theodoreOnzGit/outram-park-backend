@@ -53,8 +53,12 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
-use outram_mc_libs::pebble_beds::htr10::{fuel_pebble_materials, BoronReading, Htr10Nuclides};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::pebble_beds::htr10::{
+    add_natural_carbon, fuel_pebble_openmc_materials, pebble_slot, BoronReading, Htr10Nuclides,
+    GRAPHITE_TABLE,
+};
 use uom::si::f64::{Pressure, ThermodynamicTemperature};
 use uom::si::pressure::pascal;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -414,15 +418,14 @@ pub const ROD_JOINT_IRON_DENSITY: f64 = 0.04;
 /// If TECDOC zone 22 or 17 is missing from [`zone_composition`] (a fixed
 /// table), or the set does not end at [`mat::HOMOG_DUMMY`].
 pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -> Vec<Material> {
-    let mut mats = fuel_pebble_materials(nuc, BoronReading::Natural, temperature_k);
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
+    let mut mats = fuel_pebble_openmc_materials(nuc, BoronReading::Natural);
     mats.truncate(6); // 0..5: kernel, buffer, iPyC, SiC, oPyC, graphite
-    mats.push(Material::from_components(70, "helium", vec![], temperature_k));
-    let graphite_zone = |id: i32, name: &str, z_carbon: f64, z_boron: f64| Material::from_components(id, name, nuc
-            .c_graphite
-            .components(z_carbon)
-            .into_iter()
-            .chain([NuclideComponent::new(nuc.b10, z_boron * B10_OF_NATURAL)])
-            .collect(), temperature_k);
+    mats.push(start(70, "helium"));
+    let graphite_zone = |id: i32, name: &str, z_carbon: f64, z_boron: f64| {
+        add_natural_carbon(start(id, name), nuc.c_graphite, z_carbon, Some(GRAPHITE_TABLE))
+            .add_nuclide("B10", z_boron * B10_OF_NATURAL)
+    };
     let z22 = zone_composition(22).expect("TECDOC zone 22");
     mats.push(graphite_zone(71, "reflector graphite (TECDOC zone 22)", z22.carbon, z22.natural_boron));
     let z17 = zone_composition(17).expect("TECDOC zone 17");
@@ -433,14 +436,69 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
         HTR10_BORED_CARBON,
         HTR10_BORED_BORON,
     ));
-    let dummy = mats[mat::GRAPHITE].clone();
-    mats.push(Material::from_components(74, "homogenised dummy pebbles", dummy
-            .components
-            .iter()
-            .map(|c| NuclideComponent::new(c.nuclide_idx, c.atom_density * PAPER_FILLING_FRACTION))
-            .collect(), temperature_k));
+    let dummy = scaled(start(74, "homogenised dummy pebbles"), &mats[mat::GRAPHITE], PAPER_FILLING_FRACTION);
+    mats.push(dummy);
     assert_eq!(mats.len(), mat::HOMOG_DUMMY + 1, "material order must match mat::");
-    mats
+    mats.iter()
+        .map(|m| match m.bind_slots(|name, table| pebble_slot(nuc, name, table)) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = temperature_k;
+                bound
+            }
+            Err(e) => panic!("HTR-10 fixed-layout material: {e}"),
+        })
+        .collect()
+}
+
+/// `material` with `from`'s entries, each density times `factor`, tables kept.
+fn scaled(material: openmc::Material, from: &openmc::Material, factor: f64) -> openmc::Material {
+    let material = from.atom_densities().iter().fold(material, |m, (name, density)| m.add_nuclide(name, density * factor));
+    from.s_alpha_beta_tables().iter().fold(material, |m, (table, fraction)| m.add_s_alpha_beta_fraction(table, *fraction))
+}
+
+/// The slot of `layout` for a material's `(nuclide, table)` entry: the pebble
+/// table ([`pebble_slot`]), then the coolant and the rod metals. Under a
+/// rod-metal substitution the material names the real isotope and the slot
+/// holds the substitute's data ([`super::data::RodMetalTreatment`]).
+fn layout_slot(layout: &Htr10NuclideLayout, name: &str, table: Option<&str>) -> Option<usize> {
+    if let Some(slot) = pebble_slot(layout.pebble, name, table) {
+        return Some(slot);
+    }
+    if table.is_some() {
+        return None;
+    }
+    let m = layout.metal;
+    let (he3, he4) = match layout.coolant {
+        CoolantNuclides::Helium { he3, he4 } => (Some(he3), Some(he4)),
+        CoolantNuclides::Vacuum => (None, None),
+    };
+    match name {
+        "He3" => he3,
+        "He4" => he4,
+        "Fe54" => Some(m.fe54),
+        "Fe56" => Some(m.fe56),
+        "Fe57" => Some(m.fe57),
+        "Fe58" => Some(m.fe58),
+        "Cr50" => Some(m.cr50),
+        "Cr52" => Some(m.cr52),
+        "Cr53" => Some(m.cr53),
+        "Cr54" => Some(m.cr54),
+        "Ni58" => Some(m.ni58),
+        "Ni60" => Some(m.ni60),
+        "Ni61" => Some(m.ni61),
+        "Ni62" => Some(m.ni62),
+        "Ni64" => Some(m.ni64),
+        "Mn55" => Some(m.mn55),
+        "Ti46" => Some(m.ti46),
+        "Ti47" => Some(m.ti47),
+        "Ti48" => Some(m.ti48),
+        "Ti49" => Some(m.ti49),
+        "Ti50" => Some(m.ti50),
+        "Si28" => Some(m.si28),
+        "Si29" => Some(m.si29),
+        "Si30" => Some(m.si30),
+        _ => None,
+    }
 }
 
 /// Build the material set, indexed by [`mat`] (`mat::COUNT` materials).
@@ -459,12 +517,33 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
 /// length does not match the index table.
 #[must_use]
 pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig) -> Vec<Material> {
+    htr10_openmc_material_set(layout, cfg)
+        .iter()
+        .map(|m| match m.bind_slots(|name, table| layout_slot(layout, name, table)) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = cfg.temperature_k;
+                bound
+            }
+            Err(e) => panic!("HTR-10 material: {e}"),
+        })
+        .collect()
+}
+
+/// [`htr10_material_set`] by nuclide name, in the same order. `layout` decides
+/// which materials exist (the coolant) and how carbon is represented; its
+/// slot numbers play no part here.
+///
+/// # Panics
+///
+/// As [`htr10_material_set`].
+#[must_use]
+pub fn htr10_openmc_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig) -> Vec<openmc::Material> {
     let n = layout.pebble;
-    let metal = layout.metal;
     let t = cfg.temperature_k;
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
     // Natural carbon at `total` atoms/(b cm) in graphite (C-12 + C-13 on
     // VIII.0, C-nat on VII.0; gh:#425).
-    let graphite_c = |total: f64| n.c_graphite.components(total);
+    let graphite_c = |m: openmc::Material, total: f64| add_natural_carbon(m, n.c_graphite, total, Some(GRAPHITE_TABLE));
     let boron = cfg.boron;
     // B-10 density for a zone, honouring the `BoronReading::None` ablation.
     let b10 = |natural: f64| {
@@ -484,8 +563,8 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
         }
     };
 
-    let mut mats = fuel_pebble_materials(n, boron, t);
-    // `fuel_pebble_materials` returns a 7th entry ("shell graphite") that is
+    let mut mats = fuel_pebble_openmc_materials(n, boron);
+    // `fuel_pebble_openmc_materials` returns a 7th entry ("shell graphite") that is
     // identical to the matrix graphite at index 5; the core model uses one
     // index for both, so slot 6 is reused for helium.
     mats.truncate(6);
@@ -497,56 +576,46 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
     // exact vacuum. Since the maintainer's decision of 2026-10-01 it is natural
     // helium, an ideal gas at the material temperature and HELIUM_PRESSURE_KPA
     // (assumed atmospheric); vacuum is the `Coolant::Vacuum` ablation.
-    let (coolant_name, coolant) = match layout.coolant {
-        CoolantNuclides::Helium { he3, he4 } => {
+    mats.push(match layout.coolant {
+        CoolantNuclides::Helium { .. } => {
             let n_he = ideal_gas_atom_density(
                 ThermodynamicTemperature::new::<kelvin>(t),
                 Pressure::new::<pascal>(HELIUM_PRESSURE_KPA * 1.0e3),
             );
-            (
-                format!("helium ({HELIUM_PRESSURE_KPA} kPa, {t:.2} K)"),
-                vec![
-                    NuclideComponent::new(he3, n_he * HE3_ATOM_FRACTION_OF_NATURAL_HE),
-                    NuclideComponent::new(he4, n_he * (1.0 - HE3_ATOM_FRACTION_OF_NATURAL_HE)),
-                ],
-            )
+            start(70, &format!("helium ({HELIUM_PRESSURE_KPA} kPa, {t:.2} K)"))
+                .add_nuclide("He3", n_he * HE3_ATOM_FRACTION_OF_NATURAL_HE)
+                .add_nuclide("He4", n_he * (1.0 - HE3_ATOM_FRACTION_OF_NATURAL_HE))
         }
-        CoolantNuclides::Vacuum => ("vacuum (coolant ablation)".to_string(), vec![]),
-    };
-    mats.push(Material::from_components(70, coolant_name, coolant, t));
+        CoolantNuclides::Vacuum => start(70, "vacuum (coolant ablation)"),
+    });
 
     // 7: reflector graphite, TECDOC Table 4-3.
     let z = zone_composition(cfg.reflector_zone).expect("reflector zone is listed in Table 4-3");
-    mats.push(Material::from_components(71, format!("reflector graphite (TECDOC zone {})", cfg.reflector_zone), graphite_c(z.carbon * cfg.reflector_carbon_scale)
-            .into_iter()
-            .chain([
-                NuclideComponent::new(n.b10, b10(z.natural_boron)),
-                NuclideComponent::new(n.b11, b11(z.natural_boron)),
-            ])
-            .collect(), t));
+    let zone_71 = start(71, &format!("reflector graphite (TECDOC zone {})", cfg.reflector_zone));
+    mats.push(
+        graphite_c(zone_71, z.carbon * cfg.reflector_carbon_scale)
+            .add_nuclide("B10", b10(z.natural_boron))
+            .add_nuclide("B11", b11(z.natural_boron)),
+    );
 
     // 8: boronated carbon brick, the outermost reflector annulus. Zone 17 --
     // natural boron 3.4635e-3, ~7300x zone 22's.
     let zb = zone_composition(17).expect("zone 17 is listed");
-    mats.push(Material::from_components(72, "boronated carbon brick (TECDOC zone 17)", graphite_c(zb.carbon)
-            .into_iter()
-            .chain([
-                NuclideComponent::new(n.b10, b10(zb.natural_boron)),
-                NuclideComponent::new(n.b11, b11(zb.natural_boron)),
-            ])
-            .collect(), t));
+    mats.push(
+        graphite_c(start(72, "boronated carbon brick (TECDOC zone 17)"), zb.carbon)
+            .add_nuclide("B10", b10(zb.natural_boron))
+            .add_nuclide("B11", b11(zb.natural_boron)),
+    );
 
     // 9: side reflector homogenised with its control-rod borings, TECDOC
     // zones 31-40 -- 28.1 % less carbon than zone 22. Built but NOT placed by
     // `assemble_explicit_triso` since 2026-09-25 (the borings are explicit);
     // the slot keeps later indices fixed (see `mat::BORED_GRAPHITE`).
-    mats.push(Material::from_components(73, "bored side reflector (TECDOC zones 31-40)", graphite_c(HTR10_BORED_CARBON)
-            .into_iter()
-            .chain([
-                NuclideComponent::new(n.b10, b10(HTR10_BORED_BORON)),
-                NuclideComponent::new(n.b11, b11(HTR10_BORED_BORON)),
-            ])
-            .collect(), t));
+    mats.push(
+        graphite_c(start(73, "bored side reflector (TECDOC zones 31-40)"), HTR10_BORED_CARBON)
+            .add_nuclide("B10", b10(HTR10_BORED_BORON))
+            .add_nuclide("B11", b11(HTR10_BORED_BORON)),
+    );
 
     // 10: homogenised dummy pebbles = pebble graphite scaled to the bed's
     // filling fraction. ~~What the discharge tube actually contains (Terry 2005
@@ -555,12 +624,12 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
     // 2026-09-25): the tube holds whole graphite balls, which the default model
     // places explicitly. This smear is only the `OUTRAM_HTR10_HOMOG_TUBE`
     // ablation.
-    let dummy = mats[mat::GRAPHITE].clone();
-    mats.push(Material::from_components(74, "homogenised dummy pebbles (0.61 packing)", dummy
-            .components
-            .iter()
-            .map(|c| NuclideComponent::new(c.nuclide_idx, c.atom_density * PAPER_FILLING_FRACTION))
-            .collect(), t));
+    let dummy = scaled(
+        start(74, "homogenised dummy pebbles (0.61 packing)"),
+        &mats[mat::GRAPHITE],
+        PAPER_FILLING_FRACTION,
+    );
+    mats.push(dummy);
 
     // 11..: the Table 4-3 zones that keep a composition of their own in the
     // Monte Carlo model, with TECDOC p. 242's correction factors (see
@@ -569,16 +638,18 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
     assert_eq!(mats.len(), mat::ZONE_TABLE_FIRST);
     for (zone, factor) in mat::TABLE_4_3_ZONES {
         let z = zone_composition(zone).expect("every TABLE_4_3_ZONES entry is in Table 4-3");
-        let mut components = graphite_c(z.carbon * factor);
+        let name = if factor == 1.0 {
+            format!("TECDOC Table 4-3 zone {zone}")
+        } else {
+            format!("TECDOC Table 4-3 zone {zone} x {factor} (p. 242)")
+        };
+        let mut material = graphite_c(start(100 + zone as i32, &name), z.carbon * factor);
         if z.natural_boron > 0.0 {
-            components.push(NuclideComponent::new(n.b10, b10(z.natural_boron * factor)));
-            components.push(NuclideComponent::new(n.b11, b11(z.natural_boron * factor)));
+            material = material
+                .add_nuclide("B10", b10(z.natural_boron * factor))
+                .add_nuclide("B11", b11(z.natural_boron * factor));
         }
-        mats.push(Material::from_components(100 + zone as i32, if factor == 1.0 {
-                format!("TECDOC Table 4-3 zone {zone}")
-            } else {
-                format!("TECDOC Table 4-3 zone {zone} x {factor} (p. 242)")
-            }, components, t));
+        mats.push(material);
     }
 
     // Control-rod B4C: 1.7 g/cm3 of B4C (TECDOC ~~§ 4.1.2~~ § 4.1.1.5, pp. 235-236;
@@ -588,13 +659,10 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
     // Its carbon is NOT graphite, so it takes the free-gas carbon slot
     // (natural C-12 / C-13 on VIII.0 since 2026-10-01, gh:#425).
     let n_b4c = super::control_rod::b4c_molecular_density();
-    mats.push(Material::from_components(90, "control-rod B4C (1.7 g/cm3)", [
-            NuclideComponent::new(n.b10, b10(4.0 * n_b4c)),
-            NuclideComponent::new(n.b11, b11(4.0 * n_b4c)),
-        ]
-        .into_iter()
-        .chain(n.c_free.components(n_b4c))
-        .collect(), t));
+    let absorber = start(90, "control-rod B4C (1.7 g/cm3)")
+        .add_nuclide("B10", b10(4.0 * n_b4c))
+        .add_nuclide("B11", b11(4.0 * n_b4c));
+    mats.push(add_natural_carbon(absorber, n.c_free, n_b4c, None));
 
     // Control-rod sleeve steel, 7.9 g/cm3 (TECDOC § 4.1.1.5, pp. 235-236; was
     // cited as § 4.1.2, CORRECTED 2026-10-01, gh:#428), split into
@@ -607,54 +675,51 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
             .map(|(_, w)| *w)
             .expect("listed element")
     };
-    let mut steel: Vec<NuclideComponent> = Vec::new();
-    let mut split = |total: f64, idx: &[usize], frac: &[f64]| {
-        for (&i, &f) in idx.iter().zip(frac) {
-            steel.push(NuclideComponent::new(i, total * f));
+    let mut steel = start(91, "control-rod sleeve steel (7.9 g/cm3)");
+    let mut split = |total: f64, names: &[&str], frac: &[f64]| {
+        for (&name, &f) in names.iter().zip(frac) {
+            steel = core::mem::replace(&mut steel, openmc::Material::new("")).add_nuclide(name, total * f);
         }
     };
     split(
         n_elem(wt("Fe"), atomic_weight::FE),
-        &[metal.fe54, metal.fe56, metal.fe57, metal.fe58],
+        &["Fe54", "Fe56", "Fe57", "Fe58"],
         &abundance::FE,
     );
     split(
         n_elem(wt("Cr"), atomic_weight::CR),
-        &[metal.cr50, metal.cr52, metal.cr53, metal.cr54],
+        &["Cr50", "Cr52", "Cr53", "Cr54"],
         &abundance::CR,
     );
     split(
         n_elem(wt("Ni"), atomic_weight::NI),
-        &[metal.ni58, metal.ni60, metal.ni61, metal.ni62, metal.ni64],
+        &["Ni58", "Ni60", "Ni61", "Ni62", "Ni64"],
         &abundance::NI,
     );
     split(
         n_elem(wt("Ti"), atomic_weight::TI),
-        &[metal.ti46, metal.ti47, metal.ti48, metal.ti49, metal.ti50],
+        &["Ti46", "Ti47", "Ti48", "Ti49", "Ti50"],
         &abundance::TI,
     );
     split(
         n_elem(wt("Si"), atomic_weight::SI),
-        &[metal.si28, metal.si29, metal.si30],
+        &["Si28", "Si29", "Si30"],
         &[
             outram_mc_libs::pebble_beds::htr10::SI28_ATOM_FRACTION,
             outram_mc_libs::pebble_beds::htr10::SI29_ATOM_FRACTION,
             outram_mc_libs::pebble_beds::htr10::SI30_ATOM_FRACTION,
         ],
     );
-    split(n_elem(wt("Mn"), atomic_weight::MN), &[metal.mn55], &[1.0]);
+    split(n_elem(wt("Mn"), atomic_weight::MN), &["Mn55"], &[1.0]);
     // Steel carbon: natural carbon, free gas (gh:#425).
-    for (i, d) in n.c_free.split(n_elem(wt("C"), atomic_weight::C)) {
-        split(d, &[i], &[1.0]);
-    }
-    mats.push(Material::from_components(91, "control-rod sleeve steel (7.9 g/cm3)", steel, t));
+    let steel = add_natural_carbon(steel, n.c_free, n_elem(wt("C"), atomic_weight::C), None);
+    mats.push(steel);
 
     // Control-rod joints and ends: iron only, 0.04 atoms/(b cm).
-    mats.push(Material::from_components(92, "control-rod joint iron (0.04 /b-cm)", [metal.fe54, metal.fe56, metal.fe57, metal.fe58]
-            .iter()
-            .zip(abundance::FE)
-            .map(|(&i, f)| NuclideComponent::new(i, ROD_JOINT_IRON_DENSITY * f))
-            .collect(), t));
+    mats.push(["Fe54", "Fe56", "Fe57", "Fe58"].iter().zip(abundance::FE).fold(
+        start(92, "control-rod joint iron (0.04 /b-cm)"),
+        |m, (&name, f)| m.add_nuclide(name, ROD_JOINT_IRON_DENSITY * f),
+    ));
 
     assert_eq!(
         mats.len(),

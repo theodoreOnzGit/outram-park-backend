@@ -50,14 +50,11 @@
 //! builders are the library's (`vv::godiva`, `vv::jemima`, `vv::hst009`,
 //! `vv::lct008`), each tested there.
 
-use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -173,12 +170,8 @@ fn godiva(dir: &Path) -> Case {
         vv::godiva::NUCLIDES.iter().map(|(n, _, d)| (n.to_string(), *d)).collect::<Vec<_>>(),
     )];
     let (materials, nuclides, _) = from_rows(dir, &rows);
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            TEMP_K,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let atoms: Vec<(&str, &str, f64)> = vv::godiva::NUCLIDES.to_vec();
+    let (geom, _) = vv::bare_sphere(r, BoundaryType::Vacuum, TEMP_K, &atoms);
     Case { geom, materials, nuclides, source: SourceBox { lower: Position::new(-r, -r, -r), upper: Position::new(r, r, r) } }
 }
 

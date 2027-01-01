@@ -178,16 +178,40 @@ struct Pins {
 /// against the spec, as the HTR-10 model checks its own counts, gh:#316).
 #[must_use]
 pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> AssembledHttr {
+    // Placeholders: only the index of each material matters here.
     let materials: Materials = (0..mat::COUNT).map(|m| openmc::Material::new(&format!("httr {m}"))).collect();
+    let built = build(rods, tracking, &materials, &FULL_CORE);
+    AssembledHttr {
+        geometry: built.geometry.lower().geometry,
+        rods,
+        particles_per_rod: built.particles_per_rod,
+        fuel_rods: built.fuel_rods,
+    }
+}
+
+/// The core as `openmc.Geometry`, its cells filled with `materials` (the
+/// [`mat`] order, [`super::materials::httr_openmc_material_set`]), lowering to
+/// the [`super::materials::nuc`] slots.
+#[must_use]
+pub fn httr_openmc_geometry(rods: RodPositions, tracking: CompactTracking, materials: &[openmc::Material]) -> openmc::Geometry {
+    use super::materials::{nuc, ABSORBER_GRAPHITE_SHARE};
+    build(rods, tracking, materials, &FULL_CORE)
+        .geometry
+        .nuclide_slots(&super::materials::SLOTS)
+        .slot_fraction(nuc::C12_ABSORBER, ABSORBER_GRAPHITE_SHARE)
+        .slot_fraction(nuc::C13_ABSORBER, ABSORBER_GRAPHITE_SHARE)
+}
+
+/// [`build`]'s result.
+struct Built {
+    geometry: openmc::Geometry,
+    particles_per_rod: usize,
+    fuel_rods: usize,
+}
+
+/// The pin universes of every block, and the TRISO particles per layer.
+fn pins_of(tracking: CompactTracking, materials: &[openmc::Material]) -> (Pins, usize) {
     let m = |i: usize| &materials[i];
-    let vac = BoundaryType::Vacuum;
-
-    // --- Root boundary: these three surfaces carry the vacuum condition
-    // and are reused wherever the core's top and bottom are needed.
-    let pr = z_cylinder(0.0, 0.0, spec::PERMANENT_REFLECTOR_R).boundary_type(vac);
-    let z_bot = z_plane(-spec::CORE_HALF_HEIGHT).boundary_type(vac);
-    let z_top = z_plane(spec::CORE_HALF_HEIGHT).boundary_type(vac);
-
     // --- TRISO particle (R1 Fig. 3.1).
     let sph: Vec<openmc::Surface> = spec::TRISO_RADII_CM.iter().map(|&r| openmc::Sphere(cm_exact(r))).collect();
     let coat = [mat::BUFFER, mat::IPYC, mat::SIC, mat::OPYC, mat::OVERCOAT];
@@ -277,7 +301,29 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
     let graphite = uniform(&c_bph, m(mat::BLOCK));
     let c_rch = z_cylinder(0.0, 0.0, spec::REFLECTOR_CHANNEL_R);
     let channel = openmc::Universe::new(vec![cell(m(mat::HELIUM), -&c_rch), cell(m(mat::BLOCK), !&c_rch)]);
-    let pins = Pins { fuel: fuel_pin, bp, empty_bp, graphite, channel };
+    (Pins { fuel: fuel_pin, bp, empty_bp, graphite, channel }, per_layer)
+}
+
+/// The core, or its inner `extent.core_rings` rings of columns inside a
+/// vacuum cylinder of radius `extent.radius`.
+struct Extent {
+    core_rings: usize,
+    radius: f64,
+}
+
+const FULL_CORE: Extent = Extent { core_rings: 5, radius: spec::PERMANENT_REFLECTOR_R };
+
+fn build(rods: RodPositions, tracking: CompactTracking, materials: &[openmc::Material], extent: &Extent) -> Built {
+    let m = |i: usize| &materials[i];
+    let vac = BoundaryType::Vacuum;
+
+    // --- Root boundary: these three surfaces carry the vacuum condition
+    // and are reused wherever the core's top and bottom are needed.
+    let pr = z_cylinder(0.0, 0.0, extent.radius).boundary_type(vac);
+    let z_bot = z_plane(-spec::CORE_HALF_HEIGHT).boundary_type(vac);
+    let z_top = z_plane(spec::CORE_HALF_HEIGHT).boundary_type(vac);
+
+    let (pins, per_layer) = pins_of(tracking, materials);
 
     // --- Column-level surfaces, shared by every column (tile-local frame).
     let hex = hexagon(spec::BLOCK_APOTHEM);
@@ -312,7 +358,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
         let a = k as f64 * 60.0 * PI / 180.0;
         (k, spec::CR_HOLE_OFFSET * a.r_cos(), spec::CR_HOLE_OFFSET * a.r_sin())
     };
-    let rod_u = build_rod(&materials);
+    let rod_u = build_rod(materials);
     // Graphite of a holed column: inside the hexagon, outside each hole.
     let graphite_with_holes = |holes: &[usize]| {
         let region = holes.iter().fold(hex_in(&hex), |r, &k| r & !(-&hole_cyl[k] & !&z_hole));
@@ -383,7 +429,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
     }
 
     // --- Core lattice: tiles filled by position (deck core map, cell 701).
-    let rings: Vec<Vec<openmc::Universe>> = ring_centres(5, spec::COLUMN_PITCH, 90.0)
+    let rings: Vec<Vec<openmc::Universe>> = ring_centres(extent.core_rings, spec::COLUMN_PITCH, 90.0)
         .iter()
         .map(|ring| {
             ring.iter()
@@ -398,18 +444,66 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
                 .collect()
         })
         .collect();
-    assert_eq!(rings.iter().map(Vec::len).sum::<usize>(), 61, "every tile of the 5-ring core lattice is a column");
+    let n = extent.core_rings;
+    assert_eq!(rings.iter().map(Vec::len).sum::<usize>(), 3 * n * (n - 1) + 1, "every tile of the core lattice is a column");
     let core = openmc::HexLattice::new([cm(0.0); 2], cm(spec::COLUMN_PITCH), rings).outer(&pgx_u);
 
     // --- Root: the core lattice inside the permanent-reflector cylinder.
     let root = openmc::Cell::new(&core, can(&pr, &z_bot, &z_top));
 
     let all: Vec<&openmc::Material> = materials.iter().collect();
-    AssembledHttr {
-        geometry: openmc::Geometry::new(vec![root]).materials(&all).lower().geometry,
-        rods,
+    Built {
+        geometry: openmc::Geometry::new(vec![root]).materials(&all),
         particles_per_rod: per_layer * spec::TRISO_LAYERS,
         fuel_rods,
+    }
+}
+
+// --- The rungs of the code-to-code ladder against OpenMC (gh:#2234): pieces of
+// the core, surface tracked, filled with `materials` by name.
+
+/// One fuel pin of the innermost zone's first layer in a reflecting box of the
+/// pin pitch, the height of its sleeve.
+#[must_use]
+pub fn httr_pin_rung(materials: &[openmc::Material]) -> openmc::Geometry {
+    let (pins, _) = pins_of(CompactTracking::Surface, materials);
+    let half = spec::PIN_PITCH / 2.0;
+    let wall = |s: openmc::Surface| s.boundary_type(BoundaryType::Reflective);
+    let x = (wall(openmc::XPlane(cm_exact(-half))), wall(openmc::XPlane(cm_exact(half))));
+    let y = (wall(openmc::YPlane(cm_exact(-half))), wall(openmc::YPlane(cm_exact(half))));
+    let z = (wall(z_plane(-spec::SLEEVE_HALF_HEIGHT)), wall(z_plane(spec::SLEEVE_HALF_HEIGHT)));
+    let region = !&x.0 & -&x.1 & !&y.0 & -&y.1 & !&z.0 & -&z.1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&pins.fuel[FuelZone::Z1.enrichment_index(first_layer())], region)])
+}
+
+/// One fuel block of the innermost zone's first layer in a reflecting
+/// hexagonal prism.
+#[must_use]
+pub fn httr_block_rung(materials: &[openmc::Material]) -> openmc::Geometry {
+    let (pins, _) = pins_of(CompactTracking::Surface, materials);
+    let layer = first_layer();
+    let kind = BlockKind::Fuel { e: FuelZone::Z1.enrichment_index(layer), bp: layer.bp(), holes_31: FuelZone::Z1.has_31_holes() };
+    let lattice = build_block_lattice(kind, 0.0, &pins);
+    let hex: Vec<openmc::Surface> = hexagon(spec::BLOCK_APOTHEM).into_iter().map(|s| s.boundary_type(BoundaryType::Reflective)).collect();
+    let half = spec::BLOCK_HEIGHT / 2.0;
+    let lo = z_plane(-half).boundary_type(BoundaryType::Reflective);
+    let hi = z_plane(half).boundary_type(BoundaryType::Reflective);
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, hex_in(&hex) & !&lo & -&hi)])
+}
+
+/// The central control column and its six fuel columns, full height, inside a
+/// vacuum cylinder of radius 1.5 column pitches.
+#[must_use]
+pub fn httr_cluster_rung(rods: RodPositions, materials: &[openmc::Material]) -> openmc::Geometry {
+    let extent = Extent { core_rings: 2, radius: 1.5 * spec::COLUMN_PITCH };
+    build(rods, CompactTracking::Surface, materials, &extent).geometry
+}
+
+/// The lowest fuel layer of a column.
+fn first_layer() -> FuelLayer {
+    match (-4..=4).find_map(FuelLayer::at) {
+        Some(layer) => layer,
+        None => panic!("a column holds fuel layers"),
     }
 }
 

@@ -132,6 +132,11 @@ are different claims and this entry keeps them apart.
   | angle of repose, 656 pebbles, lifting cylinder (mesh + `move/mesh`) | settled heap | ~~`12.78°` vs `15.43°` — 2.65°~~ **`14.09°` vs `15.43°` — 1.34°** (**CORRECTED 2026-09-18**: 12.78 came from the pre-`op-t3l.9` nondeterministic build and is not reproducible; the gap HALVES. The mesh-contact attribution is now UNSUPPORTED — a resolution sweep is flat within a measured 0.266° realisation scatter. See the V&V doc.) |
   | **HTR-10 full core**, 27 554 pebbles, `D/d = 30`, `E = 5e8` | settled state | `φ = 0.5732` vs `0.5732` — **4 decimals**; median pebble **61 µm** apart, 99.93 % within 1 mm |
 
+  **2026-12-30 (gh:#2240): the bed, repose and HTR-10 rows above are
+  superseded.** Run as whole decks with upstream's neighbour order against
+  PETIR-shimmed LIGGGHTS, every pebble is bit-identical
+  (`tests/whole_deck_cross_code.rs`; table in `docs/cross-code-summary.md`).
+
   The HTR-10 row (added 2026-09-17) is the one that matters for the pebble-bed
   work, because it is the geometry every downstream consumer uses. Its
   per-particle result is stronger than any bulk number: after 50 000

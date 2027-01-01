@@ -52,8 +52,8 @@ fn model(dh: bool, tracking: TrackingMode) -> Model {
 }
 
 fn k(dh: bool, tracking: TrackingMode) -> (f64, f64) {
-    let model = model(dh, tracking);
-    let nuclides = match model.load(Nuclide::from_core) {
+    let mut model = model(dh, tracking);
+    let nuclides = match model.load(|name, _, _| Nuclide::from_core(name)) {
         Ok(n) => n,
         Err(e) => panic!("embedded data: {e:?}"),
     };
@@ -79,8 +79,8 @@ fn hybrid_and_delta_agree_with_surface_tracking() {
 #[test]
 fn fixed_source_and_multigroup_follow_the_setting() {
     let flux = |tracking| {
-        let model = model(false, tracking);
-        let nuclides = match model.load(Nuclide::from_core) {
+        let mut model = model(false, tracking);
+        let nuclides = match model.load(|name, _, _| Nuclide::from_core(name)) {
             Ok(n) => n,
             Err(e) => panic!("embedded data: {e:?}"),
         };
@@ -107,7 +107,7 @@ fn fixed_source_and_multigroup_follow_the_setting() {
     );
     let lib = MgxsLibrary::new(vec![one_group.clone(), one_group]);
     let mg = |tracking| {
-        let model = model(false, tracking);
+        let mut model = model(false, tracking);
         let h = 3.0;
         let source = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
         let mut settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 40, 10).seed(1);

@@ -537,7 +537,6 @@
 
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -660,7 +659,7 @@ fn main() {
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);
-    let mut result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let mut result = match outram_mc_libs::vv::lct008::model(active_case(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     ens.push((result.k_mean - 1.0) * 1.0e5);
     // Pool the active-phase drift across seeds. LCT-008 is the large, loosely
     // coupled lattice in this set -- the case where a dominance ratio near 1
@@ -676,7 +675,7 @@ fn main() {
             seed,
             ..settings.clone()
         };
-        let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let r = match outram_mc_libs::vv::lct008::model(active_case(), &materials, src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
         eprintln!("    seed {seed}: k = {:.5} +/- {:.5}", r.k_mean, r.k_std);
         ens.push((r.k_mean - 1.0) * 1.0e5);
         drifts.push(outram_mc_libs::vv::source_convergence_drift_pcm(
@@ -747,7 +746,6 @@ fn main() {
             upper: Position::new(R_CORE, R_CORE, Z_HI),
         };
         report_six_factors(
-            &geom,
             &materials,
             &nuclides,
             &volume_fraction,
@@ -760,12 +758,11 @@ fn main() {
         eprintln!("\n  bounding the clad omission: omitted density re-added as Mn-55 …");
         let (bounded, _) = build_materials(&spec, &slots, &omitted, true);
         let (bounded, _) = assign_spec_sab(&spec, &bounded, &free_nuclides, &slots, sab.as_ref());
-        let geom2 = build_geometry(&bounded, true);
         let src2 = SourceBox {
             lower: Position::new(-R_CORE, -R_CORE, Z_LO),
             upper: Position::new(R_CORE, R_CORE, Z_HI),
         };
-        let r2 = match outram_mc_libs::outrammc::Model::from_parts(&geom2, &bounded, src2, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let r2 = match outram_mc_libs::vv::lct008::model(active_case(), &bounded, src2, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "\n  clad-omission bound: k = {:.5} ± {:.5}, Δ = {:+.0} ± {:.0} pcm",
             r2.k_mean,
@@ -1082,7 +1079,6 @@ fn report_self_shielding(fuel: &Material, nuclides: &[Nuclide]) {
 /// factor this code produces, and for a pin lattice of this pitch it should sit
 /// a few percent below 1.
 fn report_six_factors(
-    geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
     volume_fraction: &[f64],
@@ -1096,7 +1092,7 @@ fn report_six_factors(
         ..Default::default()
     };
     let t = Instant::now();
-    let rep = match outram_mc_libs::outrammc::Model::from_geometry(geom, materials).run_reactor_physics(nuclides, &cfg) {
+    let rep = match outram_mc_libs::vv::lct008::model(active_case(), materials, src, settings).run_reactor_physics(nuclides, &cfg) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("  six-factor run failed: {e:?}");

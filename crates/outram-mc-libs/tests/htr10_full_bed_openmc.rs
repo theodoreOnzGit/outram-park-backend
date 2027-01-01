@@ -118,7 +118,20 @@ fn the_full_bed_matches_openmc_in_every_batch() {
         vec![FilterKind::Material(MaterialFilter { material_indices: (0..materials.len()).collect() })],
         vec![ScoreType::Flux, ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::NuFission],
     );
-    let run = outrammc::Model::from_parts(geometry, &materials, source, &traced);
+    // The same deck through `openmc.Model.from_model_xml`, which reads files.
+    let deck = match tempfile::NamedTempFile::new() {
+        Ok(f) => f,
+        Err(e) => panic!("temporary deck: {e}"),
+    };
+    if let Err(e) = std::fs::write(deck.path(), text("model.xml.zz")) {
+        panic!("temporary deck: {e}");
+    }
+    let mut run = match outrammc::Model::from_model_xml(deck.path()) {
+        Ok(run) => run,
+        Err(e) => panic!("{e}"),
+    };
+    run.materials = materials.clone();
+    run.settings = outrammc::Settings::from_keff(&traced, source);
     if let Err(e) = run.run_tallied(&nuclides, Some(&mut tally)) {
         panic!("{e}");
     }

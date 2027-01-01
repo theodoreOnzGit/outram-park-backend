@@ -20,6 +20,12 @@
 //! mismatch says only that something moved; rerun with `STATS_FP_PRINT=1` and
 //! diff the printed bits to see what.
 //!
+//! **Re-pinned 2026-12-29 (gh:#2234)**, cause found by bisect: windowed
+//! multipole follows OpenMC's arithmetic (`ea5398b11`, `6b09ba91d`, gh:#2201).
+//! `godiva_csg_entropy_trigger` `0x962eeb37d82c7b99` -> `0x4837a9843e7af1c8`,
+//! `fhr_explicit_triso_delta` `0xe186e24459260ba4` -> `0x6a11cd23f13c4cea`,
+//! `csg_nested_lattice_keff` `0xfac75bd9801a38eb` -> `0x572c0c9dc596aa09`.
+//!
 //! | case | exercises |
 //! |---|---|
 //! | Godiva, `run_keff` | `keff.rs` mean/stderr |
@@ -245,6 +251,10 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::Cell;
@@ -252,7 +262,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
@@ -299,27 +309,29 @@ fn check(name: &str, got: u64, pinned: u64, detail: &str) {
     assert_eq!(got, pinned, "{name} moved: {detail}");
 }
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 fn godiva() -> (Material, Vec<Nuclide>) {
     let nuclides = vec![
         Nuclide::from_core("U234").unwrap(),
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let material = Material::from_components(1, "Godiva", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6);
+    let material = named_material_in(&["U234", "U235", "U238"], 1, "Godiva", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
     (material, nuclides)
 }
 
-fn sphere(r_cm: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            293.6,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+fn sphere(r_cm: f64, fill: &openmc::Material) -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(r_cm, BoundaryType::Vacuum, Some(fill), Some(293.6))
 }
 
 #[test]
@@ -379,7 +391,7 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         lower: Position::new(-3.0, -3.0, -3.0),
         upper: Position::new(3.0, 3.0, 3.0),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&sphere(8.7407), &[material], src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_new(sphere(8.7407, &material), &nuclides, src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -400,7 +412,9 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
         // spectrum, not 2 MeV; NOT rounding): was 0xdc137567a167c475, now 0x962eeb37d82c7b99.
         // Restoring 2 MeV reproduced the old value.
-        0x962eeb37d82c7b99,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0x962eeb37d82c7b99: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x4837a9843e7af1c8,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -428,7 +442,7 @@ fn two_group_mg_sphere_is_bit_identical() {
         lower: Position::new(-10.0, -10.0, -10.0),
         upper: Position::new(10.0, 10.0, 10.0),
     };
-    let r = outram_mc_libs::outrammc::Model::from_geometry(&sphere(40.0), &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
+    let r = openmc::Model::new(sphere(40.0, &openmc::Material::new("mg")), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone().source(src)).run_mg(&lib);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -467,24 +481,16 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         Nuclide::from_core("Li7").unwrap(),
         Nuclide::from_core("Be9").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material::from_components(id, name, components, TEMP_K);
+    let names = ["U235", "U238", "O16", "C0", "Si28", "F19", "Li7", "Be9"];
+    let mat = |id: i32, name: &str, composition: &[(&str, f64)]| named_material_in(&names, id, name, composition, TEMP_K);
     let materials = vec![
-        mat(
-            1,
-            "fuel kernel",
-            vec![nc(0, 0.00467), nc(1, 0.01880), nc(2, 0.04695)],
-        ),
-        mat(2, "buffer", vec![nc(3, 0.0501)]),
-        mat(3, "IPyC", vec![nc(3, 0.0953)]),
-        mat(4, "SiC", vec![nc(4, 0.0481), nc(3, 0.0481)]),
-        mat(5, "OPyC", vec![nc(3, 0.0938)]),
-        mat(6, "graphite", vec![nc(3, 0.0852)]),
-        mat(
-            7,
-            "FLiBe",
-            vec![nc(6, 0.0236), nc(5, 0.0472), nc(7, 0.0118)],
-        ),
+        mat(1, "fuel kernel", &[("U235", 0.00467), ("U238", 0.01880), ("O16", 0.04695)]),
+        mat(2, "buffer", &[("C0", 0.0501)]),
+        mat(3, "IPyC", &[("C0", 0.0953)]),
+        mat(4, "SiC", &[("Si28", 0.0481), ("C0", 0.0481)]),
+        mat(5, "OPyC", &[("C0", 0.0938)]),
+        mat(6, "graphite", &[("C0", 0.0852)]),
+        mat(7, "FLiBe", &[("Li7", 0.0236), ("F19", 0.0472), ("Be9", 0.0118)]),
     ];
     let spec = TrisoSpec {
         kernel: 0.08,
@@ -545,7 +551,9 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         // Re-pinned 2026-12-23, was 0x6280ad5b7b0d0c9f.
         // gh:#2201: the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`)
         // (exactly zero thousands of times here). k = 0x3ff86e1ab4d81437.
-        0xe186e24459260ba4,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0xe186e24459260ba4: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x6a11cd23f13c4cea,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
@@ -768,6 +776,45 @@ fn hex_pebble_triso_geometry() -> Geometry {
     Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex), Lattice::Rect(triso_lattice)], 3)
 }
 
+/// [`hex_pebble_triso_geometry`] written with `openmc`'s surfaces, universes
+/// and lattices, for the `openmc.Model` runs. The navigation pins use the
+/// index-based form, whose cell and universe numbering they record.
+fn hex_pebble_triso_deck() -> openmc::Geometry {
+    // Placeholders that only fix which material index a cell holds.
+    let materials: Vec<openmc::Material> = (0..7).map(|_| openmc::Material::new("")).collect();
+    let t = openmc::at_kelvin(900.0);
+    let cell = |id, m: usize, region| openmc::Cell::new(&materials[m], region).id(id).temperature(t);
+    // Surfaces are numbered in the order they are made here.
+    let layers = [0.025, 0.035, 0.039, 0.0425, 0.0465].map(|r| openmc::Surface::from(SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)));
+    let pebble = openmc::Surface::from(SurfaceKind::sphere(0.0, 0.0, 0.0, 0.8, BoundaryType::Transmissive));
+    let wall = openmc::Surface::from(SurfaceKind::z_cylinder(0.0, 0.0, 3.6, BoundaryType::Reflective));
+    let bottom = openmc::Surface::from(SurfaceKind::z_plane(-1.0, BoundaryType::Reflective));
+    let top = openmc::Surface::from(SurfaceKind::z_plane(1.0, BoundaryType::Reflective));
+    let mut shells = vec![cell(11, 0, -&layers[0])];
+    for i in 1..layers.len() {
+        shells.push(cell(11 + i as i32, i, !&layers[i - 1] & -&layers[i]));
+    }
+    shells.push(cell(16, 5, !&layers[4]));
+    let triso = openmc::Universe::new(shells).id(10);
+    let particles = openmc::RectLattice::from_cm([-0.4; 3], [0.4; 3], vec![vec![vec![triso.clone(); 2]; 2]; 2]).outer(&triso);
+    let ball = openmc::Universe::new(vec![openmc::Cell::new(&particles, -&pebble).id(21), cell(22, 6, !&pebble)]).id(1);
+    let coolant = openmc::Universe::new(vec![cell(23, 6, -&pebble | !&pebble)]).id(2);
+    let ring = |n: usize, k: usize| -> Vec<openmc::Universe> {
+        (0..n).map(|i| if (i + k) % 3 == 0 { coolant.clone() } else { ball.clone() }).collect()
+    };
+    let hex = openmc::HexLattice::from_cm([0.0; 3], 2.0, vec![ring(12, 0), ring(6, 1), vec![ball.clone()]])
+        .outer(&coolant);
+    let all: Vec<&openmc::Material> = materials.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&hex, -&wall & !&bottom & -&top).id(24)]).materials(&all)
+}
+
+/// `openmc.Model(geometry, settings)` with `materials`.
+fn model_of(materials: &[Material], source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    let mut model = openmc::Model::new(hex_pebble_triso_deck(), openmc::Settings::from_keff(settings, source));
+    model.materials = materials.to_vec();
+    model
+}
+
 /// Pure navigation kernel plus the surface-crossing walk (#486).
 #[test]
 fn csg_nested_lattice_navigation_is_bit_identical() {
@@ -953,20 +1000,26 @@ fn csg_nested_lattice_matches_openmc() {
             }
         })
         .collect();
-    // OpenMC's `set_density('sum')`: each density becomes `(a / sum) * sum`.
-    let mat = |id: i32, parts: &[(usize, f64)]| {
-        let sum: f64 = parts.iter().map(|p| p.1).sum();
-        let parts = parts.iter().map(|&(i, a)| NuclideComponent::new(i, a / sum * sum)).collect();
-        Material::from_components(id, format!("m{id}"), parts, 900.0)
+    // Atom percents with no density are OpenMC's `set_density('sum')`.
+    let names = ["U235", "U238", "O16", "C12", "Si28"];
+    let mat = |id: i32, parts: &[(&str, f64)]| {
+        let written = parts.iter().fold(openmc::Material::new(&format!("m{id}")).id(id), |m, &(n, a)| m.add_nuclide(n, a));
+        match written.bind_names(&names) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = 900.0;
+                bound
+            }
+            Err(e) => panic!("m{id}: {e}"),
+        }
     };
     let materials = vec![
-        mat(1, &[(0, 0.0047), (1, 0.0188), (2, 0.047)]),
-        mat(2, &[(3, 0.0501)]),
-        mat(3, &[(3, 0.0953)]),
-        mat(4, &[(4, 0.0481), (3, 0.0481)]),
-        mat(5, &[(3, 0.0938)]),
-        mat(6, &[(3, 0.0852)]),
-        mat(7, &[(3, 0.0050)]),
+        mat(1, &[("U235", 0.0047), ("U238", 0.0188), ("O16", 0.047)]),
+        mat(2, &[("C12", 0.0501)]),
+        mat(3, &[("C12", 0.0953)]),
+        mat(4, &[("Si28", 0.0481), ("C12", 0.0481)]),
+        mat(5, &[("C12", 0.0938)]),
+        mat(6, &[("C12", 0.0852)]),
+        mat(7, &[("C12", 0.0050)]),
     ];
     // The deck restricts its source to fissionable material, which is not the
     // default on either side.
@@ -979,7 +1032,7 @@ fn csg_nested_lattice_matches_openmc() {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_of(&materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let ours: Vec<u64> = r.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, NESTED_LATTICE_OPENMC_K, "k by generation");
 }
@@ -994,23 +1047,22 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         Nuclide::from_core("C0").unwrap(),
         Nuclide::from_core("Si28").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, components: Vec<NuclideComponent>| Material::from_components(id, format!("m{id}"), components, 900.0);
+    let mat = |id: i32, composition: &[(&str, f64)]| named_material_in(&["U235", "U238", "O16", "C0", "Si28"], id, &format!("m{id}"), composition, 900.0);
     let materials = vec![
-        mat(1, vec![nc(0, 0.0047), nc(1, 0.0188), nc(2, 0.047)]),
-        mat(2, vec![nc(3, 0.0501)]),
-        mat(3, vec![nc(3, 0.0953)]),
-        mat(4, vec![nc(4, 0.0481), nc(3, 0.0481)]),
-        mat(5, vec![nc(3, 0.0938)]),
-        mat(6, vec![nc(3, 0.0852)]),
-        mat(7, vec![nc(3, 0.0050)]),
+        mat(1, &[("U235", 0.0047), ("U238", 0.0188), ("O16", 0.047)]),
+        mat(2, &[("C0", 0.0501)]),
+        mat(3, &[("C0", 0.0953)]),
+        mat(4, &[("Si28", 0.0481), ("C0", 0.0481)]),
+        mat(5, &[("C0", 0.0938)]),
+        mat(6, &[("C0", 0.0852)]),
+        mat(7, &[("C0", 0.0050)]),
     ];
     let settings = KeffSettings { temperature_k: 900.0, ..KeffSettings::new(400, 8, 16) };
     let src = SourceBox {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_of(&materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -1069,7 +1121,9 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // was 0x5cc6344f31a84758, now 0xfac75bd9801a38eb, k = 0x3ffc019942d7a4ae.
         // No absorption variate when the cross section is zero, and the hex
         // lattice distance as OpenMC calls it; undoing both returns the old pin.
-        0xfac75bd9801a38eb,
+        // Re-pinned 2026-12-29 (gh:#2234), was 0xfac75bd9801a38eb: windowed multipole
+        // follows OpenMC (ea5398b11, 6b09ba91d).
+        0x572c0c9dc596aa09,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

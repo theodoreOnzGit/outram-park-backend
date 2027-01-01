@@ -63,8 +63,6 @@ use outram_mc_libs::outrammc::stats::Distribution;
 use outram_mc_libs::outrammc::stats::SpatialDistribution;
 use outram_mc_libs::outrammc::stats::TabularInterp;
 use outram_mc_libs::outrammc::data::ResonanceScatteringMethod;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 fn library() -> PathBuf {
     match std::env::var("OUTRAM_ICSBEP_XS") {
@@ -395,7 +393,7 @@ fn with_stride(mut settings: KeffSettings, stride: u64) -> KeffSettings {
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
-    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
+    let mut material = outrammc::Material::new(name);
     for &(nuclide, density) in parts {
         material = material.add_nuclide(nuclide, density);
     }

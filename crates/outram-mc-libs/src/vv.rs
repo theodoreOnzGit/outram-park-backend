@@ -383,11 +383,11 @@ pub mod godiva {
 
     /// The Godiva material, indexing nuclides `0, 1, 2` in [`NUCLIDES`] order.
     pub fn material() -> Material {
-        Material::from_components(1, "Godiva HEU", NUCLIDES
+        Material { id: 1, components: NUCLIDES
                 .iter()
                 .enumerate()
                 .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
-                .collect(), TEMPERATURE_K)
+                .collect(), temperature_kelvin: TEMPERATURE_K, ..Material::new("Godiva HEU") }
     }
 }
 
@@ -400,20 +400,136 @@ pub fn bare_sphere(
     temperature_k: f64,
     rows: &[(&str, &str, f64)],
 ) -> (crate::geometry::geometry::Geometry, Vec<crate::material::material::Material>) {
+    let lowered = bare_sphere_geometry(radius_cm, boundary, temperature_k, rows).lower();
+    (lowered.geometry, lowered.materials)
+}
+
+/// [`bare_sphere`] as an `openmc.Model` with `settings`.
+#[must_use]
+pub fn bare_sphere_model(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    temperature_k: f64,
+    rows: &[(&str, &str, f64)],
+    settings: crate::pyapi::Settings,
+) -> crate::pyapi::Model {
+    crate::pyapi::Model::new(bare_sphere_geometry(radius_cm, boundary, temperature_k, rows), settings)
+}
+
+/// [`bare_sphere`] unlowered.
+#[must_use]
+pub fn bare_sphere_geometry(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    temperature_k: f64,
+    rows: &[(&str, &str, f64)],
+) -> crate::pyapi::Geometry {
     let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
     let metal = rows
         .iter()
-        .fold(crate::pyapi::Material::new("HEU").temperature(t), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
+        .fold(crate::pyapi::Material::new("HEU"), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
     let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
-    let lowered = crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface)]).lower();
-    (lowered.geometry, lowered.materials)
+    crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface).temperature(t)])
+}
+
+/// [`one_sphere`] unlowered, filled with `material` (`None` for void).
+#[must_use]
+pub fn one_sphere_geometry(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    material: Option<&crate::pyapi::Material>,
+    temperature_k: Option<f64>,
+) -> crate::pyapi::Geometry {
+    let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
+    let fill = material.map_or(crate::pyapi::Fill::Void, crate::pyapi::Fill::from);
+    let mut cell = crate::pyapi::Cell::new(fill, -&surface).id(1);
+    if let Some(t) = temperature_k {
+        cell = cell.temperature(uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t));
+    }
+    let materials: Vec<&crate::pyapi::Material> = material.into_iter().collect();
+    crate::pyapi::Geometry::new(vec![cell]).materials(&materials)
+}
+
+/// One sphere at the origin as cell 1, written with `outrammc` and lowered:
+/// filled by the caller's material 0, or void when `filled` is false. A cell
+/// given no temperature keeps none. The drivers take the material itself.
+#[must_use]
+pub fn one_sphere(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    filled: bool,
+    temperature_k: Option<f64>,
+) -> crate::geometry::geometry::Geometry {
+    let material = crate::pyapi::Material::new("");
+    one_sphere_geometry(radius_cm, boundary, filled.then_some(&material), temperature_k).lower().geometry
+}
+
+/// [`square_pin_cell`] unlowered, filled with `fuel` and `moderator`.
+#[must_use]
+pub fn square_pin_cell_geometry(
+    r_fuel_cm: f64,
+    half_pitch_cm: f64,
+    temperature_k: f64,
+    fuel: &crate::pyapi::Material,
+    moderator: &crate::pyapi::Material,
+) -> crate::pyapi::Geometry {
+    use crate::pyapi::{cm_exact, Cell, XPlane, YPlane, ZCylinder};
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let pin = ZCylinder(cm_exact(r_fuel_cm));
+    let [x0, x1] = [-half_pitch_cm, half_pitch_cm].map(|x| XPlane(cm_exact(x)).reflective());
+    let [y0, y1] = [-half_pitch_cm, half_pitch_cm].map(|y| YPlane(cm_exact(y)).reflective());
+    crate::pyapi::Geometry::new(vec![
+        Cell::new(fuel, -&pin).id(1).temperature(t),
+        Cell::new(moderator, !&pin & !&x0 & -&x1 & !&y0 & -&y1).id(2).temperature(t),
+    ])
+    .materials(&[fuel, moderator])
+}
+
+/// A reflective square pin cell, infinite in `z`, written with `outrammc` and
+/// lowered: cell 1 inside the cylinder holds the caller's material 0, cell 2
+/// outside it material 1. The cylinder is surface 0.
+#[must_use]
+pub fn square_pin_cell(r_fuel_cm: f64, half_pitch_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    let [fuel, moderator] = [crate::pyapi::Material::new("fuel"), crate::pyapi::Material::new("moderator")];
+    square_pin_cell_geometry(r_fuel_cm, half_pitch_cm, temperature_k, &fuel, &moderator).lower().geometry
+}
+
+/// A reflective cube of the caller's material 0 (an infinite medium), written
+/// with `outrammc` and lowered, as cell 1.
+#[must_use]
+pub fn reflective_cube(half_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    reflective_cube_geometry(half_cm, temperature_k).lower().geometry
+}
+
+/// [`reflective_cube`] unlowered, for `openmc.Model`.
+#[must_use]
+pub fn reflective_cube_geometry(half_cm: f64, temperature_k: f64) -> crate::pyapi::Geometry {
+    use crate::pyapi::{cm_exact, Cell, Material, XPlane, YPlane, ZPlane};
+    let fill = Material::new("fill");
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let [x0, x1] = [-half_cm, half_cm].map(|x| XPlane(cm_exact(x)).reflective());
+    let [y0, y1] = [-half_cm, half_cm].map(|y| YPlane(cm_exact(y)).reflective());
+    let [z0, z1] = [-half_cm, half_cm].map(|z| ZPlane(cm_exact(z)).reflective());
+    crate::pyapi::Geometry::new(vec![Cell::new(&fill, !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(1).temperature(t)])
+        .materials(&[&fill])
+}
+
+/// An infinite cylinder about `z` of the caller's material 0 as cell 1, vacuum
+/// outside, written with `outrammc` and lowered.
+#[must_use]
+pub fn one_cylinder(radius_cm: f64, temperature_k: f64) -> crate::geometry::geometry::Geometry {
+    let fill = crate::pyapi::Material::new("fill");
+    let surface = crate::pyapi::ZCylinder(crate::pyapi::cm_exact(radius_cm)).vacuum();
+    crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&fill, -&surface).id(1).temperature(crate::pyapi::at_kelvin(temperature_k))])
+        .materials(&[&fill])
+        .lower()
+        .geometry
 }
 
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {
-    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6);
-    row.1.iter().fold(crate::pyapi::Material::new(row.0).temperature(t), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
+    row.1.iter().fold(crate::pyapi::Material::new(row.0), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
 }
 
 /// **ICSBEP IEU-MET-FAST-002 (Jemima)**: a cylinder of 16 % enriched uranium
@@ -524,6 +640,13 @@ pub mod jemima {
     #[must_use]
     pub fn geometry() -> crate::geometry::geometry::Geometry {
         openmc_geometry().lower().geometry
+    }
+
+    /// `openmc.Model(geometry, settings)`: [`openmc_geometry`] with
+    /// `settings`, as `openmc.examples` hands out a model.
+    #[must_use]
+    pub fn model(settings: crate::pyapi::Settings) -> crate::pyapi::Model {
+        crate::pyapi::Model::new(openmc_geometry(), settings)
     }
 
     /// Where the first generation starts: the core's bounding box.
@@ -672,6 +795,13 @@ pub mod hst009 {
         openmc_geometry().lower().geometry
     }
 
+    /// `openmc.Model(geometry, settings)`: [`openmc_geometry`] with
+    /// `settings`, as `openmc.examples` hands out a model.
+    #[must_use]
+    pub fn model(settings: crate::pyapi::Settings) -> crate::pyapi::Model {
+        crate::pyapi::Model::new(openmc_geometry(), settings)
+    }
+
     /// Where the first generation starts: the solution's bounding box.
     pub fn source_box() -> SourceBox {
         SourceBox {
@@ -684,6 +814,38 @@ pub mod hst009 {
 #[cfg(test)]
 mod icsbep_model_tests {
     use super::{hst009, jemima};
+
+    /// `bare_sphere_model` runs what `bare_sphere` returns.
+    #[test]
+    fn bare_sphere_model_holds_bare_sphere() {
+        use crate::geometry::surface::BoundaryType;
+        let rows = [("U235", "", 0.045)];
+        let settings = crate::pyapi::Settings::eigenvalue(10, 2, 1);
+        let model = super::bare_sphere_model(8.0, BoundaryType::Vacuum, 293.6, &rows, settings);
+        let (geometry, materials) = super::bare_sphere(8.0, BoundaryType::Vacuum, 293.6, &rows);
+        let (ours, ours_materials) = model.parts();
+        assert_eq!(format!("{ours:?}"), format!("{geometry:?}"));
+        assert_eq!(format!("{:?}", ours_materials[0].components), format!("{:?}", materials[0].components));
+    }
+
+    /// `model()` runs the same geometry and material numbers as `geometry()`
+    /// and `materials()`.
+    #[test]
+    fn model_holds_the_lowered_geometry_and_materials() {
+        use crate::physics::transport_csg::SourceBox;
+        let settings = |source: SourceBox| crate::pyapi::Settings::from_keff(&crate::physics::keff::KeffSettings::default(), source);
+        for (model, geometry, materials) in [
+            (jemima::model(settings(jemima::source_box())), jemima::geometry(), jemima::materials()),
+            (hst009::model(settings(hst009::source_box())), hst009::geometry(), hst009::materials()),
+        ] {
+            let (ours, ours_materials) = model.parts();
+            assert_eq!(format!("{ours:?}"), format!("{geometry:?}"));
+            let numbers = |m: &[crate::material::material::Material]| -> alloc::vec::Vec<alloc::string::String> {
+                m.iter().map(|x| alloc::format!("{} {:?} {:016x}", x.id, x.components, x.temperature_kelvin.to_bits())).collect()
+            };
+            assert_eq!(numbers(ours_materials), numbers(&materials));
+        }
+    }
     use crate::geometry::cell::{CellFill, SurfaceToken};
     use crate::geometry::position::{Direction, Position};
 
@@ -804,6 +966,15 @@ mod icsbep_model_tests {
 mod bare_sphere_tests {
     use super::*;
     use crate::geometry::surface::BoundaryType;
+
+    /// The temperature argument reaches the lowered material (it goes on the
+    /// cell, gh:#2234).
+    #[test]
+    fn it_lowers_at_the_temperature_it_is_given() {
+        let (_, materials) =
+            bare_sphere(godiva::RADIUS_CM, BoundaryType::Vacuum, 900.0, &godiva::NUCLIDES);
+        assert_eq!(materials[0].temperature_kelvin, 900.0);
+    }
 
     /// The `outrammc` sphere has the surface, cell and number densities the
     /// examples used to build by hand, to the bit.

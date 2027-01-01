@@ -132,7 +132,7 @@ pub fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclid
     let mut loaded = Vec::new();
     let mut entries = Vec::new();
     for (material, card) in model.materials.iter().enumerate() {
-        for table in &card.sab {
+        for (table, fraction) in &card.sab {
             let index = *tables.entry(table.clone()).or_insert_with(|| {
                 loaded.push(thermal(library, table));
                 loaded.len() - 1
@@ -147,7 +147,7 @@ pub fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclid
                         material,
                         nuclide,
                         table: index,
-                        fraction: 1.0,
+                        fraction: *fraction,
                     });
                 }
             }

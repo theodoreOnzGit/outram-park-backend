@@ -3,9 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/krylov"
 test_ids = [
-    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
-    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
-    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/krylov/hybrid_tests.rs::backend_parity_is_bitwise",
     "crates/outram-foam-basic-lib/src/krylov/hybrid_tests.rs::blocked_versus_flat_reduction_does_not_move_iteration_counts",
     "crates/outram-foam-basic-lib/src/krylov/hybrid_tests.rs::every_combination_matches_the_dense_lu_solution",
@@ -630,10 +627,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
+    "#1",
+    "#2",
     "#3",
     "#4",
     "#5",
@@ -648,24 +648,12 @@ passed = [
     "#14",
     "#15",
     "#16",
-    "#17",
-    "#18",
-    "#19",
 ]
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-]

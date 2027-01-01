@@ -169,6 +169,7 @@ impl CoreShell {
         design: &Htr10CoreDesign,
         r_pebble: f64,
         majorant_index: usize,
+        slots: Slots,
     ) -> Self {
         if let Err(e) = design.check() {
             panic!("HTR-10 design refused: {e}");
@@ -192,7 +193,6 @@ impl CoreShell {
         let triso = TrisoBuild::new(design);
         let n_particles = triso.n_particles;
 
-        let slots = Slots::new();
         let mut surfaces = Surfaces::default();
         // The surfaces are made in the order the index-based builder pushed
         // them, so the lowered geometry numbers them the same way.
@@ -428,6 +428,25 @@ impl CoreShell {
         }
     }
 
+    /// The core as `openmc.Geometry`, before lowering: the bed lattice in
+    /// its cell, then every other root cell, with the slots' materials.
+    ///
+    /// # Panics
+    /// If [`Self::add_reflector`] has not run.
+    pub(super) fn openmc_geometry(&self, bed_lattice: &openmc::HexLattice) -> openmc::Geometry {
+        assert!(self.reflector_built, "call add_reflector before the geometry");
+        let mut bed_cell = openmc::Cell::new(bed_lattice, self.bed_region.clone()).id(1);
+        // `usize::MAX` means "surface-track the bed too", so the SAME
+        // geometry can be run both ways. That is the discriminator for the
+        // k = 0 failure: if surface tracking gives a sensible k on this
+        // model, the delta path is at fault; if it does not, the model is.
+        if self.majorant_index != usize::MAX {
+            bed_cell = bed_cell.delta_tracked(self.majorant_index);
+        }
+        let cells = core::iter::once(bed_cell).chain(self.root.iter().cloned()).collect();
+        openmc::Geometry::new(cells).materials(&self.slots.all())
+    }
+
     /// Close the geometry around the bed lattice and return the assembled
     /// core.
     pub(super) fn finish(
@@ -438,15 +457,12 @@ impl CoreShell {
         lat_height: f64,
         bed: PebbleBed,
     ) -> AssembledCore {
-        assert!(self.reflector_built, "call add_reflector before finish");
+        let model_geometry = self.openmc_geometry(&bed_lattice);
+        let geometry = model_geometry.lower().geometry;
         let Self {
-            slots,
             frame,
             conus_floor,
             cavity_top,
-            bed_region,
-            root,
-            majorant_index,
             triso_particles,
             rod_lower_ends_zt_cm,
             withdrawn_rods,
@@ -460,19 +476,10 @@ impl CoreShell {
             has_refl,
             ..
         } = frame;
-        let mut bed_cell = openmc::Cell::new(&bed_lattice, bed_region).id(1);
-        // `usize::MAX` means "surface-track the bed too", so the SAME
-        // geometry can be run both ways. That is the discriminator for the
-        // k = 0 failure: if surface tracking gives a sensible k on this
-        // model, the delta path is at fault; if it does not, the model is.
-        if majorant_index != usize::MAX {
-            bed_cell = bed_cell.delta_tracked(majorant_index);
-        }
-        let cells = core::iter::once(bed_cell).chain(root).collect();
-        let geometry = openmc::Geometry::new(cells).materials(&slots.all()).lower().geometry;
         let (c, u) = (geometry.cells.len(), geometry.universes.len());
         AssembledCore {
             geometry,
+            model_geometry,
             tiles,
             cells: c,
             universes: u,

@@ -113,7 +113,7 @@ than being trusted. Measured 2026-09-15, every sampled frame compared:
 | two atom types, head-on and oblique | 251 each | **bit-identical** (2026-11-10) |
 | bulk bed, 354 pebbles, `D/d = 6` | settled | packing fraction within **0.20 %** |
 | angle of repose, 656 pebbles, lifting cylinder | settled heap | ~~`12.78°` vs `15.43°`~~ **`14.09°` vs `15.43°`** (**CORRECTED 2026-11-27**, from `AGENTS.md`: corrected there on 2026-09-18, 12.78° came from a nondeterministic build and is not reproducible) |
-| **HTR-10 full core**, 27 554 pebbles, `D/d = 30` | settled | packing fraction to **4 decimals**; median pebble **61 µm** apart |
+| **HTR-10 full core**, 27 554 pebbles, `D/d = 30` | settled | packing fraction to **4 decimals**; ~~median pebble **61 µm** apart~~ **2026-12-30 (gh:#2240): every pebble bit-identical**, filling included ([cross-code summary](docs/cross-code-summary.md)) |
 | **HTR-10 conus slump**, 27 554 pebbles, **STL mesh** conus + discharge tube | 4 checkpoints | packing fraction to **0.01 %**; **all 27 554 pebbles within 1 mm** at early time (median 11 µm) |
 
 ```bash

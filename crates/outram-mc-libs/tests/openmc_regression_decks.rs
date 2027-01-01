@@ -36,8 +36,6 @@ use outram_mc_libs::outrammc::data::{DataLibrary, Nuclide};
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::outrammc::SourceBox;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 fn library() -> PathBuf {
     match std::env::var("OUTRAM_ICSBEP_XS") {
@@ -70,7 +68,7 @@ fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, openmc
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
-    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
+    let mut material = outrammc::Material::new(name);
     for &(nuclide, density) in parts {
         material = material.add_nuclide(nuclide, density);
     }

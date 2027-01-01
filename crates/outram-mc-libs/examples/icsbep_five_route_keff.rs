@@ -117,20 +117,18 @@
 //! Results by environment:
 //! `verification_and_validation/acceptance_testing/README.md`.
 
-use outram_mc_libs::geometry::cell::{inside};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -212,7 +210,10 @@ enum Model {
     /// Bare homogeneous sphere, `run_keff` (as `godiva_keff_endf_local.rs`).
     Sphere(f64),
     /// CSG geometry with a source box, `outrammc::Model::run`.
-    Csg(Geometry, SourceBox),
+    Csg(outram_mc_libs::outrammc::Geometry, SourceBox),
+    /// An LCT-008 case, whose geometry is read from its XML
+    /// (`vv::lct008::model`); the field is the lowered geometry, for drawing.
+    Lct008(Geometry, SourceBox),
 }
 
 struct Case {
@@ -248,7 +249,7 @@ fn case(name: &str) -> Case {
             materials: vv::jemima::MATERIALS.iter().map(|(n, c)| (*n, c.to_vec())).collect(),
             sab_on_h1: false,
             sab_graphite: false,
-            model: Model::Csg(vv::jemima::geometry(), vv::jemima::source_box()),
+            model: Model::Csg(vv::jemima::openmc_geometry(), vv::jemima::source_box()),
             defaults: (5000, 40, 120),
         },
         // HEU-SOL-THERM-009 case 1: `vv::hst009`, the model `hst009_keff.rs`
@@ -258,7 +259,7 @@ fn case(name: &str) -> Case {
             materials: vv::hst009::MATERIALS.iter().map(|(n, c)| (*n, c.to_vec())).collect(),
             sab_on_h1: true,
             sab_graphite: false,
-            model: Model::Csg(vv::hst009::geometry(), vv::hst009::source_box()),
+            model: Model::Csg(vv::hst009::openmc_geometry(), vv::hst009::source_box()),
             defaults: (5000, 40, 120),
         },
         "lct008" => lct008_lattice_case(),
@@ -301,50 +302,35 @@ fn msre_cell_case() -> Case {
     const D: f64 = 0.508; // half-channel depth, 0.2 in. [cm]
     const W: f64 = 1.524; // half the 1.2 in. channel width [cm]
     const Z: f64 = 10.0; // reflective in z: any height gives k-infinity
-    let xp = |x0: f64, bc: BoundaryType| SurfaceKind::x_plane(x0, bc);
-    let yp = |y0: f64, bc: BoundaryType| SurfaceKind::y_plane(y0, bc);
-    let zp = |z0: f64, bc: BoundaryType| SurfaceKind::z_plane(z0, bc);
-    let r = BoundaryType::Reflective;
-    let t = BoundaryType::Transmissive;
-    let surfaces = vec![
-        xp(-H, r), xp(H, r), yp(-H, r), yp(H, r), zp(-Z, r), zp(Z, r), // 0..5 the box
-        xp(-H + D, t), xp(H - D, t), yp(-H + D, t), yp(H - D, t), // 6..9 channel floors
-        xp(-W, t), xp(W, t), yp(-W, t), yp(W, t), // 10..13 channel sides
-    ];
-    let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-    let out = |i: usize| hs(i, HalfSpaceSense::Outside);
-    let ins = |i: usize| hs(i, HalfSpaceSense::Inside);
-    let and = RegionToken::Intersection;
-    let or = RegionToken::Union;
-    let z_slab = || vec![out(4), ins(5), and];
+    let (r, t) = (BoundaryType::Reflective, BoundaryType::Transmissive);
+    let x = |x0: f64, bc: BoundaryType| openmc::XPlane(openmc::cm_exact(x0)).boundary_type(bc);
+    let y = |y0: f64, bc: BoundaryType| openmc::YPlane(openmc::cm_exact(y0)).boundary_type(bc);
+    let z = |z0: f64| openmc::ZPlane(openmc::cm_exact(z0)).boundary_type(r);
+    // The box, the channel floors (0.2 in. inside it) and the channel sides.
+    let (x_min, x_max, y_min, y_max) = (x(-H, r), x(H, r), y(-H, r), y(H, r));
+    let (z_min, z_max) = (z(-Z), z(Z));
+    let (floor_xm, floor_xp) = (x(-H + D, t), x(H - D, t));
+    let (floor_ym, floor_yp) = (y(-H + D, t), y(H - D, t));
+    let (side_xm, side_xp, side_ym, side_yp) = (x(-W, t), x(W, t), y(-W, t), y(W, t));
+    let slab = || !&z_min & -&z_max;
     // Each half-channel: its face band, the box face beyond it, its width, z.
-    let channel = |a: RegionToken, b: RegionToken, c: RegionToken, d: RegionToken| {
-        let mut v = vec![a, b, and, c, and, d, and];
-        v.extend(z_slab());
-        v.push(and);
-        v
-    };
-    let ch_xp = channel(out(7), ins(1), out(12), ins(13));
-    let ch_xm = channel(out(0), ins(6), out(12), ins(13));
-    let ch_yp = channel(out(9), ins(3), out(10), ins(11));
-    let ch_ym = channel(out(2), ins(8), out(10), ins(11));
-    let mut fuel = ch_xp.clone();
-    for ch in [&ch_xm, &ch_yp, &ch_ym] {
-        fuel.extend(ch.iter().cloned());
-        fuel.push(or);
-    }
-    let mut graphite = vec![out(0), ins(1), and, out(2), and, ins(3), and];
-    graphite.extend(z_slab());
-    graphite.push(and);
-    graphite.extend(fuel.iter().cloned());
-    graphite.push(RegionToken::Complement);
-    graphite.push(and);
-    let cells = vec![
-        Cell::material(1, fuel, 0, TEMP_K),
-        Cell::material(2, graphite, 1, TEMP_K),
-    ];
-    let cell_indices = (0..cells.len()).collect();
-    let geom = Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0);
+    let ch_xp = !&floor_xp & -&x_max & !&side_ym & -&side_yp & slab();
+    let ch_xm = !&x_min & -&floor_xm & !&side_ym & -&side_yp & slab();
+    let ch_yp = !&floor_yp & -&y_max & !&side_xm & -&side_xp & slab();
+    let ch_ym = !&y_min & -&floor_ym & !&side_xm & -&side_xp & slab();
+    let fuel = ch_xp | ch_xm | ch_yp | ch_ym;
+    let graphite = !&x_min & -&x_max & !&y_min & -&y_max & slab() & !fuel.clone();
+
+    // Lowering needs one material object per region; the densities are the
+    // rows below, in this order.
+    let salt = openmc::Material::new("MSRE fuel salt");
+    let cgb = openmc::Material::new("MSRE CGB graphite");
+    let kelvin = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(TEMP_K);
+    let geom = openmc::Geometry::new(vec![
+        openmc::Cell::new(&salt, fuel).id(1).temperature(kelvin),
+        openmc::Cell::new(&cgb, graphite).id(2).temperature(kelvin),
+    ])
+    .materials(&[&salt, &cgb]);
     Case {
         materials: vec![
             (
@@ -435,7 +421,7 @@ fn lct008_lattice_case() -> Case {
         materials,
         sab_on_h1,
         sab_graphite: false,
-        model: Model::Csg(
+        model: Model::Lct008(
             geom,
             SourceBox {
                 lower: Position::new(
@@ -666,13 +652,9 @@ fn load_ace(dir: &Path, name: &str) -> Nuclide {
 /// very `Geometry` its runs use.
 fn drawable(c: &Case) -> Geometry {
     match &c.model {
-        Model::Csg(g, _) => g.clone(),
-        Model::Sphere(r) => Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, *r, BoundaryType::Vacuum)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                TEMP_K,
-            )], vec![Universe::new(0, vec![0])], vec![], 0),
+        Model::Csg(g, _) => g.clone().lower().geometry,
+        Model::Lct008(g, _) => g.clone(),
+        Model::Sphere(r) => outram_mc_libs::vv::one_sphere(*r, BoundaryType::Vacuum, true, Some(TEMP_K)),
     }
 }
 
@@ -772,12 +754,7 @@ fn main() {
         };
         eprintln!("  VARIANT: {v} (solution sphere alone, {bc:?} boundary)");
         let r = 11.5177;
-        let g = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                TEMP_K,
-            )], vec![Universe::new(0, vec![0])], vec![], 0);
+        let g = outram_mc_libs::vv::one_sphere_geometry(r, bc, Some(&outram_mc_libs::outrammc::Material::new("")), Some(TEMP_K));
         c.materials.truncate(1);
         c.model = Model::Csg(
             g,
@@ -1000,16 +977,22 @@ fn main() {
         c.sab_on_h1 || c.sab_graphite
     );
 
-    let idx = |n: &str| names.iter().position(|m| *m == n).expect("nuclide index");
     let materials: Vec<Material> = c
         .materials
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material::from_components(i as i32 + 1, (*mname), comps
-                .iter()
-                .map(|(n, d)| NuclideComponent::new(idx(n), *d))
-                .collect(), TEMP_K))
+        .map(|(i, (mname, comps))| {
+            let written = comps.iter().fold(openmc::Material::new(*mname).id(i as i32 + 1), |m, (n, d)| m.add_nuclide(n, *d));
+            match written.bind_names(&names) {
+                Ok(mut bound) => {
+                    bound.temperature_kelvin = TEMP_K;
+                    bound
+                }
+                Err(e) => panic!("material {mname}: {e}"),
+            }
+        })
         .collect();
+    let idx = |n: &str| names.iter().position(|m| *m == n).expect("nuclide index");
 
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: H-1 is in the water (lct008), the solution and the water
@@ -1067,7 +1050,12 @@ fn main() {
         let t = Instant::now();
         let r: KeffResult = match &c.model {
             Model::Sphere(radius) => outram_mc_libs::outrammc::BareSphere::new(*radius, &materials[0], &s).run(&nuclides),
-            Model::Csg(g, src) => match outram_mc_libs::outrammc::Model::from_parts(g, &materials, *src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") },
+            Model::Csg(g, src) => {
+                let mut model = outram_mc_libs::outrammc::Model::new(g.clone(), outram_mc_libs::outrammc::Settings::from_keff(&s, *src));
+                model.materials = materials.clone();
+                match model.run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+            }
+            Model::Lct008(_, src) => match outram_mc_libs::vv::lct008::model(lct008_model::active_case(), &materials, *src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") },
         };
         let wall = t.elapsed().as_secs_f64();
         eprintln!(
@@ -1202,7 +1190,7 @@ mod draw_tests {
         let g = drawable(&case("godiva"));
         assert_eq!(g.cells.len(), 1);
         match &g.surfaces[0] {
-            SurfaceKind::Sphere(s) => assert!((s.r - 8.7407).abs() < 1e-12),
+            outram_mc_libs::geometry::surface::SurfaceKind::Sphere(s) => assert!((s.r - 8.7407).abs() < 1e-12),
             _ => panic!("Godiva is drawn as a sphere"),
         }
         // ~~6~~ **RE-PINNED 2026-11-18 (gh:#1647):** 7 since the MSRE

@@ -190,7 +190,13 @@ pub fn build(tape: &Tape, mat: i32) -> Result<Option<Vec<f64>>, NjoyError> {
     let Some(total) = NuRepr::from_endf(tape, mat, 452)? else {
         return Ok(None);
     };
-    let prompt = NuRepr::from_endf(tape, mat, 456)?;
+    // `acelod` goes on from MT=452 to 455 and 456 only when the evaluation
+    // has MT=455 (`kfis == 2`, `acefc.f90:5017`, `:5278`): Pu-245 gives a
+    // prompt nubar and no delayed one, and its table holds the total alone.
+    let prompt = match tape.section(mat, 1, 455) {
+        Some(_) => NuRepr::from_endf(tape, mat, 456)?,
+        None => None,
+    };
 
     let total_xss = total.xss();
     let mut out = Vec::new();

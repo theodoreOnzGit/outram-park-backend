@@ -113,7 +113,7 @@ pub fn run(name: &str, rod_metal: RodMetalTreatment) {
 
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+        match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     let secs = t.elapsed().as_secs_f64();
 

@@ -34,13 +34,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::geometry::cell::Cell;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as SphereSurface, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
@@ -90,6 +86,17 @@ fn godiva_model(data: NuclearData) -> Model {
     m
 }
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn run_model(
+    geometry: outram_mc_libs::outrammc::Geometry,
+    nuclides: &[Nuclide],
+    source: SourceBox,
+    settings: &LowKeffSettings,
+) -> outram_mc_libs::outrammc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    outram_mc_libs::outrammc::Model::new(geometry.nuclide_order(&names), outram_mc_libs::outrammc::Settings::from_keff(settings, source))
+}
+
 fn low_tier() -> Vec<Nuclide> {
     ["U234", "U235", "U238"]
         .iter()
@@ -100,18 +107,9 @@ fn low_tier() -> Vec<Nuclide> {
 #[test]
 fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let r = godiva::RADIUS_CM;
-    let hand = Geometry::new(vec![SurfaceKind::Sphere(SphereSurface {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc: BoundaryType::Vacuum,
-        })], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            godiva::TEMPERATURE_K,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    // `godiva::material()` by name, for `Model::new`.
+    let fill = godiva::NUCLIDES.iter().fold(outram_mc_libs::outrammc::Material::new("Godiva HEU"), |m, &(name, _, n)| m.add_nuclide(name, n));
+    let hand = outram_mc_libs::vv::one_sphere_geometry(r, BoundaryType::Vacuum, Some(&fill), Some(293.6));
     let nuclides = low_tier();
     let (n, inactive, active, seed) = (400, 5, 10, 7);
     let low = LowKeffSettings {
@@ -126,12 +124,12 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
         lower: Position::new(-r, -r, -r),
         upper: Position::new(r, r, r),
     };
-    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference_seq = match run_model(hand.clone(), &nuclides, src, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match run_model(hand.clone(), &nuclides, src, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let assembled = godiva_model(header_only_library())
         .assemble()

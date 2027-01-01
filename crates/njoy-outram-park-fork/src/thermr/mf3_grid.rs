@@ -262,19 +262,9 @@ pub fn inelastic_mf3(
     tpend_mf3(&thermr_grid(elastic, emax, esi, xsi, coherent, tol)?)
 }
 
-/// Steps 1-3 of [`inelastic_mf3`]: THERMR's grid and its inelastic column
-/// before `tpend` rounds them, the grid `iel` then adds its own column to.
-///
-/// # Errors
-/// As [`pendf_text`].
-pub fn thermr_grid(
-    elastic: &[(f64, f64)],
-    emax: f64,
-    esi: &[f64],
-    xsi: &[f64],
-    coherent: Option<&[(f64, f64)]>,
-    tol: f64,
-) -> Result<Vec<(f64, f64)>, NjoyError> {
+/// Steps 1-2 of [`inelastic_mf3`]: the incident elastic grid with `calcem`'s
+/// column on it, before `coh`.
+fn calcem_grid(elastic: &[(f64, f64)], emax: f64, esi: &[f64], xsi: &[f64]) -> Result<Vec<(f64, f64)>, NjoyError> {
     // 1. The elastic grid (`thermr.f90:380-398`), as `gety1` walks it.
     let mut grid: Vec<f64> = Vec::new();
     let mut idx = 0usize;
@@ -302,11 +292,46 @@ pub fn thermr_grid(
     // 2. `calcem`'s column (`thermr.f90:2446-2462`).
     let nlt = if esi.len() <= 5 { esi.len().saturating_sub(1).max(1) } else { 5 };
     let ne = grid.len();
-    let mut old: Vec<(f64, f64)> = grid
+    let old: Vec<(f64, f64)> = grid
         .iter()
         .enumerate()
         .map(|(i, &e)| (e, if i + 1 == ne { 0.0 } else { thermr_terp(esi, xsi, e, nlt) }))
         .collect();
+    Ok(old)
+}
+
+/// THERMR's MF=3 coherent-elastic column (`mtref + 1`) as `(E [eV], σ [b])`
+/// before `tpend` rounds it: `coh`'s merged grid over [`calcem_grid`], which
+/// ACER walks for the Bragg edges. Arguments as [`inelastic_mf3`].
+///
+/// # Errors
+/// As [`pendf_text`].
+pub(crate) fn coherent_column(
+    elastic: &[(f64, f64)],
+    emax: f64,
+    esi: &[f64],
+    xsi: &[f64],
+    sc: &Sigcoh,
+    tol: f64,
+) -> Result<Vec<(f64, f64)>, NjoyError> {
+    let old = calcem_grid(elastic, emax, esi, xsi)?;
+    Ok(coh_with(&old, sc, emax, tol).into_iter().map(|(e, _, s)| (e, s)).collect())
+}
+
+/// Steps 1-3 of [`inelastic_mf3`]: THERMR's grid and its inelastic column
+/// before `tpend` rounds them, the grid `iel` then adds its own column to.
+///
+/// # Errors
+/// As [`pendf_text`].
+pub fn thermr_grid(
+    elastic: &[(f64, f64)],
+    emax: f64,
+    esi: &[f64],
+    xsi: &[f64],
+    coherent: Option<&[(f64, f64)]>,
+    tol: f64,
+) -> Result<Vec<(f64, f64)>, NjoyError> {
+    let mut old = calcem_grid(elastic, emax, esi, xsi)?;
     // 3. `coh`.
     if let Some(s_of_e) = coherent {
         old = coh(&old, s_of_e, emax, tol);

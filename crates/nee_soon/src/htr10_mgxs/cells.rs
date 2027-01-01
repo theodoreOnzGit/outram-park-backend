@@ -137,8 +137,10 @@ impl CellKind {
 pub struct Htr10Cell {
     /// Which cell.
     pub kind: CellKind,
-    /// The assembled geometry.
+    /// The assembled geometry, lowered.
     pub geometry: Geometry,
+    /// The same geometry as `openmc.Geometry`, which [`Htr10Cell::model`] runs.
+    pub model_geometry: openmc::Geometry,
     /// Half-extents of the cell's bounding box \[cm\], centred on the origin.
     pub half_extent: [f64; 3],
     /// Volume of the cell \[cm^3\].
@@ -170,6 +172,15 @@ pub enum PebbleCellBoundary {
 }
 
 impl Htr10Cell {
+    /// `openmc.Model(geometry, settings)` for this cell, with `materials` in
+    /// its slots.
+    #[must_use]
+    pub fn model(&self, materials: &[outram_mc_libs::material::material::Material], settings: openmc::Settings) -> openmc::Model {
+        let mut model = openmc::Model::new(self.model_geometry.clone(), settings);
+        model.materials = materials.to_vec();
+        model
+    }
+
     /// The single pebble at the default design, delta-tracked with majorant 0.
     #[must_use]
     pub fn single_pebble() -> Self {
@@ -219,9 +230,11 @@ impl Htr10Cell {
                 (-&sphere, [radius_cm; 3], 4.0 / 3.0 * core::f64::consts::PI * radius_cm.r_powi(3))
             }
         };
+        let model_geometry = assemble(vec![root_cell(&pebble, region, majorant_index)], &slots);
         Self {
             kind: CellKind::SinglePebble,
-            geometry: assemble(vec![root_cell(&pebble, region, majorant_index)], &slots),
+            geometry: model_geometry.lower().geometry,
+            model_geometry,
             half_extent,
             volume_cm3,
             triso_particles: triso.n_particles,
@@ -245,9 +258,11 @@ impl Htr10Cell {
         let unused = openmc::RectLattice::from_cm([0.0; 3], [1.0; 3], vec![vec![vec![particle]]]).outer(&matrix);
         let keys = [(0u32, 1u32)];
         let pebble = build_tile_universes(&keys, &[[0.0; 3]], &[(site.clone(), site)], &unused, mat::GRAPHITE, &slots)[&keys[0]].clone();
+        let model_geometry = assemble(vec![root_cell(&pebble, region, usize::MAX)], &slots);
         Self {
             kind: CellKind::SinglePebble,
-            geometry: assemble(vec![root_cell(&pebble, region, usize::MAX)], &slots),
+            geometry: model_geometry.lower().geometry,
+            model_geometry,
             half_extent: [r_pebble; 3],
             volume_cm3: (2.0 * r_pebble).r_powi(3),
             triso_particles: 0,
@@ -473,13 +488,15 @@ impl Htr10Cell {
             &outer_universe,
         );
         let bed = openmc::HexLattice::stacked_from_cm([0.0; 3], [pitch, h], levels).outer(&outer_universe);
-        let geometry = assemble(vec![root_cell(&bed, region, majorant_index)], &slots);
+        let model_geometry = assemble(vec![root_cell(&bed, region, majorant_index)], &slots);
+        let geometry = model_geometry.lower().geometry;
         let fuel_balls = fuel.len();
         let dummy_balls = balls.len() - fuel_balls;
         let balls = balls.iter().map(|&id| (centre(id), is_fuel(id))).collect();
         Self {
             kind: CellKind::SekerCluster { rings },
             geometry,
+            model_geometry,
             half_extent: [prism.circumradius, prism.circumradius, 0.5 * h],
             volume_cm3: prism.area * h,
             triso_particles: triso.n_particles,
@@ -636,8 +653,8 @@ where
 }
 
 /// The geometry rooted at `cells`, its materials numbered by slot.
-fn assemble(cells: Vec<openmc::Cell>, slots: &Slots) -> Geometry {
-    openmc::Geometry::new(cells).materials(&slots.all()).lower().geometry
+fn assemble(cells: Vec<openmc::Cell>, slots: &Slots) -> openmc::Geometry {
+    openmc::Geometry::new(cells).materials(&slots.all())
 }
 
 #[cfg(test)]

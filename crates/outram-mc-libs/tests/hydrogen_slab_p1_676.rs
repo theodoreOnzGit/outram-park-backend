@@ -28,13 +28,12 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::tally::filter::FilterKind;
@@ -44,13 +43,8 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material::from_components(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Material(0),
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![named_material(1, "H", &[("H1", 6.6e-2)], 293.6)];
+    let geom = outram_mc_libs::vv::one_sphere_geometry(30.0, BoundaryType::Reflective, Some(&mats[0]), None);
     let mut tally = Tally::new(676, "P_l scatter matrix", vec![
             FilterKind::energy(vec![1.0e3, 2.0e4]),
             FilterKind::energy_out(vec![1.0e-5, 2.0e7]),
@@ -59,7 +53,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e4 };
     let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(400, 10).seed(676); s.options.normalise_tallies = false; s };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides, Some(&mut tally));
+    openmc::Model::new(geom.clone().nuclide_order(&nuclides.iter().map(|n| n.name.as_str()).collect::<Vec<_>>()), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides, Some(&mut tally));
 
     let (p0, p1) = (tally.bins[0].sum, tally.bins[1].sum);
     assert!(p0 > 1000.0, "scatters counted: {p0}");

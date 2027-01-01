@@ -213,16 +213,16 @@ fn main() {
     let material = NUCLIDES
         .iter()
         .fold(
-            openmc::Material::new("homogenised lattice cell").id(1).temperature(
-                uom::si::f64::ThermodynamicTemperature::new::<
-                    uom::si::thermodynamic_temperature::kelvin,
-                >(TEMP_K),
-            ),
+            openmc::Material::new("homogenised lattice cell").id(1),
             |m, (name, _, fuel_ao, water_ao)| {
                 m.add_nuclide(name, fuel_ao * FUEL_VF + water_ao * WATER_VF)
             },
         )
         .bind(&full)
+        .map(|mut bound| {
+            bound.temperature_kelvin = TEMP_K;
+            bound
+        })
         .expect("every named nuclide is loaded");
 
     // ── Paired arms ────────────────────────────────────────────────────────

@@ -2,11 +2,6 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-fork-coolprop"
 dir = "crates/outram-park-fork-coolprop/src/incompressibles"
-test_ids = [
-    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
-    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
-    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
-]
 
 [module."fluid_enum.rs"]
 path = "crate::incompressibles::fluid_enum"
@@ -202,24 +197,15 @@ hash = "sha256:6c37314a8cf7493706ab5c0b38fa73379651efcbd8b0138ba2c51f5313eedb29"
 doc_hash = "sha256:7abbd3bc6805d5d9199d7d5560d443be96253cda610a01627214044912f1bc3f"
 
 [test_run]
-commit = "6dd26e62cc65027ad76ebfaa33857b71a957c683"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-]

@@ -176,11 +176,10 @@ use petir::mathf::RealMath;
 #[path = "common/ugraphite_common.rs"]
 mod ugraphite_common;
 
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_geometry;
+use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_model_geometry;
 use std::time::Instant;
 use outram_mc_libs::vv::ugraphite::{cell_radius, RHO_U_METAL};
 use ugraphite_common::{
@@ -198,8 +197,8 @@ const CONTROL_R_CM: f64 = 2.0;
 /// The Wigner-Seitz cell: lump (material 0) to `r`, graphite (material 1) to
 /// `big_r`, white outer boundary. The middle sphere is only the constructor's
 /// second graphite shell.
-fn ws_cell(r: f64, big_r: f64) -> Geometry {
-    fhr_pebble_geometry(
+fn ws_cell(r: f64, big_r: f64) -> outram_mc_libs::outrammc::Geometry {
+    fhr_pebble_model_geometry(
         0.0,
         r,
         0.5 * (r + big_r),
@@ -336,7 +335,7 @@ fn draw(radii: &[f64], cu: f64, cell_r: impl Fn(f64) -> f64) {
                 [600, 600],
             );
             let (_raw, img) = render_material_slice(
-                &geom,
+                &geom.lower().geometry,
                 &plot,
                 &pal,
                 &format!("rung 3: lump radius {r} cm, cell radius {big_r:.3} cm, white, N_C/N_U {cu}"),

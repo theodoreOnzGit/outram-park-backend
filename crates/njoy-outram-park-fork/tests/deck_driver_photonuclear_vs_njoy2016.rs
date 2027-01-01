@@ -80,7 +80,7 @@ fn photonuclear_deck(case: &str, resource: &str, expect: &[u32]) -> Option<Vec<(
     std::fs::write(theirs.join("deck"), &deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs); // gh:#1549
     assert!(ok, "NJOY2016 binary failed on deck {case}");
-    let run = run_deck(&deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()) }).unwrap();
+    let run = run_deck(&deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()), ..DeckOptions::default() }).unwrap();
     assert!(run.blocked.is_none(), "deck {case} must run to its end, stopped at {:?}", run.blocked);
     let staged = std::fs::read(&res).unwrap();
     let mut names: Vec<String> = std::fs::read_dir(&theirs)

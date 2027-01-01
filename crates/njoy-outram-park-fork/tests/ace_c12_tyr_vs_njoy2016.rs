@@ -105,7 +105,7 @@ fn c12_tyr_block_is_njoy2016s_on_both_routes() {
     std::fs::copy(&endf, dir.join("tape20")).unwrap();
     let run = run_deck(
         DECK,
-        &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None },
+        &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None, ..DeckOptions::default() },
     )
     .unwrap();
     assert_eq!(run.blocked, None, "the deck must run to its end");

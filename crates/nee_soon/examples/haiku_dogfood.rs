@@ -47,14 +47,12 @@
 
 use nee_soon::coupling::McToGenFoam;
 use nee_soon::mgxs::GroupStructure;
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::transport_csg::SourceBox;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 const HALF: f64 = 10.0;
 
@@ -79,28 +77,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 // ── Helpers the agent was told to assume ─────────────────────────────────────
 
-/// A reflective cube of HEU, written with `outrammc` and lowered. The
+/// A reflective cube of HEU, written with `outrammc`. The
 /// materials' nuclides come in the order of [`nuclides`].
-fn model() -> openmc::Lowered {
-    let room = ThermodynamicTemperature::new::<kelvin>(293.6);
+fn geometry() -> Geometry {
     let metal = openmc::Material::new("HEU")
         .add_nuclide("U234", 4.9184e-4)
         .add_nuclide("U235", 4.4994e-2)
-        .add_nuclide("U238", 2.4984e-3)
-        .temperature(room);
+        .add_nuclide("U238", 2.4984e-3);
     let [left, right] = [-HALF, HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
     let [front, back] = [-HALF, HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
     let [bottom, top] = [-HALF, HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let inside = !&left & -&right & !&front & -&back & !&bottom & -&top;
-    openmc::Geometry::new(vec![openmc::Cell::new(&metal, inside)]).lower()
+    openmc::Geometry::new(vec![openmc::Cell::new(&metal, inside)])
 }
 
-fn geometry() -> Geometry {
-    model().geometry
-}
 
 fn materials() -> Vec<Material> {
-    model().materials
+    geometry().lower().materials
 }
 
 fn nuclides() -> Vec<Nuclide> {

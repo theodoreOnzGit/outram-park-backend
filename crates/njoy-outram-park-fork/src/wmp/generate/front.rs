@@ -224,7 +224,7 @@ pub fn zero_kelvin_ace(endf_path: &Path, mat: i32, njoy_error: f64) -> Result<Ra
     std::fs::create_dir_all(&dir)?;
     let result = (|| {
         std::fs::copy(endf_path, dir.join("tape20"))?;
-        let run = run_deck(&make_ace_deck(mat, njoy_error), &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None })?;
+        let run = run_deck(&make_ace_deck(mat, njoy_error), &DeckOptions { workdir: Some(dir.clone()), parse_only: false, run_date: None, heatr_izap_carry: Default::default() })?;
         if let Some((m, why)) = run.blocked {
             return Err(NjoyError::WmpData(format!("deck stopped at {m}: {why}")));
         }

@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "outram-park-digital-twin-engine"
 dir = "crates/outram-park-digital-twin-engine/src/htr10"
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-digital-twin-engine/src/htr10/design.rs::core_volume_closes_against_cited_diameter_and_height",
     "crates/outram-park-digital-twin-engine/src/htr10/design.rs::fuel_temperature_limits_are_distinct_and_margin_is_positive",
     "crates/outram-park-digital-twin-engine/src/htr10/design.rs::operating_point_energy_balance_closes_against_coolprop_helium_cp",
@@ -817,10 +816,11 @@ doc_hash = "sha256:78c86a0fc0526c7e2fb98a69fd0002694e0df43dd2e9c6dc258cbef9df33f
 physical_interface = true
 
 [test_run]
-commit = "6dd26e62cc65027ad76ebfaa33857b71a957c683"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -843,14 +843,12 @@ passed = [
     "#20",
     "#21",
     "#22",
-    "#23",
 ]
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#0"]

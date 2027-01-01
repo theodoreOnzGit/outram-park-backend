@@ -22,7 +22,8 @@
 //! therefore applies the cell temperature **beside** them, the same way
 //! [`crate::material::material_sab::assign_material_sab`] applies #462: it
 //! returns a geometry and material array in which every material cell whose
-//! declared temperature differs from its material's points at a **copy of
+//! declared temperature differs from its material's is applied: in place when
+//! all of that material's cells agree, else by pointing at a **copy of
 //! that material at the cell's temperature** (one copy per
 //! `(material, temperature)`, appended after the originals, so existing
 //! indices stay valid). Transport then reads the cell temperature through the
@@ -152,6 +153,17 @@ pub fn bind_cell_temperatures(
     // (material, temperature bits) -> index of its copy.
     let mut copies: Vec<((usize, u64), usize)> = Vec::new();
     for mm in &mismatches {
+        // A material whose cells all agree stays at its own index, so tallies
+        // by material still see it (OpenMC keeps one material there).
+        let agreed = geometry
+            .cells
+            .iter()
+            .filter(|c| matches!(c.fill, CellFill::Material(m) if m == mm.material))
+            .all(|c| c.temperature.is_some_and(|t| t.to_bits() == mm.cell_k.to_bits()));
+        if agreed {
+            mats[mm.material].temperature_kelvin = mm.cell_k;
+            continue;
+        }
         let key = (mm.material, mm.cell_k.to_bits());
         let idx = match copies.iter().find(|(k, _)| *k == key) {
             Some((_, i)) => *i,
@@ -216,10 +228,15 @@ pub fn with_cell_temperatures_and_majorants(
     majorants: &[Majorant],
 ) -> Option<(Geometry, Vec<Material>, Vec<Majorant>)> {
     let (g, m) = with_cell_temperatures(geometry, materials)?;
-    let copies = &m[materials.len()..];
+    let rebound: Vec<Material> = m
+        .iter()
+        .enumerate()
+        .filter(|(i, x)| materials.get(*i).is_none_or(|o| o.temperature_kelvin.to_bits() != x.temperature_kelvin.to_bits()))
+        .map(|(_, x)| x.clone())
+        .collect();
     let widened = majorants
         .iter()
-        .map(|mj| mj.widened_over(copies, nuclides, REBOUND_MAJORANT_MARGIN))
+        .map(|mj| mj.widened_over(&rebound, nuclides, REBOUND_MAJORANT_MARGIN))
         .collect();
     Some((g, m, widened))
 }

@@ -43,182 +43,112 @@
 
 use std::path::PathBuf;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
+use outram_mc_libs::geometry::lattice::Lattice;
 use outram_mc_libs::geometry::plot::{
     decode_png, Camera, ColourScheme, ImageData, PlotBasis, PlotColourBy, Projection, Rgb,
     SlicePlot, SolidRayTracePlot, WireframeRayTracePlot, BLACK, DEFAULT_PLOTTER_SEED,
 };
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::tally::mesh::RegularMesh;
 
-use HalfSpaceSense::{Inside as In, Outside as Out};
 
-fn hs(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
-
-/// An intersection of half-spaces, in RPN.
-fn and(parts: &[(usize, HalfSpaceSense)]) -> Vec<RegionToken> {
-    let mut v = Vec::new();
-    for (k, &(s, sense)) in parts.iter().enumerate() {
-        v.push(hs(s, sense));
-        if k > 0 {
-            v.push(RegionToken::Intersection);
-        }
-    }
-    v
-}
-
-const T: BoundaryType = BoundaryType::Transmissive;
-const V: BoundaryType = BoundaryType::Vacuum;
-
-fn xp(x0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::x_plane(x0, bc)
-}
-fn yp(y0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::y_plane(y0, bc)
-}
-fn zp(z0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::z_plane(z0, bc)
-}
-fn zcyl(r: f64) -> SurfaceKind {
-    SurfaceKind::z_cylinder(0.0, 0.0, r, T)
-}
-fn sph(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(x0, y0, 0.0, r, bc)
-}
-fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
-    Cell::material(id, region, m, 293.6)
-}
 
 // ─── The four models, mirroring make_references.py ─────────────────────────
 
 fn godiva() -> Geometry {
-    Geometry::new(vec![sph(0.0, 0.0, 8.7407, V)], vec![mat(1, and(&[(0, In)]), 0)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let fill = openmc::Material::new("heu");
+    let sphere = openmc::Sphere(openmc::cm_exact(8.7407)).vacuum();
+    let cell = openmc::Cell::new(&fill, -&sphere).id(1).temperature(openmc::at_kelvin(293.6));
+    let geometry = openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry;
+    geometry
 }
 
 /// Materials: 0 fuel, 1 clad, 2 water. Cells by ascending id 1..=11.
 fn pin_lattice() -> Geometry {
-    let surfaces = vec![
-        zcyl(0.4096), // 0: fuel_or   (id 1)
-        zcyl(0.475),  // 1: clad_or   (id 2)
-        zcyl(0.56),   // 2: gt_ir     (id 3)
-        zcyl(0.60),   // 3: gt_or     (id 4)
-        xp(-1.89, T), // 4: xl
-        xp(1.89, T),  // 5: xr
-        yp(-1.89, T), // 6: yl
-        yp(1.89, T),  // 7: yr
-        zp(-10.0, V), // 8: zb
-        zp(10.0, V),  // 9: zt
-        xp(-3.0, V),  // 10: xo_l
-        xp(3.0, V),   // 11: xo_r
-        yp(-3.0, V),  // 12: yo_l
-        yp(3.0, V),   // 13: yo_r
-    ];
-    let z = [(8, Out), (9, In)];
-    let with_z = |p: &[(usize, HalfSpaceSense)]| {
-        let mut v = p.to_vec();
-        v.extend_from_slice(&z);
-        and(&v)
-    };
+    let fills = [openmc::Material::new("fuel"), openmc::Material::new("clad"), openmc::Material::new("water")];
+    let [fuel_or, clad_or, gt_ir, gt_or] = [0.4096, 0.475, 0.56, 0.60].map(|r| openmc::ZCylinder(openmc::cm_exact(r)));
+    let [xl, xr] = [-1.89, 1.89].map(|x| openmc::XPlane(openmc::cm_exact(x)));
+    let [yl, yr] = [-1.89, 1.89].map(|y| openmc::YPlane(openmc::cm_exact(y)));
+    let [zb, zt] = [-10.0, 10.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let [xo_l, xo_r] = [-3.0, 3.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [yo_l, yo_r] = [-3.0, 3.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let fuel_pin = openmc::Universe::new(vec![
+        cell(1, 0, -&fuel_or),
+        cell(2, 1, !&fuel_or & -&clad_or),
+        cell(3, 2, !&clad_or),
+    ])
+    .id(1);
+    let guide_tube = openmc::Universe::new(vec![
+        cell(4, 2, -&gt_ir),
+        cell(5, 1, !&gt_ir & -&gt_or),
+        cell(6, 2, !&gt_or),
+    ])
+    .id(2);
+    let mut rows = vec![vec![fuel_pin.clone(); 3]; 3];
+    rows[1][1] = guide_tube;
+    let lattice = openmc::RectLattice::from_cm([-1.89, -1.89, 0.0], [1.26, 1.26, 1.0], vec![rows]);
+    let z = || !&zb & -&zt;
     let cells = vec![
-        mat(1, and(&[(0, In)]), 0),
-        mat(2, and(&[(0, Out), (1, In)]), 1),
-        mat(3, and(&[(1, Out)]), 2),
-        mat(4, and(&[(2, In)]), 2),
-        mat(5, and(&[(2, Out), (3, In)]), 1),
-        mat(6, and(&[(3, Out)]), 2),
-        Cell::fill(
-            7,
-            with_z(&[(4, Out), (5, In), (6, Out), (7, In)]),
-            CellFill::Lattice(0),
-            Position::ZERO,
-        ),
-        mat(8, with_z(&[(5, Out), (11, In), (12, Out), (13, In)]), 2),
-        mat(9, with_z(&[(10, Out), (4, In), (12, Out), (13, In)]), 2),
-        mat(10, with_z(&[(4, Out), (5, In), (7, Out), (13, In)]), 2),
-        mat(11, with_z(&[(4, Out), (5, In), (12, Out), (6, In)]), 2),
+        openmc::Cell::new(&lattice, !&xl & -&xr & !&yl & -&yr & z()).id(7),
+        cell(8, 2, !&xr & -&xo_r & !&yo_l & -&yo_r & z()),
+        cell(9, 2, !&xo_l & -&xl & !&yo_l & -&yo_r & z()),
+        cell(10, 2, !&xl & -&xr & !&yr & -&yo_r & z()),
+        cell(11, 2, !&xl & -&xr & !&yo_l & -&yl & z()),
     ];
-    let universes = vec![
-        Universe::new(0, vec![6, 7, 8, 9, 10]),
-        Universe::new(1, vec![0, 1, 2]),
-        Universe::new(2, vec![3, 4, 5]),
-    ];
-    let mut u = vec![1usize; 9];
-    u[4] = 2;
-    let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
-    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lat)], 0)
+    let geometry = openmc::Geometry::new(cells)
+        .materials(&[&fills[0], &fills[1], &fills[2]])
+        .in_id_order()
+        .lower()
+        .geometry;
+    geometry
 }
 
 /// Materials a, b, c = 0, 1, 2. Cells 1 and 2 overlap on purpose; cell 4 is void.
 fn overlap() -> Geometry {
-    let surfaces = vec![
-        sph(-1.0, 0.0, 2.0, T), // 0: s1
-        sph(1.0, 0.0, 2.0, T),  // 1: s2
-        sph(0.0, 3.0, 0.5, T),  // 2: s3
-        xp(-4.0, V),
-        xp(4.0, V),
-        yp(-4.0, V),
-        yp(4.0, V),
-        zp(-4.0, V),
-        zp(4.0, V),
-    ];
-    let cells = vec![
-        mat(1, and(&[(0, In)]), 0),
-        mat(2, and(&[(1, In)]), 1),
-        mat(
-            3,
-            and(&[
-                (0, Out),
-                (1, Out),
-                (2, Out),
-                (3, Out),
-                (4, In),
-                (5, Out),
-                (6, In),
-                (7, Out),
-                (8, In),
-            ]),
-            2,
-        ),
-        Cell::fill(4, and(&[(2, In)]), CellFill::Void, Position::ZERO),
-    ];
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
+    let fills = [openmc::Material::new("a"), openmc::Material::new("b"), openmc::Material::new("c")];
+    let s1 = openmc::SphereAt([-1.0, 0.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(2.0));
+    let s2 = openmc::SphereAt([1.0, 0.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(2.0));
+    let s3 = openmc::SphereAt([0.0, 3.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(0.5));
+    let [x0, x1] = [-4.0, 4.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [y0, y1] = [-4.0, 4.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-4.0, 4.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let outside = !&s1 & !&s2 & !&s3 & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let geometry = openmc::Geometry::new(vec![
+        cell(1, 0, -&s1),
+        cell(2, 1, -&s2),
+        cell(3, 2, outside),
+        openmc::Cell::new(openmc::Fill::Void, -&s3).id(4),
+    ])
+    .materials(&[&fills[0], &fills[1], &fills[2]])
+    .lower()
+    .geometry;
+    geometry
 }
 
 /// Materials ball, box = 0, 1.
 fn sphere_in_box() -> Geometry {
-    let surfaces = vec![
-        sph(0.0, 0.0, 3.0, T),
-        xp(-5.0, V),
-        xp(5.0, V),
-        yp(-5.0, V),
-        yp(5.0, V),
-        zp(-5.0, V),
-        zp(5.0, V),
-    ];
-    let cells = vec![
-        mat(1, and(&[(0, In)]), 0),
-        mat(
-            2,
-            and(&[
-                (0, Out),
-                (1, Out),
-                (2, In),
-                (3, Out),
-                (4, In),
-                (5, Out),
-                (6, In),
-            ]),
-            1,
-        ),
-    ];
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let fills = [openmc::Material::new("a"), openmc::Material::new("b")];
+    let ball = openmc::Sphere(openmc::cm_exact(3.0));
+    let [x0, x1] = [-5.0, 5.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [y0, y1] = [-5.0, 5.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-5.0, 5.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let t = openmc::at_kelvin(293.6);
+    let around = !&ball & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let geometry = openmc::Geometry::new(vec![
+        openmc::Cell::new(&fills[0], -&ball).id(1).temperature(t),
+        openmc::Cell::new(&fills[1], around).id(2).temperature(t),
+    ])
+    .materials(&[&fills[0], &fills[1]])
+    .lower()
+    .geometry;
+    geometry
 }
 
 // ─── Comparison harness ─────────────────────────────────────────────────────

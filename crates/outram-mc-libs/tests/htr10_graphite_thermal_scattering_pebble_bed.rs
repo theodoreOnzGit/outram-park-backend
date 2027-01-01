@@ -189,6 +189,10 @@
 // associated per material in `model`, so the deprecated nuclide-level binding is
 // no longer used here (its `#![allow(deprecated)]` marker was removed).
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::leapr::deck::LeaprDeck;
@@ -303,14 +307,12 @@ fn matrix_nuclide<'a>(mats: &[Material], nucs: &'a [Nuclide]) -> &'a Nuclide {
 /// `[fuel kernel (HEU) = material 0, graphite matrix = material 1]` — same
 /// kernel densities as `tests/openmc_notebooks/triso.rs::triso_materials`.
 fn materials() -> Vec<Material> {
-    let fuel = Material::from_components(1, "HEU kernel", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], TEMPERATURE_K);
+    const NAMES: [&str; 4] = ["U234", "U235", "U238", "C0"];
+    let kernel = [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)];
+    let fuel = named_material_in(&NAMES, 1, "HEU kernel", &kernel, TEMPERATURE_K);
     // Graphite: 1.7 g/cm^3, atomic mass 12.011 -> N = rho*N_A/M = 8.52e22 /cm^3
     // = 8.52e-2 atoms/barn-cm -- a standard nuclear-graphite number density.
-    let matrix = Material::from_components(2, "graphite matrix", vec![NuclideComponent::new(3, 8.52e-2)], TEMPERATURE_K);
+    let matrix = named_material_in(&NAMES, 2, "graphite matrix", &[("C0", 8.52e-2)], TEMPERATURE_K);
     vec![fuel, matrix]
 }
 
@@ -643,7 +645,8 @@ fn diagnose_thermal_spectrum_reach() {
     for c in &mats[1].components {
         comps.push(NuclideComponent::new(c.nuclide_idx, c.atom_density * (1.0 - PACK_PF)));
     }
-    let homog = Material::from_components(99, "homogenized fuel+graphite", comps, TEMPERATURE_K);
+    // Indexed, not named: `mats` may hold a bound copy of carbon.
+    let homog = Material { id: 99, name: "homogenized fuel+graphite".into(), components: comps, ..mats[0].clone() };
 
     let n_hist = 20_000usize;
     let mut seed = 987_654_321u64;

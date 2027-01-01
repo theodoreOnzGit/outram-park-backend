@@ -121,7 +121,7 @@ fn g2_thermr_endf3_second_sct_atom_gatef2() {
     assert!(ok, "NJOY2016 binary failed on G2");
     let (ok, _) = common::run_njoy_dated(&bin, &control);
     assert!(ok, "NJOY2016 binary failed on the deck-01 control");
-    let run = run_deck(&g2, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(&g2, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "G2 must run to its end");
     let (a, b, c) = (lines(&ours.join("tape31")), lines(&theirs.join("tape31")), lines(&control.join("tape31")));
     let diff = differing(&a, &b);

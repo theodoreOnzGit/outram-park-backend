@@ -54,18 +54,17 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::scoring::{ScorePoint};
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
 use outram_blender::unstructured::{Element, ElementKind, LengthUnit, UnstructuredMesh};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounded_delta_flight_visiting, DeltaStep, Majorant};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -177,12 +176,9 @@ struct FlatFluxResult {
 fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFluxResult {
     let nuclides = vec![Nuclide::from_core("H1").expect("embedded H-1")];
     let e = 1.0e6;
-    let pebble = Material::from_components(1, "pebble", vec![NuclideComponent::new(0, 0.09)], 293.6);
-    let gas = Material::from_components(2, "gas", if gas_density > 0.0 {
-            vec![NuclideComponent::new(0, gas_density)]
-        } else {
-            vec![]
-        }, 293.6);
+    let pebble = named_material_in(&["H1"], 1, "pebble", &[("H1", 0.09)], 293.6);
+    let gas_parts = [("H1", gas_density)];
+    let gas = named_material_in(&["H1"], 2, "gas", if gas_density > 0.0 { &gas_parts } else { &[] }, 293.6);
     let materials = vec![pebble, gas];
     let sig: Vec<f64> = materials
         .iter()
@@ -335,20 +331,20 @@ fn endf(name: &str, file: &str) -> Option<Nuclide> {
     Nuclide::from_endf_file(&p, name, uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(TEMP), 1.0e-3).ok()
 }
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// A reflective cube of side `a` holding one BCC cell: a sphere at the centre
 /// and one-eighth of a sphere at each corner, gas between. `delta` decides
 /// whether the cube's contents are delta-tracked; otherwise identical.
-fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
+fn bcc_cell_geometry(a: f64, delta: bool, materials: &[openmc::Material], names: &[&str]) -> openmc::Geometry {
     let h = 0.5 * a;
     let r = bcc_radius(a);
-    let mut surfaces = vec![
-        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::x_plane(h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(h, BoundaryType::Reflective),
-    ];
+    let [fuel, gas] = [&materials[0], &materials[1]];
+    let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
     let mut centres = vec![(0.0, 0.0, 0.0)];
     for sx in [-h, h] {
         for sy in [-h, h] {
@@ -357,45 +353,22 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
             }
         }
     }
-    let first_sphere = surfaces.len();
-    for &(x0, y0, z0) in &centres {
-        surfaces.push(SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive));
+    let spheres: Vec<openmc::Surface> = centres
+        .iter()
+        .map(|&(x, y, z)| openmc::SphereAt([x, y, z].map(openmc::cm_exact), openmc::cm_exact(r)))
+        .collect();
+    let t = openmc::at_kelvin(TEMP);
+    let mut inner: Vec<openmc::Cell> =
+        spheres.iter().zip(10..).map(|(s, id)| openmc::Cell::new(fuel, -s).id(id).temperature(t)).collect();
+    let between = spheres[1..].iter().fold(!&spheres[0], |region, s| region & !s);
+    inner.push(openmc::Cell::new(gas, between).id(30).temperature(t));
+    let lattice_cell = openmc::Universe::new(inner).id(1);
+    let cube = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let mut root = openmc::Cell::new(&lattice_cell, cube).id(1);
+    if delta {
+        root = root.delta_tracked(0);
     }
-    let hs = |i: usize, sense| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense,
-    };
-    // Universe 1: nine sphere cells (pebble, material 0) and the gas between
-    // them (material 1). The spheres do not overlap (centre-corner 0.866 a,
-    // corner-corner a, both > 2 r = 0.835 a).
-    let mut cells = Vec::new();
-    let mut inner = Vec::new();
-    for k in 0..centres.len() {
-        inner.push(cells.len());
-        cells.push(Cell::material(
-            10 + k as i32,
-            inside(first_sphere + k).tokens(),
-            0,
-            TEMP,
-        ));
-    }
-    let mut gas_region = outside(first_sphere).tokens();
-    for k in 1..centres.len() {
-        gas_region.push(hs(first_sphere + k, HalfSpaceSense::Outside));
-        gas_region.push(RegionToken::Intersection);
-    }
-    inner.push(cells.len());
-    cells.push(Cell::material(30, gas_region, 1, TEMP));
-    // Universe 0: the reflective cube filled with universe 1.
-    let mut cube = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    cube.shrink_to_fit();
-    let root = Cell::fill(1, cube, CellFill::Universe(1), Position::ZERO);
-    let root_idx = cells.len();
-    cells.push(if delta { root.delta_tracked(0) } else { root });
-    Geometry::new(surfaces, cells, vec![
-            Universe::new(0, vec![root_idx]),
-            Universe::new(1, inner),
-        ], vec![], 0)
+    openmc::Geometry::new(vec![root]).materials(&[fuel, gas]).nuclide_order(names)
 }
 
 const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];
@@ -456,11 +429,8 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     };
     let nucs = vec![u5, c12, he4];
     let mats = vec![
-        Material::from_components(1, "fuelled graphite", vec![
-                NuclideComponent::new(0, 2.0e-5),
-                NuclideComponent::new(1, 8.67e-2),
-            ], TEMP),
-        Material::from_components(2, "helium", vec![NuclideComponent::new(2, 2.4452e-5)], TEMP),
+        named_material_in(&["U235", "C12", "He4"], 1, "fuelled graphite", &[("U235", 2.0e-5), ("C12", 8.67e-2)], TEMP),
+        named_material_in(&["U235", "C12", "He4"], 2, "helium", &[("He4", 2.4452e-5)], TEMP),
     ];
     let a = 6.0;
     let grid: Vec<f64> = (0..4096)
@@ -476,11 +446,11 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     let n = 30_u64;
 
     let mut t_surf = region_tally(a);
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(bcc_cell_geometry(a, false, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = region_tally(a);
-    let tent = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let tent = match model(bcc_cell_geometry(a, true, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = region_tally(a);
-    let real = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let real = match model(bcc_cell_geometry(a, true, &mats, &["U235", "C12", "He4"]), source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let (s, d, rc) = (
         sigma_t(&t_surf, n),

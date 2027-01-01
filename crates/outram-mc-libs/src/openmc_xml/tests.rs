@@ -51,7 +51,7 @@ fn a_small_deck_reads_as_openmc_reads_it() {
         Err(e) => panic!("the deck is valid: {e}"),
     };
     assert_eq!(model.settings.particles, 100);
-    assert_eq!(model.materials[0].sab, ["c_H_in_H2O"]);
+    assert_eq!(model.materials[0].sab, [("c_H_in_H2O".to_string(), 1.0)]);
     let surfaces = &model.geometry.geometry.surfaces;
     assert_eq!(surfaces[1].bc(), BoundaryType::PeriodicWith(2));
     assert_eq!(surfaces[2].bc(), BoundaryType::PeriodicWith(1));
@@ -285,4 +285,37 @@ fn a_complement_is_written_out_and_keeps_the_same_points() {
             assert_eq!(found, inside, "x = {x}");
         }
     }
+}
+
+/// `orientation="x"` follows `HexLattice::fill_lattice_x` (`src/lattice.cpp`):
+/// the top row is read first, left to right. `<sab fraction>` is kept.
+#[test]
+fn an_x_hex_lattice_and_an_sab_fraction_are_read() {
+    let materials = MATERIALS.replace(r#"<sab name="c_H_in_H2O"/>"#, r#"<sab name="c_H_in_H2O" fraction="0.25"/>"#);
+    // Seven universes of one unbounded cell each, cell ids 11 to 17.
+    let mut cells = alloc::string::String::from(r#"<geometry><cell id="1" region="-1" fill="100"/><surface id="1" type="sphere" coeffs="0 0 0 3" boundary="vacuum"/>"#);
+    for i in 1..=7 {
+        cells.push_str(&alloc::format!(r#"<cell id="{}" universe="{i}" material="1"/>"#, i + 10));
+    }
+    cells.push_str(r#"<hex_lattice id="100" n_rings="2" orientation="x"><pitch>1</pitch><center>0 0</center><universes>1 2 3 4 5 6 7</universes></hex_lattice></geometry>"#);
+    let model = match read(&materials, &cells, SETTINGS) {
+        Ok(model) => model,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    assert_eq!(model.materials[0].sab, [("c_H_in_H2O".to_string(), 0.25)]);
+    let geometry = &model.geometry.geometry;
+    let up = 3.0_f64.sqrt() / 2.0;
+    // Tile centres in the drawn order: two above, three across, two below.
+    let centres = [(-0.5, up), (0.5, up), (-1.0, 0.0), (0.0, 0.0), (1.0, 0.0), (-0.5, -up), (0.5, -up)];
+    let ids: alloc::vec::Vec<i32> = centres
+        .iter()
+        .map(|&(x, y)| {
+            let u = Direction { u: 0.48, v: 0.6, w: 0.64 };
+            match geometry.locate(Position::new(x, y, 0.0), u, SurfaceToken::NONE) {
+                Some(path) => path.levels.last().map_or(0, |level| geometry.cells[level.cell].id),
+                None => 0,
+            }
+        })
+        .collect();
+    assert_eq!(ids, [11, 12, 13, 14, 15, 16, 17]);
 }

@@ -1,35 +1,31 @@
 # ICSBEP suite: outram-mc against OpenMC, code to code
 
 Every model in [`mit-crpg/benchmarks`](https://github.com/mit-crpg/benchmarks)
-(MIT licence, submodule `upstream/mit-crpg-benchmarks` at `ba41bee5`) is one
-ignored test in `crates/outram-mc-libs/tests/icsbep/`, with OpenMC's own result
-pinned in it. Research, education and V&V only.
+(MIT licence, submodule `upstream/mit-crpg-benchmarks` at `ba41bee5`) is run
+on outram-mc and on OpenMC by `crates/outram-mc-libs/tests/icsbep/` and
+compared **bit for bit**. Research, education and V&V only.
+
+~~Each model is also one ignored test holding OpenMC's own result, passing
+within 3 sigma (`heu.rs`, `ieu.rs`, `leu.rs`, `other.rs`, `pu.rs`,
+`icsbep.yml`).~~ **REMOVED 2026-12-28** (maintainer): the full-length bit
+parity below runs the same models with the same histories. Its method and
+results are kept under "Statistical comparison" as the record against OpenMC
+on the system `libm`, which the bit comparison does not use.
 
 ## Run it
 
-On GitHub Actions, from any branch (hours, 12 parallel jobs):
-
 ```bash
-git push -f origin develop:ci-run/icsbep/develop
-```
-
-One case locally, with OpenMC's HDF5 library unpacked somewhere:
-
-```bash
-OUTRAM_ICSBEP_XS=/path/to/endfb-viii.0-hdf5 cargo test --release -p outram-mc-libs \
-  --features icsbep-suite --test icsbep -- --ignored --nocapture heu_met_fast_002_case_1
+git push -f origin develop:ci-run/icsbep-full/develop     # full length, 394 models
+git push -f origin develop:ci-run/icsbep-parity/develop   # 10 x 100 histories
 ```
 
 The target needs the `icsbep-suite` feature and every test is `#[ignore]`d, so
-no ordinary test run builds or starts it. `OUTRAM_ICSBEP_PLOTS=<folder>` draws
-x-y and x-z slices of each model as built. Each test prints one tab-separated
-`ICSBEP` line: model, our k and sigma, OpenMC's k and sigma, difference in pcm,
-difference in sigmas, our leakage, OpenMC's leakage, seconds.
+no ordinary test run builds or starts it. `OUTRAM_ICSBEP_PLOTS=<folder>` with
+`every_model_translates` draws x-y and x-z slices of each model as built.
 
 ## Bit parity (gh:#2197)
 
-A second, stricter test than the statistical one below:
-`tests/icsbep/parity.rs`. Run it from any branch:
+The short form: `tests/icsbep/parity.rs`. Run it from any branch:
 
 ```bash
 git push -f origin develop:ci-run/icsbep-parity/develop
@@ -114,7 +110,9 @@ without re-running OpenMC.
 git push -f origin develop:ci-run/icsbep-full/develop   # all 394, on Actions
 ```
 
-## Which models
+## Statistical comparison (test removed 2026-12-28)
+
+### Which models
 
 380 model folders. Left out because this crate already runs them elsewhere:
 `heu-met-fast-001` (Godiva), `ieu-met-fast-002` (Jemima), `heu-sol-therm-009`,
@@ -164,7 +162,6 @@ leakage) come from OpenMC v0.16.0, commit `617d35a`, the binary in
 
 ```bash
 python3 openmc_inputs/run_openmc.py run --openmc <openmc> --xs <cross_sections.xml> --work <dir>
-python3 openmc_inputs/run_openmc.py emit
 ```
 
 The driver's core, inline:

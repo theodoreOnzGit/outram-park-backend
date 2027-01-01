@@ -46,14 +46,12 @@
 //! **Not covered:** Jemima, HST-009 and LCT-008 banks; (n,xn) by MT=5; more
 //! than one thread.
 
+use outram_mc_libs::outrammc as openmc;
 use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::{self, cm};
 use outram_mc_libs::physics::compute::ComputeType;
@@ -63,11 +61,6 @@ use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, Extr
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
-
-/// A temperature in kelvin, for `outrammc::Material::temperature`.
-fn kelvin(t: f64) -> uom::si::f64::ThermodynamicTemperature {
-    uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t)
-}
 
 const R_CM: f64 = 8.7407;
 const TEMP_K: f64 = 293.6;
@@ -286,7 +279,7 @@ fn free_run(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], sourc
 /// times a plain k run of its deck (data already loaded) and stops; the
 /// matching OpenMC run is the deck of `openmc_inputs/` with the same numbers.
 /// Returns whether it did.
-fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> bool {
+fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings, build: impl Fn(&KeffSettings) -> outrammc::Model) -> bool {
     if free_run(geom, materials, nuclides, source, settings) {
         return true;
     }
@@ -305,7 +298,7 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
             t => ComputeType::CpuMultiThread(outram_mc_libs::physics::compute::ThreadCount::Fixed(t)),
         };
         let start = std::time::Instant::now();
-        let r = match outram_mc_libs::outrammc::Model::from_parts(geom, materials, source, &settings).run(nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let r = match build(&settings).run(nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
         let t = start.elapsed().as_secs_f64();
         let histories = (n[0] * n[1]) as f64;
         println!("TIMING {spec}: {t:.2} s, {:.0} histories/s, k {:.6} +/- {:.6}, last k_gen {:.6?}", histories / t, r.k_mean, r.k_std, r.k_by_generation.last());
@@ -316,16 +309,24 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
     true
 }
 
+/// `openmc.Model(geometry, settings)` with `materials`.
+fn model_of(deck: &outrammc::Geometry, materials: &[Material], source: SourceBox, settings: &KeffSettings) -> outrammc::Model {
+    let mut model = outrammc::Model::new(deck.clone(), outrammc::Settings::from_keff(settings, source));
+    model.materials = materials.to_vec();
+    model
+}
+
 /// The Godiva deck of `dump_banks.py`: geometry, material and settings.
-fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffSettings) {
-    let mut heu = outrammc::Material::new("Godiva HEU").temperature(kelvin(TEMP_K));
+fn godiva(n_inactive: usize, n_active: usize) -> (outrammc::Geometry, Vec<Material>, KeffSettings) {
+    let mut heu = outrammc::Material::new("Godiva HEU");
     for (name, d) in NUCLIDES {
         heu = heu.add_nuclide(name, openmc_density(d));
     }
     let sphere = outrammc::Sphere(cm(R_CM)).vacuum();
-    let built = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]).lower();
+    let deck = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]);
+    let materials = deck.lower().materials;
     let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, source_energy_ev: Some(2.0e6), source_only_fissionable: true, ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
-    (built.geometry, built.materials, settings)
+    (deck, materials, settings)
 }
 
 /// **The source, the fission banks of batches 1 to 3 and the combed sources
@@ -343,9 +344,10 @@ fn godiva_banks_match_openmc_through_batch_1() {
     let Some(nuclides) = nuclides_or_skip() else {
         return; // reference-data/ace not fetched: skipped, printed
     };
-    let (geom, materials, settings) = godiva(1, 2);
+    let (deck, materials, settings) = godiva(1, 2);
+    let geom = deck.lower().geometry;
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
-    if timed(&geom, &materials, &nuclides, source, &settings) {
+    if timed(&geom, &materials, &nuclides, source, &settings, |s| model_of(&deck, &materials, source, s)) {
         return;
     }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
@@ -443,7 +445,8 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     };
     // Two active batches so the iteration combs after batch 1 (the last
     // batch keeps its source); only batch 1 is stepped.
-    let (geom, materials, settings) = godiva(0, 2);
+    let (deck, materials, settings) = godiva(0, 2);
+    let geom = deck.lower().geometry;
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
     let edges = vec![1e-5, 1e5, 1e6, 1e7, 2e7];
     let mut extra = ExtraScoring::new().with_k_estimators();
@@ -581,7 +584,8 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
     let Some(nuclides) = nuclides_or_skip() else {
         return;
     };
-    let (geom, materials, settings) = godiva(2, 8);
+    let (deck, materials, settings) = godiva(2, 8);
+    let geom = deck.lower().geometry;
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings);
     let mut ours = Vec::new();
@@ -619,10 +623,10 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
 /// Jemima (IEU-MET-FAST-002), the deck of `openmc_inputs/dump_banks_jemima.py`:
 /// an oralloy cylinder in a natural-uranium reflector, four cells. Surfaces and
 /// half-spaces are in the deck's order.
-fn jemima() -> (Geometry, Vec<Material>, KeffSettings, SourceBox) {
+fn jemima() -> (outrammc::Geometry, Vec<Material>, KeffSettings, SourceBox) {
     let material = |name: &str, ao: [f64; 3]| {
         let sum = ao[0] + ao[1] + ao[2];
-        let mut m = outrammc::Material::new(name).temperature(kelvin(TEMP_K));
+        let mut m = outrammc::Material::new(name);
         for ((nuclide, _), a) in NUCLIDES.iter().zip(ao) {
             m = m.add_nuclide(nuclide, sum * (a / sum));
         }
@@ -638,18 +642,18 @@ fn jemima() -> (Geometry, Vec<Material>, KeffSettings, SourceBox) {
     let inner = outrammc::ZCylinder(cm(19.05));
     let outer = outrammc::ZCylinder(cm(26.6446)).vacuum();
 
-    let built = outrammc::Geometry::new(vec![
+    let deck = outrammc::Geometry::new(vec![
         outrammc::Cell::new(&reflector, !&z0 & -&z1 & -&outer),
         outrammc::Cell::new(&core, !&z1 & -&z2 & -&inner),
         outrammc::Cell::new(&reflector, !&z1 & -&z2 & !&inner & -&outer),
         outrammc::Cell::new(&reflector, !&z2 & -&z3 & -&outer),
-    ])
-    .lower();
+    ]);
+    let materials = deck.lower().materials;
     let (_, _, settings) = godiva(1, 2);
     let source = SourceBox { lower: Position::new(-19.05, -19.05, 7.62), upper: Position::new(19.05, 19.05, 39.571) };
     // The core comes second in the file but first in OpenMC's material list;
     // the lowered order is order of first use, which transport does not see.
-    (built.geometry, built.materials, settings, source)
+    (deck, materials, settings, source)
 }
 
 /// **Jemima's source, fission banks of batches 1 to 3 and combed sources are
@@ -665,8 +669,9 @@ fn jemima_banks_match_openmc_batch_by_batch() {
     let Some(nuclides) = nuclides_or_skip() else {
         return;
     };
-    let (geom, materials, settings, source) = jemima();
-    if timed(&geom, &materials, &nuclides, source, &settings) {
+    let (deck, materials, settings, source) = jemima();
+    let geom = deck.lower().geometry;
+    if timed(&geom, &materials, &nuclides, source, &settings, |s| model_of(&deck, &materials, source, s)) {
         return;
     }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
@@ -827,7 +832,7 @@ fn lct008_banks_match_openmc_batch_by_batch() {
         lower: Position::new(-12.2682, -12.2682, -50.0),
         upper: Position::new(12.2682, 12.2682, 50.0),
     };
-    if timed(&geom, &materials, &nuclides, source, &settings) {
+    if timed(&geom, &materials, &nuclides, source, &settings, |s| outram_mc_libs::vv::lct008::model(lct::Case::One, &materials, source, s)) {
         return;
     }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
@@ -885,21 +890,20 @@ const FHR_NUCLIDES: [(&str, &str); 12] = [
 /// buffer, IPyC, SiC, OPyC, graphite, FLiBe, written atom by atom as
 /// `examples/fhr_ring_rpt_endf.rs` writes them.
 fn fhr_materials() -> Vec<Material> {
-    let index = |name: &str| match FHR_NUCLIDES.iter().position(|n| n.0 == name) {
-        Some(i) => i,
-        None => panic!("{name}: not in the pebble's nuclides"),
-    };
+    let names: Vec<&str> = FHR_NUCLIDES.iter().map(|n| n.0).collect();
     let make = |id: i32, name: &str, rho: f64, parts: &[(&str, f64, f64)]| {
         let m_bar: f64 = parts.iter().map(|p| p.1 * p.2).sum();
         let n_tot = rho * 0.602_214_076 / m_bar;
         let ao: Vec<f64> = parts.iter().map(|p| p.1 * n_tot).collect();
-        // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
-        let sum = ao.iter().fold(0.0, |a, x| a + x);
-        Material::from_components(id, name.to_string(), parts
-                .iter()
-                .zip(&ao)
-                .map(|(p, a)| NuclideComponent::new(index(p.0), a / sum * sum))
-                .collect(), FHR_TEMP_K)
+        // Atom percents with no density are OpenMC's `units="sum"`.
+        let written = parts.iter().zip(&ao).fold(openmc::Material::new(name).id(id), |m, (p, &a)| m.add_nuclide(p.0, a));
+        match written.bind_names(&names) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = FHR_TEMP_K;
+                bound
+            }
+            Err(e) => panic!("{name}: {e}"),
+        }
     };
     let c = |f: f64| [("C12", f * 0.9893, 12.0), ("C13", f * 0.0107, 13.0034)];
     let u = 1.0 - 0.5 - 1.0 / 6.0;
@@ -924,52 +928,36 @@ fn fhr_materials() -> Vec<Material> {
 /// (`triso_pebble.py::buildNonAnnularPebbleUniv`, `triso.py::triso_fill`):
 /// reflective sphere r = 3 -> pebble universe (fuel zone r < 1.9, graphite to
 /// 2.0, FLiBe) -> a 4x4x4 `create_triso_lattice` -> the particle.
-fn fhr_geometry(centres: &[Position]) -> Geometry {
-    use outram_mc_libs::geometry::cell::CellFill;
-    use outram_mc_libs::geometry::lattice::Lattice;
-    use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
-    let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
-    let h = |surface_idx: usize, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let both = |a, b| vec![a, b, RegionToken::Intersection];
-    let sphere = |r: f64, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    // 0 fuel zone, 1 pebble, 2 the deck's outermost (never reached), 3 the
-    // reflective boundary, 4..=8 the particle's layers.
-    let mut surfaces = vec![
-        sphere(1.9, BoundaryType::Transmissive),
-        sphere(2.0, BoundaryType::Transmissive),
-        sphere(4.0, BoundaryType::Vacuum),
-        sphere(3.0, BoundaryType::Reflective),
-    ];
-    for r_um in [215.0, 315.0, 350.0, 385.0, 700.0] {
-        surfaces.push(sphere(1e-4 * r_um, BoundaryType::Transmissive));
+fn fhr_geometry(centres: &[Position]) -> openmc::Geometry {
+    // Slots as `fhr_materials` lists them: kernel, buffer, IPyC, SiC, OPyC,
+    // graphite, FLiBe.
+    let fills = ["kernel", "buffer", "IPyC", "SiC", "OPyC", "graphite", "FLiBe"].map(openmc::Material::new);
+    // Surfaces in the order they are numbered: fuel zone, pebble, the deck's
+    // outermost (never reached), the reflective boundary, the particle layers.
+    let zone = openmc::Sphere(openmc::cm_exact(1.9));
+    let pebble = openmc::Sphere(openmc::cm_exact(2.0));
+    let outermost = openmc::Sphere(openmc::cm_exact(4.0)).vacuum();
+    let wall = openmc::Sphere(openmc::cm_exact(3.0)).reflective();
+    let layers = [215.0, 315.0, 350.0, 385.0, 700.0].map(|r_um| openmc::Sphere(openmc::cm_exact(1e-4 * r_um)));
+    let t = openmc::at_kelvin(FHR_TEMP_K);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let mut shells = vec![cell(6, 0, -&layers[0])];
+    for i in 1..layers.len() {
+        shells.push(cell(6 + i as i32, i, !&layers[i - 1] & -&layers[i]));
     }
-    let t = FHR_TEMP_K;
-    let origin = Position::new(0.0, 0.0, 0.0);
-    let mut cells = vec![
-        Cell::fill(1, vec![h(3, inside)], CellFill::Universe(1), origin),
-        Cell::fill(2, vec![h(0, inside)], CellFill::Universe(2), origin),
-        Cell::material(3, both(h(1, inside), h(0, outside)), 5, t),
-        Cell::material(4, both(h(1, outside), h(2, inside)), 6, t),
-        Cell::fill(5, vec![h(0, inside)], CellFill::Lattice(0), origin),
-        Cell::material(6, vec![h(4, inside)], 0, t),
-        Cell::material(7, both(h(4, outside), h(5, inside)), 1, t),
-        Cell::material(8, both(h(5, outside), h(6, inside)), 2, t),
-        Cell::material(9, both(h(6, outside), h(7, inside)), 3, t),
-        Cell::material(10, both(h(7, outside), h(8, inside)), 4, t),
-    ];
+    let particle = openmc::Universe::new(shells).id(3);
     let pitch = (1.9 - -1.9) / 4.0;
-    let lattice = create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: 425.0e-4, universe: 3 }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-1.9, -1.9, -1.9), pitch: [pitch; 3], shape: [4, 4, 4] }, 5, t, TrisoLatticeBase { surface: surfaces.len(), cell: cells.len(), universe: 4, lattice_id: 1 });
-    assert_eq!(lattice.partly_outside, 0);
-    let mut universes = vec![
-        Universe::new(0, vec![0]),
-        Universe::new(1, vec![1, 2, 3]),
-        Universe::new(2, vec![4]),
-        Universe::new(3, vec![5, 6, 7, 8, 9]),
-    ];
-    surfaces.extend(lattice.surfaces);
-    cells.extend(lattice.cells);
-    universes.extend(lattice.universes);
-    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lattice.lattice)], 0)
+    let lattice =
+        openmc::create_triso_lattice(centres, 425.0e-4, &particle, [-1.9; 3], [pitch; 3], [4; 3], &fills[5]);
+    let fuel_zone = openmc::Universe::new(vec![openmc::Cell::new(&lattice, -&zone).id(5)]).id(2);
+    let ball = openmc::Universe::new(vec![
+        openmc::Cell::new(&fuel_zone, -&zone).id(2),
+        cell(3, 5, -&pebble & !&zone),
+        cell(4, 6, !&pebble & -&outermost),
+    ])
+    .id(1);
+    let materials: Vec<&openmc::Material> = fills.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&ball, -&wall).id(1)]).materials(&materials)
 }
 
 /// One nuclide processed by the port at 600 K, written to `dir` as ACE (the
@@ -1128,14 +1116,15 @@ fn fhr_triso_banks_match_openmc_batch_by_batch() {
         Ok(x) => x,
         Err(e) => panic!("S(a,b): {e}"),
     };
-    let geom = fhr_geometry(&centres);
+    let deck = fhr_geometry(&centres);
+    let geom = deck.lower().geometry;
     let (_, _, mut settings) = godiva(1, 2);
     settings.temperature_k = FHR_TEMP_K;
     let source = SourceBox {
         lower: Position::new(-1.9, -1.9, -1.9),
         upper: Position::new(1.9, 1.9, 1.9),
     };
-    if timed(&geom, &materials, &nuclides, source, &settings) {
+    if timed(&geom, &materials, &nuclides, source, &settings, |s| model_of(&deck, &materials, source, s)) {
         return;
     }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
@@ -1190,7 +1179,8 @@ fn godiva_14mev_banks_match_openmc_batch_by_batch() {
     let Some(nuclides) = nuclides_or_skip() else {
         return;
     };
-    let (geom, materials, mut settings) = godiva(1, 2);
+    let (deck, materials, mut settings) = godiva(1, 2);
+    let geom = deck.lower().geometry;
     settings.n_particles = 500;
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
     let omc = reference("openmc_banks_godiva_14mev_petir_libm.txt");
@@ -1300,10 +1290,11 @@ fn hst009_banks_match_openmc_batch_by_batch() {
         Ok(p) => p,
         Err(e) => panic!("S(a,b): {e:?}"),
     };
-    let geom = hst009::geometry();
+    let deck = hst009::openmc_geometry();
+    let geom = deck.lower().geometry;
     let (_, _, settings) = godiva(1, 2);
     let source = hst009::source_box();
-    if timed(&geom, &materials, &nuclides, source, &settings) {
+    if timed(&geom, &materials, &nuclides, source, &settings, |s| model_of(&deck, &materials, source, s)) {
         return;
     }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();

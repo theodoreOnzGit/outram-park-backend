@@ -93,11 +93,6 @@ test_ids = [
     "crates/njoy-outram-park-fork/src/groupr/weights.rs::thermal_fission_fusion_segments",
     "crates/njoy-outram-park-fork/src/groupr/weights.rs::thermal_fission_piecewise_continuity",
     "crates/njoy-outram-park-fork/src/groupr/weights.rs::vitamin_e_segments",
-    "crates/outram-mc-libs/tests/depletion_coupled_to_transport.rs::depletion_collapses_against_a_transport_solved_spectrum_each_step",
-    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
-    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
-    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
-    "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
 ]
 
 [module."charged_elastic.rs"]
@@ -4833,8 +4828,8 @@ doc_hash = "sha256:ccea03719461a35a94a42d3bb095bd3b8fb3a3ed0e483cc4730431ad3ca2e
 test = true
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
     "#0",
@@ -4931,21 +4926,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = [
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-]
+passed = []
 failed = []
-targets = [
-    "#90",
-    "#91",
-    "#92",
-    "#93",
-    "#94",
-]

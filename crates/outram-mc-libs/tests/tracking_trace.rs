@@ -31,13 +31,13 @@
 //! `--nocapture`; the pass criterion is |Δk| ≤ 4 σ_combined. The value
 //! recorded on the first run is in that test's doc comment.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -61,11 +61,10 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 1.0e-3), ("U238", 4.0e-3), ("C0", 5.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], TEMP),
     ]
 }
 
@@ -82,29 +81,15 @@ fn zone(p: Position) -> Option<usize> {
 
 /// The same three zones as CSG, surface-tracked throughout.
 fn geometry() -> Geometry {
-    let sphere = |r, bc| {
-        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
-    };
-    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    Geometry::new(vec![
-            sphere(R_OUT, BoundaryType::Reflective),
-            sphere(R_FUEL, BoundaryType::Transmissive),
-            sphere(R_GRAPHITE, BoundaryType::Transmissive),
-        ], vec![
-            Cell::material(10, inside(1).tokens(), 0, TEMP),
-            Cell::material(
-                11,
-                (outside(1) & inside(2)).tokens(),
-                1,
-                TEMP,
-            ),
-            Cell::material(
-                12,
-                (outside(2) & inside(0)).tokens(),
-                2,
-                TEMP,
-            ),
-        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
+    let fills = [openmc::Material::new("fuel"), openmc::Material::new("graphite"), openmc::Material::new("gas")];
+    let outer = openmc::Sphere(openmc::cm_exact(R_OUT)).reflective();
+    let fuel = openmc::Sphere(openmc::cm_exact(R_FUEL));
+    let graphite = openmc::Sphere(openmc::cm_exact(R_GRAPHITE));
+    let cell = |i: usize, region| openmc::Cell::new(&fills[i], region).id(10 + i as i32).temperature(openmc::at_kelvin(TEMP));
+    openmc::Geometry::new(vec![cell(0, -&fuel), cell(1, !&fuel & -&graphite), cell(2, !&graphite & -&outer)])
+        .materials(&[&fills[0], &fills[1], &fills[2]])
+        .lower()
+        .geometry
 }
 
 fn majorant(mats: &[Material], nucs: &[Nuclide]) -> Majorant {

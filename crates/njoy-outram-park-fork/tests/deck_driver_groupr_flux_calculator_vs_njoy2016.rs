@@ -99,7 +99,7 @@ fn differences(tag: &str, deck: &str, text: &[u32], binary: &[u32]) -> Option<us
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
     assert!(ok, "NJOY2016 binary failed on {tag}");
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "{tag} must run to its end");
     let mut nd = 0;
     for u in text {

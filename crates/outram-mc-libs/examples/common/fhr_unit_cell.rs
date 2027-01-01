@@ -60,14 +60,14 @@ pub fn materials() -> Vec<Material> {
         composition
             .iter()
             .fold(
-                openmc::Material::new(name)
-                    .id(id)
-                    .temperature(uom::si::f64::ThermodynamicTemperature::new::<
-                        uom::si::thermodynamic_temperature::kelvin,
-                    >(TEMP_K)),
+                openmc::Material::new(name).id(id),
                 |m, (n, density)| m.add_nuclide(n, *density),
             )
             .bind_names(&NUCLIDE_NAMES)
+            .map(|mut bound| {
+                bound.temperature_kelvin = TEMP_K;
+                bound
+            })
             .expect("every named nuclide is in the list")
     };
 

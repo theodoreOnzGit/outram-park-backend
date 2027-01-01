@@ -84,8 +84,10 @@
 //! Reading upstream settled it: `acefc.f90:5825-5869` takes `lct` from MF=4's
 //! own CONT record and sets the ACE `TY` sign from it — one flag per reaction,
 //! from MF=4. And all **11** of these sections are `LCT = 1` (laboratory)
-//! anyway, so the CM branch is unexercised; `from_endf` refuses it rather than
-//! shipping untested frame-transform code.
+//! anyway, ~~so the CM branch is unexercised; `from_endf` refuses it rather than
+//! shipping untested frame-transform code.~~ **CORRECTED 2026-12-31:** O-18's
+//! MT=16 is `LCT = 2` (centre of mass), and `from_endf` now reads it, taking
+//! the frame from MF=4 as `acefc.f90` does (gh:#2249).
 //!
 //! **Scope, stated honestly:** none of this workspace's criticality cases is
 //! affected by the change. Godiva and the thermal cases run on ENDF/B-VIII.0 U-234/U-235/U-238
@@ -250,7 +252,9 @@ fn every_mf6_continuum_section_yields_an_evaluated_law() {
     //   tapes added since the last pin (the HTTR work, `e96d647027`, is the
     //   latest commit to touch `reference-data/endf/`). All twelve build a
     //   law (the loop above). Found by the full njoy suite on the #925 branch.
-    const MF45_SECTIONS: usize = 32;
+    // 2026-12-31: 36. H-3 MT=16 and O-18 MT=16/17/91, from the two tapes added
+    //   for gh:#2249's deck parity test. All four build a law (the loop above).
+    const MF45_SECTIONS: usize = 36;
     assert_eq!(
         mf45.len(),
         MF45_SECTIONS,

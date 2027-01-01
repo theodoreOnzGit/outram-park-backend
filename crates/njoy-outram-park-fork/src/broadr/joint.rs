@@ -811,6 +811,23 @@ impl Walk {
 
 // ── the driver (broadr.f90:354-1000) ─────────────────────────────────────────
 
+/// The union grid: MT=1's energies (`broadr.f90:478-495`). Where MT=1
+/// repeats an energy, upstream writes the first of the two as `fact * E`
+/// (`:483`), so the grid stays strictly increasing. RECONR's total can repeat
+/// one: Pb-206's has 16.55289 MeV twice (gh:#2249).
+fn union_grid(mt1: &[(f64, f64)], fact: f64) -> Vec<f64> {
+    let mut grid: Vec<f64> = Vec::with_capacity(mt1.len());
+    for (i, &(e, _)) in mt1.iter().enumerate() {
+        let repeated_next = mt1.get(i + 1).is_some_and(|next| next.0 == e);
+        let nudged = e * fact;
+        match grid.last() {
+            Some(&previous) if repeated_next && nudged > previous => grid.push(nudged),
+            _ => grid.push(e),
+        }
+    }
+    grid
+}
+
 /// `gety1` on a RECONR section, evaluated at ascending energies.
 fn section_reader(sec: &ReconrSection) -> Gety1 {
     let np = sec.pairs.len() as i32;
@@ -957,10 +974,7 @@ pub fn broadr_joint_pairs(
         thnmax = emax;
     }
 
-    // The union grid: MT=1's energies (broadr.f90:478-495). RECONR's grid has
-    // no repeated energy, so upstream's `fact` nudge never fires here.
-    let grid: Vec<f64> = mt1.pairs.iter().map(|p| p.0).collect();
-    debug_assert!(grid.windows(2).all(|w| w[1] > w[0]));
+    let grid = union_grid(&mt1.pairs, FACT);
 
     // Reaction selection (broadr.f90:497-562).
     let mut mtr: Vec<usize> = Vec::new(); // indices into secs

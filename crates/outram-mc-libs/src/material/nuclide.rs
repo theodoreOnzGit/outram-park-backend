@@ -1091,6 +1091,16 @@ impl Nuclide {
         self
     }
 
+    /// A copy whose thermal law applies to `fraction` of its atoms, the rest
+    /// scattering as free atoms: `openmc`'s
+    /// `add_s_alpha_beta(table, fraction)`, for a nuclide list built by
+    /// position. `original` is the position of the same nuclide with the law
+    /// on every atom. The law must already be attached.
+    #[must_use]
+    pub fn with_thermal_fraction(self, original: usize, fraction: f64) -> Self {
+        self.bound_as(original, fraction)
+    }
+
     /// Whether this is a per-material S(α,β) copy of another nuclide.
     pub(crate) fn is_bound_copy(&self) -> bool {
         self.sab_binding.is_some()
@@ -3400,14 +3410,12 @@ impl Nuclide {
     ///
     /// Returns a **laboratory** energy and direction in every branch. The MF=6
     /// path applies the CM→lab transform when the section says `LCT >= 2`. The
-    /// uncorrelated path applies it when the law's `lct >= 2`, which happens
-    /// only on the **ACE** route (`TY < 0`, where ACE declares both `E'` and
-    /// `mu` centre-of-mass and OpenMC transforms both). The ENDF route still
-    /// never produces one: [`UncorrelatedEmission::from_endf`] refuses a
-    /// centre-of-mass MF=4, because MF=5 energies are laboratory by definition
-    /// and a CM cosine paired with a lab energy is a mixed frame no transform
-    /// resolves exactly (ACER resolves it by declaring both CM, an
-    /// approximation this route does not copy silently).
+    /// uncorrelated path applies it when the law's `lct >= 2`: on the ACE route
+    /// when `TY < 0`, and on the ENDF route when MF=4 says centre of mass.
+    /// Both `E'` and `mu` are then transformed, as OpenMC does. MF=5 energies
+    /// are laboratory by definition, so this is NJOY's and OpenMC's
+    /// approximation (~~the ENDF route refused such a section~~, CHANGED
+    /// 2026-12-31, gh:#2249).
     pub fn sample_inelastic_emission(
         &self,
         mt: i32,

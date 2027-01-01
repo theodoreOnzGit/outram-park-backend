@@ -124,6 +124,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_file_or_skip;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -1072,7 +1075,7 @@ fn the_n2n_multiplicity_hook_ablates_exactly_the_second_neutron() {
 /// case, and is job 5's neighbour in `docs/handoff-heavy-neutronics-runs.md`.
 #[test]
 fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
+    use outram_mc_libs::material::material::Material;
     use outram_mc_libs::physics::keff::{KeffSettings};
 
     let Some(path) = reference_file_or_skip(
@@ -1092,7 +1095,7 @@ fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
     // need to be a benchmark -- it needs a fission spectrum with enough flux
     // above the ~5.3 MeV (n,2n) threshold for the channel to fire.
     let sphere = |nuclides: Vec<Nuclide>, seed: u64| {
-        let material = Material::from_components(1, "bare U-235", vec![NuclideComponent::new(0, 4.4994e-2)], TEMP_K);
+        let material = named_material_in(&["U235"], 1, "bare U-235", &[("U235", 4.4994e-2)], TEMP_K);
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(4000, 20, 60).seed(seed) };
         outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides).k_mean
     };

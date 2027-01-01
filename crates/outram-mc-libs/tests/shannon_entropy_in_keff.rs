@@ -18,18 +18,30 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 const R: f64 = 8.7407;
 const TEMP: f64 = 293.6;
@@ -49,18 +61,8 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)];
-    let core = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        TEMP,
-    );
-    let geom = Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.4994e-2),
-            NuclideComponent::new(1, 2.4984e-3),
-        ], TEMP)];
+    let geom = outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, true, Some(TEMP));
+    let mats = vec![named_material(1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], TEMP)];
     (geom, mats)
 }
 
@@ -88,8 +90,8 @@ fn entropy_is_reported_and_plateaus() {
         upper: Position::new(R, R, R),
     };
 
-    let with = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let without = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let with = match model_new(outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(&mats[0]), Some(TEMP)), &nucs, src, &s).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let without = match model_new(outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(&mats[0]), Some(TEMP)), &nucs, src, &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let ceiling = (mesh.n_bins() as f64).r_log2();
     println!("k = {:.6} +/- {:.6}", with.k_mean, with.k_std);

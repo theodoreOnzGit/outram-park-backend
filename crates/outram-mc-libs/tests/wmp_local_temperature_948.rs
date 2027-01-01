@@ -44,6 +44,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use std::sync::Arc;
 
 use njoy_outram_park_fork::endf::tape::Tape;
@@ -51,7 +54,7 @@ use njoy_outram_park_fork::process::{self, CrossSectionSettings, Reconstruction}
 use njoy_outram_park_fork::reference_data::reference_endf;
 use njoy_outram_park_fork::units::Temperature;
 use njoy_outram_park_fork::wmp::WmpLibrary;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::{MultipoleAttachError, Nuclide};
 use outram_mc_libs::material::processed::ProcessedEvaluation;
 use outram_mc_libs::physics::delta_tracking::majorant::Majorant;
@@ -231,7 +234,7 @@ fn u238_urr_gate_and_majorant_at_each_temperature() {
     }
 
     // The majorant: bounds Σ_t at the material's temperature.
-    let mat_at = |t: f64| Material::from_components(1, "U-238", vec![NuclideComponent::new(0, 0.02)], t);
+    let mat_at = |t: f64| named_material_in(&["O16"], 1, "U-238", &[("O16", 0.02)], t);
     let nucs = vec![mp];
     // `margin` 0.05 is what the crate's other WMP majorant pins use
     // (`tests/delta_tracking_audit.rs`, `delta_tracking_bit_identity.rs`):

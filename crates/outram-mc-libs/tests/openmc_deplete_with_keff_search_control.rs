@@ -32,7 +32,6 @@ use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::Nuclide;
 use std::path::PathBuf;
 use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 const V: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/verification_and_validation/keff_search_control_vs_openmc/openmc_outputs");
 const CHAIN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../upstream/openmc/tests/chain_simple.xml");
@@ -131,10 +130,11 @@ fn reference(name: &str) -> Reference {
 fn materials(r: &Reference) -> Vec<outrammc::Material> {
     (1..=3)
         .map(|id| {
-            r.densities.iter().filter(|d| d.0 == id).fold(
-                outrammc::Material::new(&id.to_string()).temperature(ThermodynamicTemperature::new::<kelvin>(293.6)),
-                |m, (_, nuclide, density)| m.add_nuclide(nuclide, *density),
-            )
+            // OpenMC's final atom densities, stored as given (`set_densities`);
+            // `add_nuclide` normalises them and can move the last bit.
+            let (nuclides, densities): (Vec<&str>, Vec<f64>) =
+                r.densities.iter().filter(|d| d.0 == id).map(|d| (d.1.as_str(), d.2)).unzip();
+            outrammc::Material::new(&id.to_string()).set_densities(&nuclides, &densities)
         })
         .collect()
 }
@@ -180,20 +180,20 @@ fn run(case: Case) {
         Case::Rotation => geometry(&mats, 0.0, x),
         Case::Refuel => geometry(&mats, 0.0, 0.0),
     };
-    let model = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source));
+    let mut model = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source));
     // The operator's tallies load these chain nuclides too; the first search
     // runs before they are loaded.
-    let tallied = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source))
+    let mut tallied = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source))
         .also_load(&["I135", "Xe135", "Xe136", "Cs135", "Gd157", "Gd156"]);
     if std::env::var_os("OUTRAM_ICSBEP_XS").is_none() {
         eprintln!("skipped: set OUTRAM_ICSBEP_XS");
         return;
     }
-    let load = |model: &outrammc::Model| match model.load::<core::convert::Infallible>(|name| Ok(nuclide(name))) {
+    let load = |model: &mut outrammc::Model| match model.load::<core::convert::Infallible>(|name, _, _| Ok(nuclide(name))) {
         Ok(nuclides) => nuclides,
-        Err(e) => match e {},
+        Err(e) => panic!("{e}"),
     };
-    let (first_nuclides, nuclides) = (Arc::new(load(&model)), load(&tallied));
+    let (first_nuclides, nuclides) = (Arc::new(load(&mut model)), load(&mut tallied));
     let (geom, csg_materials) = model.parts();
     let index = |nuclide: &str| nuclides.iter().position(|n| n.name == nuclide);
 

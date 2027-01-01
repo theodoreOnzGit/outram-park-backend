@@ -38,10 +38,8 @@
 //! cargo run --release -p outram-mc-libs --example godiva_kinetics_k_ratio -- 24
 //! ```
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::material::material::Material;
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -74,8 +72,8 @@ fn heu() -> Option<Vec<Nuclide>> {
         .collect()
 }
 
-fn model() -> (Geometry, Vec<Material>) {
-    outram_mc_libs::vv::bare_sphere(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES)
+fn model(settings: &KeffSettings, src: SourceBox) -> outram_mc_libs::outrammc::Model {
+    outram_mc_libs::vv::bare_sphere_model(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES, outram_mc_libs::outrammc::Settings::from_keff(settings, src))
 }
 
 fn settings(seed: u64) -> KeffSettings {
@@ -106,7 +104,6 @@ fn main() {
         eprintln!("SKIP: ENDF tapes not in this checkout");
         return;
     };
-    let (geom, mats) = model();
     let src = SourceBox {
         lower: Position::new(-R_FUEL, -R_FUEL, -R_FUEL),
         upper: Position::new(R_FUEL, R_FUEL, R_FUEL),
@@ -115,6 +112,7 @@ fn main() {
     // The check that has to come FIRST: a zero beta on this path means the
     // evaluations carry no MT=455, not that the system has no delayed
     // neutrons.
+    let (_, mats) = outram_mc_libs::vv::bare_sphere(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES);
     let complete = kinetics::delayed_data_is_complete(&mats, &nucs);
     println!("GitHub #262 — Godiva beta_eff and Lambda by the k-ratio route");
     println!("  delayed data complete for every fissionable nuclide: {complete}");
@@ -157,8 +155,8 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
         let st = settings(seed);
         let mut t = lambda_tally();
-        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
-        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run(&prompt_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let a = match model(&st, src).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match model(&st, src).run(&prompt_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
         let n_real = st.n_active as u64;
         let inv_v = t.bins[0].mean(n_real);

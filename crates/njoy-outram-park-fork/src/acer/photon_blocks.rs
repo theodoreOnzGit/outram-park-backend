@@ -607,6 +607,21 @@ struct Level {
     trans: Vec<(f64, f64, f64)>,
 }
 
+/// The AWR `convr` leaves in ACER's module `awr`: that of the last MF=12
+/// `LO=2` section it converts (`acefc.f90:4175`). `acelod` then writes it in
+/// the table header (`aw0=awr`, `:4948`). Rh-103's MF=12 gives 102.021 where
+/// its MF=1 gives 102.02 (gh:#2249). `None` without such a section.
+pub(crate) fn lo2_awr(tape: &Tape, mat: i32) -> Option<f64> {
+    (1..1000)
+        .rev()
+        .filter(|&mt| mt != MT_DELAYED_PHOTON)
+        .filter_map(|mt| tape.section(mat, 12, mt))
+        .find_map(|sec| match SectionCursor::new(&sec.rows).read_cont() {
+            Ok(head) if head.l1 == 2 => Some(head.c2),
+            _ => None,
+        })
+}
+
 /// Read every MF=12 `LO=2` level for this material, keyed by MT.
 fn read_levels(tape: &Tape, mat: i32) -> Vec<Level> {
     let mut out = Vec::new();

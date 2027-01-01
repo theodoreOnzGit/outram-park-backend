@@ -3,7 +3,7 @@
 //!
 //! | function | inputs | output | NJOY modules |
 //! |---|---|---|---|
-//! | [`cross_sections`] | incident ENDF tape, `T` | [`NuclearCrossSections`] | RECONR → BROADR → PURR → HEATR |
+//! | [`cross_sections`] | incident ENDF tape, `T` | [`NuclearCrossSections`] | RECONR → BROADR → HEATR → GASPR → PURR |
 //! | [`ace`] | incident ENDF tape, `T` | [`AceTable`] (class `c`) | the above, then ACER |
 //! | [`thermal_scattering`] | incident ENDF tape, LEAPR deck, `T` | [`ThermalScatteringLaw`] | LEAPR; RECONR → BROADR; THERMR |
 //! | [`thermal_ace`] | incident ENDF tape, LEAPR deck, `T` | [`AceTable`] (class `t`) | the above, then ACER |
@@ -37,6 +37,15 @@
 //! - **Bytes in, values out.** Nothing here reads a file, starts a thread or
 //!   reads a clock, so all four run on `wasm32-unknown-unknown` (the browser
 //!   demo calls them). Read the tape with [`Tape::read`] on any reader.
+//! - **One pipeline** (gh:#2250): RECONR, BROADR, HEATR and GASPR run as the
+//!   deck driver's own modules (`process/pipeline.rs`), and ACER's inputs come
+//!   from the same function the deck's ACER uses, so [`cross_sections`] with
+//!   [`CrossSectionSettings::openmc_make_ace`] gives the table of OpenMC's
+//!   `make_ace` deck.
+//!   [`NuclearCrossSections::from_deck`] takes any such deck.
+//! - **NJOY2016.80's `izap` carry-over is off** unless
+//!   [`CrossSectionSettings::with_heatr_izap_carry`] asks for it
+//!   ([`HeatrIzapCarry`]); it changes B-11's MT=316 heating.
 //! - **Physics on by default** (root `CLAUDE.md`): PURR's probability tables,
 //!   HEATR's heating and the 0 K elastic that DBRC needs
 //!   ([`NuclearCrossSections::elastic_0k`], GitHub #928) are in the default
@@ -44,7 +53,7 @@
 //!   call.
 //! - **One RECONR, many temperatures** (GitHub #934): [`cross_sections`] is
 //!   [`reconstruct`] (RECONR at 0 K, independent of temperature) followed by
-//!   [`cross_sections_at`] (BROADR, PURR, HEATR). Keep the [`Reconstruction`]
+//!   [`cross_sections_at`] (BROADR, HEATR, GASPR, PURR). Keep the [`Reconstruction`]
 //!   and call the second as often as needed, or use
 //!   [`cross_sections_at_temperatures`]; the results are bit for bit those of
 //!   [`cross_sections`].
@@ -81,6 +90,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+mod pipeline;
 mod settings;
 mod thermal;
 
@@ -91,7 +101,10 @@ use alloc::sync::Arc;
 
 use uom::si::thermodynamic_temperature::kelvin;
 
-use crate::acer::{AceDeck, AceTable};
+use crate::acer::AceTable;
+use crate::deck::cards::CardReader;
+use crate::deck::run::{run_deck_on, DeckOptions, DeckTrace, NeutronInputs, NeutronRequest};
+use crate::deck::tapes::TapeUnits;
 use crate::endf::tape::Tape;
 use crate::endf::MtReaction;
 use crate::heatr::Kerma;
@@ -144,6 +157,19 @@ pub struct NuclearCrossSections {
     pub elastic_0k: Option<Vec<(f64, f64)>>,
     /// The settings these were made with.
     pub settings: CrossSectionSettings,
+    /// What ACER reads besides the fields above (GASPR's and HEATR's tape
+    /// values), and what it writes into the table's header.
+    ace: AceInputs,
+}
+
+/// See [`NuclearCrossSections::to_ace`].
+#[derive(Debug, Clone)]
+struct AceInputs {
+    modules: crate::acer::DeckModules,
+    request: NeutronRequest,
+    isomer: i32,
+    /// `(card comment, date)`, from a deck.
+    header: Option<(String, String)>,
 }
 
 impl NuclearCrossSections {
@@ -170,22 +196,82 @@ impl NuclearCrossSections {
     /// # Errors
     /// Those of ACER's block builders (a malformed MF=4/5/6 section).
     pub fn to_ace(&self) -> Result<AceTable, NjoyError> {
-        let t_k = self.temperature.get::<kelvin>();
-        let modules = crate::acer::DeckModules {
-            urr: self.urr.clone(),
-            kerma: self.heating.clone(),
-            damage_energy: self.damage_energy.clone(),
-            newfor: 1,
-            photon_matrix: None,
-            mt444: None,
-            gas: Vec::new(),
-            pendf_binary: false,
-            endf_binary: false,
-            iopp: true,
-            ismooth: true,
-            gamsum_pendf: None,
+        let mut modules = self.ace.modules.clone();
+        modules.urr.clone_from(&self.urr);
+        modules.kerma.clone_from(&self.heating);
+        modules.damage_energy.clone_from(&self.damage_energy);
+        let mut request = self.ace.request.clone();
+        request.tempd = self.temperature.get::<kelvin>();
+        request.suffix = self.settings.ace_suffix;
+        let inputs = NeutronInputs { pendf: self.pendf.clone(), modules, isomer: self.ace.isomer };
+        let mut table = inputs.table(&self.tape, &request)?;
+        if let Some((comment, date)) = &self.ace.header {
+            table.comment.clone_from(comment);
+            table.date.clone_from(date);
+        }
+        Ok(table)
+    }
+
+    /// Run an NJOY **deck** and keep what its ACER `iopt = 1` read: the same
+    /// pipeline [`cross_sections`] uses, driven by cards (gh:#2250). `endf`
+    /// is placed on the unit the deck's first `moder` or `reconr` reads. With
+    /// [`DeckOptions::run_date`] set, [`Self::to_ace`] is then the deck's own
+    /// table, byte for byte.
+    ///
+    /// # Errors
+    /// Those of [`crate::deck::run_deck`]; a deck that does not begin with
+    /// `moder` or `reconr`, one a module of which cannot run, or one with no
+    /// incident-neutron ACER (`iopt = 1`).
+    pub fn from_deck(deck: &str, endf: &Tape, options: &DeckOptions) -> Result<Self, NjoyError> {
+        let mut cards = CardReader::new(deck);
+        let unit = match cards.read_string(6)?.as_str() {
+            "moder" => match crate::deck::modules::read_moder(&mut cards)? {
+                crate::deck::modules::ModerCards::Convert { nin, .. } => nin,
+                crate::deck::modules::ModerCards::Select { .. } => {
+                    return Err(NjoyError::InvalidInput("from_deck: the deck begins by selecting materials".into()))
+                }
+            },
+            "reconr" => crate::deck::modules::read_reconr(&mut cards)?.nendf,
+            other => return Err(NjoyError::InvalidInput(format!("from_deck: the deck begins with {other}"))),
         };
-        crate::acer::assemble(&self.tape, self.mat, &self.pendf, crate::common::phys::ace_kt_mev(t_k), self.settings.ace_suffix, &modules)
+        let mut units = TapeUnits::default();
+        if let Some(date) = &options.run_date {
+            units.set_run_date(date)?;
+        }
+        units.put_input(unit, endf.clone());
+        let done = run_deck_on(deck, options, units, DeckTrace::default())?;
+        if let Some((module, why)) = done.blocked {
+            return Err(NjoyError::InvalidInput(format!("from_deck: {module} did not run: {why}")));
+        }
+        let Some(neutron) = done.neutron else {
+            return Err(NjoyError::InvalidInput("from_deck: the deck ran no incident-neutron ACER".into()));
+        };
+        let n = Arc::unwrap_or_clone(neutron);
+        let NeutronInputs { pendf, modules, isomer } = n.inputs;
+        let settings = CrossSectionSettings {
+            reconr_tolerance: n.trace.reconr_tolerance.unwrap_or(1.0e-3),
+            broadr_tolerance: n.trace.broadr_tolerance.unwrap_or(1.0e-3),
+            purr: n.request.purr.map(|(bands, ladders, samples, _)| PurrSettings { bands, ladders, samples }),
+            heatr: modules.kerma.is_some(),
+            heatr_partials: modules.kerma.is_some() && n.trace.heatr_partials,
+            gaspr: n.trace.gaspr,
+            heatr_izap_carry: options.heatr_izap_carry,
+            ace_suffix: n.request.suffix,
+            elastic_0k: true,
+            displacement_energy: None,
+        };
+        Ok(Self {
+            mat: n.request.matd,
+            temperature: Temperature::new::<kelvin>(n.request.tempd),
+            urr: modules.urr.clone(),
+            heating: modules.kerma.clone(),
+            damage_energy: modules.damage_energy.clone(),
+            elastic_0k: n.trace.reconr_0k.as_deref().and_then(elastic_0k_on_pendf),
+            ace: AceInputs { modules, request: n.request, isomer, header: Some((n.comment, n.date)) },
+            tape: n.endf,
+            pendf,
+            settings,
+        })
     }
 
     /// What THERMR reads from this PENDF: the MAT, AWR, ZA and the elastic
@@ -309,37 +395,21 @@ pub fn cross_sections_at(
         )));
     }
     let t_k = temperature.get::<kelvin>();
-    let (endf, mat, r0) = (recon.tape.as_ref(), recon.mat, &recon.reconr);
-    let pendf = if t_k > 0.0 {
-        {
-        // The LRF=7 particle-pair list BROADR reads from the ENDF tape (gh:#618).
-        let pairs = crate::broadr::joint::lrf7_pair_mts(endf, mat);
-        crate::broadr::broaden_result_with_tolerance_and_pairs(r0, t_k, settings.broadr_tolerance, &pairs)
-            .through_pendf_text()
-    }
-    } else {
-        r0.through_pendf_text()
-    };
-    let elastic_0k = if settings.elastic_0k { elastic_0k_on_pendf(r0) } else { None };
-    let mut deck = AceDeck::default().with_temperature(t_k);
-    if !settings.heatr {
-        deck = deck.without_heatr();
-    }
-    deck = deck.with_displacement_energy(settings.displacement_energy);
-    if let (Some(p), true) = (settings.purr, t_k > 0.0) {
-        deck = deck.with_purr(p.bands, p.ladders, p.samples);
-    }
-    let modules = crate::acer::deck_modules(endf, mat, &pendf, crate::common::phys::ace_kt_mev(t_k), &deck)?;
+    let (inputs, request) =
+        pipeline::at_temperature(&recon.tape, recon.mat, &recon.reconr, recon.reconr_tolerance, t_k, settings)?;
+    let NeutronInputs { pendf, modules, isomer } = inputs;
+    let elastic_0k = if settings.elastic_0k { elastic_0k_on_pendf(&recon.reconr) } else { None };
     Ok(NuclearCrossSections {
         tape: Arc::clone(&recon.tape),
-        mat,
+        mat: recon.mat,
         temperature,
         pendf,
-        urr: modules.urr,
-        heating: modules.kerma,
-        damage_energy: modules.damage_energy,
+        urr: modules.urr.clone(),
+        heating: modules.kerma.clone(),
+        damage_energy: modules.damage_energy.clone(),
         elastic_0k,
         settings: settings.clone(),
+        ace: AceInputs { modules, request, isomer, header: None },
     })
 }
 

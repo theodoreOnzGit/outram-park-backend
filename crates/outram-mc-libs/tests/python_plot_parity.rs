@@ -36,167 +36,110 @@
 //! `OUTRAM_PLOT_SCRIPT_OUT=<dir>` keeps the emitted scripts and PNGs (that is
 //! how `.../model_plot/outram/` was produced).
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use std::path::{Path, PathBuf};
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::{HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice};
+use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::plot::{
     decode_png, AxisUnits, ColorBy, DomainColour, ModelPlot, ModelPlotError, Outline, PlotBasis,
     PlotColour, Pixels,
 };
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 
-use HalfSpaceSense::{Inside as In, Outside as Out};
+use HalfSpaceSense::Inside as In;
 
 fn hs(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
     RegionToken::HalfSpace { surface_idx, sense }
 }
 
-fn and(parts: &[(usize, HalfSpaceSense)]) -> Vec<RegionToken> {
-    let mut v = Vec::new();
-    for (k, &(s, sense)) in parts.iter().enumerate() {
-        v.push(hs(s, sense));
-        if k > 0 {
-            v.push(RegionToken::Intersection);
-        }
-    }
-    v
-}
 
-const T: BoundaryType = BoundaryType::Transmissive;
-const V: BoundaryType = BoundaryType::Vacuum;
-
-fn xp(x0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::x_plane(x0, bc)
-}
-fn yp(y0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::y_plane(y0, bc)
-}
-fn zp(z0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::z_plane(z0, bc)
-}
-fn zcyl(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::z_cylinder(0.0, 0.0, r, bc)
-}
-fn sph(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(x0, y0, 0.0, r, bc)
-}
-fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
-    Cell::material(id, region, m, 293.6)
-}
 fn materials(list: &[(i32, &str)]) -> Vec<Material> {
     list.iter()
-        .map(|&(id, name)| Material::from_components(id, name, vec![], 293.6))
+        .map(|&(id, name)| named_material_in(&["H1"], id, &name, &[], 293.6))
         .collect()
 }
 
 // ─── The models, mirroring make_references.py ──────────────────────────────
 
 fn godiva() -> (Geometry, Vec<Material>) {
-    (
-        Geometry::new(vec![sph(0.0, 0.0, 8.7407, V)], vec![mat(1, and(&[(0, In)]), 0)], vec![Universe::new(0, vec![0])], vec![], 0),
-        materials(&[(1, "heu")]),
-    )
+    let fill = openmc::Material::new("heu");
+    let sphere = openmc::Sphere(openmc::cm_exact(8.7407)).vacuum();
+    let cell = openmc::Cell::new(&fill, -&sphere).id(1).temperature(openmc::at_kelvin(293.6));
+    let geometry = openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry;
+    (geometry, materials(&[(1, "heu")]))
 }
 
 /// Materials: 0 fuel, 1 clad, 2 water. Universe 1 is the pin.
 fn pin_lattice() -> (Geometry, Vec<Material>) {
-    let surfaces = vec![
-        zcyl(0.4096, T),
-        zcyl(0.475, T),
-        zcyl(0.56, T),
-        zcyl(0.60, T),
-        xp(-1.89, T),
-        xp(1.89, T),
-        yp(-1.89, T),
-        yp(1.89, T),
-        zp(-10.0, V),
-        zp(10.0, V),
-        xp(-3.0, V),
-        xp(3.0, V),
-        yp(-3.0, V),
-        yp(3.0, V),
-    ];
-    let z = [(8, Out), (9, In)];
-    let with_z = |p: &[(usize, HalfSpaceSense)]| {
-        let mut v = p.to_vec();
-        v.extend_from_slice(&z);
-        and(&v)
-    };
+    let fills = [openmc::Material::new("fuel"), openmc::Material::new("clad"), openmc::Material::new("water")];
+    let [fuel_or, clad_or, gt_ir, gt_or] = [0.4096, 0.475, 0.56, 0.60].map(|r| openmc::ZCylinder(openmc::cm_exact(r)));
+    let [xl, xr] = [-1.89, 1.89].map(|x| openmc::XPlane(openmc::cm_exact(x)));
+    let [yl, yr] = [-1.89, 1.89].map(|y| openmc::YPlane(openmc::cm_exact(y)));
+    let [zb, zt] = [-10.0, 10.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let [xo_l, xo_r] = [-3.0, 3.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [yo_l, yo_r] = [-3.0, 3.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let fuel_pin = openmc::Universe::new(vec![
+        cell(1, 0, -&fuel_or),
+        cell(2, 1, !&fuel_or & -&clad_or),
+        cell(3, 2, !&clad_or),
+    ])
+    .id(1);
+    let guide_tube = openmc::Universe::new(vec![
+        cell(4, 2, -&gt_ir),
+        cell(5, 1, !&gt_ir & -&gt_or),
+        cell(6, 2, !&gt_or),
+    ])
+    .id(2);
+    let mut rows = vec![vec![fuel_pin.clone(); 3]; 3];
+    rows[1][1] = guide_tube;
+    let lattice = openmc::RectLattice::from_cm([-1.89, -1.89, 0.0], [1.26, 1.26, 1.0], vec![rows]);
+    let z = || !&zb & -&zt;
     let cells = vec![
-        mat(1, and(&[(0, In)]), 0),
-        mat(2, and(&[(0, Out), (1, In)]), 1),
-        mat(3, and(&[(1, Out)]), 2),
-        mat(4, and(&[(2, In)]), 2),
-        mat(5, and(&[(2, Out), (3, In)]), 1),
-        mat(6, and(&[(3, Out)]), 2),
-        Cell::fill(
-            7,
-            with_z(&[(4, Out), (5, In), (6, Out), (7, In)]),
-            CellFill::Lattice(0),
-            Position::ZERO,
-        ),
-        mat(8, with_z(&[(5, Out), (11, In), (12, Out), (13, In)]), 2),
-        mat(9, with_z(&[(10, Out), (4, In), (12, Out), (13, In)]), 2),
-        mat(10, with_z(&[(4, Out), (5, In), (7, Out), (13, In)]), 2),
-        mat(11, with_z(&[(4, Out), (5, In), (12, Out), (6, In)]), 2),
+        openmc::Cell::new(&lattice, !&xl & -&xr & !&yl & -&yr & z()).id(7),
+        cell(8, 2, !&xr & -&xo_r & !&yo_l & -&yo_r & z()),
+        cell(9, 2, !&xo_l & -&xl & !&yo_l & -&yo_r & z()),
+        cell(10, 2, !&xl & -&xr & !&yr & -&yo_r & z()),
+        cell(11, 2, !&xl & -&xr & !&yo_l & -&yl & z()),
     ];
-    let universes = vec![
-        Universe::new(0, vec![6, 7, 8, 9, 10]),
-        Universe::new(1, vec![0, 1, 2]),
-        Universe::new(2, vec![3, 4, 5]),
-    ];
-    let mut u = vec![1usize; 9];
-    u[4] = 2;
-    let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
-    (
-        Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lat)], 0),
-        materials(&[(1, "fuel"), (2, "clad"), (3, "water")]),
-    )
+    let geometry = openmc::Geometry::new(cells)
+        .materials(&[&fills[0], &fills[1], &fills[2]])
+        .in_id_order()
+        .lower()
+        .geometry;
+    (geometry, materials(&[(1, "fuel"), (2, "clad"), (3, "water")]))
 }
 
 /// Materials a, b, c = 0, 1, 2. Cells 1 and 2 overlap on purpose; cell 4 is void.
 fn overlap() -> (Geometry, Vec<Material>) {
-    let surfaces = vec![
-        sph(-1.0, 0.0, 2.0, T),
-        sph(1.0, 0.0, 2.0, T),
-        sph(0.0, 3.0, 0.5, T),
-        xp(-4.0, V),
-        xp(4.0, V),
-        yp(-4.0, V),
-        yp(4.0, V),
-        zp(-4.0, V),
-        zp(4.0, V),
-    ];
-    let cells = vec![
-        mat(1, and(&[(0, In)]), 0),
-        mat(2, and(&[(1, In)]), 1),
-        mat(
-            3,
-            and(&[
-                (0, Out),
-                (1, Out),
-                (2, Out),
-                (3, Out),
-                (4, In),
-                (5, Out),
-                (6, In),
-                (7, Out),
-                (8, In),
-            ]),
-            2,
-        ),
-        Cell::fill(4, and(&[(2, In)]), CellFill::Void, Position::ZERO),
-    ];
-    (
-        Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0),
-        materials(&[(1, "a"), (2, "b"), (3, "c")]),
-    )
+    let fills = [openmc::Material::new("a"), openmc::Material::new("b"), openmc::Material::new("c")];
+    let s1 = openmc::SphereAt([-1.0, 0.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(2.0));
+    let s2 = openmc::SphereAt([1.0, 0.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(2.0));
+    let s3 = openmc::SphereAt([0.0, 3.0, 0.0].map(openmc::cm_exact), openmc::cm_exact(0.5));
+    let [x0, x1] = [-4.0, 4.0].map(|x| openmc::XPlane(openmc::cm_exact(x)).vacuum());
+    let [y0, y1] = [-4.0, 4.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
+    let [z0, z1] = [-4.0, 4.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, m: usize, region| openmc::Cell::new(&fills[m], region).id(id).temperature(t);
+    let outside = !&s1 & !&s2 & !&s3 & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let geometry = openmc::Geometry::new(vec![
+        cell(1, 0, -&s1),
+        cell(2, 1, -&s2),
+        cell(3, 2, outside),
+        openmc::Cell::new(openmc::Fill::Void, -&s3).id(4),
+    ])
+    .materials(&[&fills[0], &fills[1], &fills[2]])
+    .lower()
+    .geometry;
+    (geometry, materials(&[(1, "a"), (2, "b"), (3, "c")]))
 }
 
 /// Three pin universes (a, b, c = universe indices 1, 2, 3) in a three-ring
@@ -204,60 +147,49 @@ fn overlap() -> (Geometry, Vec<Material>) {
 /// levels of height 2 (z in [-2, 2]); level 1 has each ring rotated by one.
 /// Cells by ascending id: 1 (root), 11, 12, 21, 22, 31, 32.
 fn hex(orientation: HexOrientation, axial: bool) -> (Geometry, Vec<Material>) {
-    let mut surfaces = vec![zcyl(0.5, T), zcyl(4.2, V)];
-    let mut root_region = vec![(1, In)];
-    if axial {
-        surfaces.push(zp(-2.0, V));
-        surfaces.push(zp(2.0, V));
-        root_region.extend_from_slice(&[(2, Out), (3, In)]);
-    }
-    let cells = vec![
-        Cell::fill(1, and(&root_region), CellFill::Lattice(0), Position::ZERO),
-        mat(11, and(&[(0, In)]), 0),
-        mat(12, and(&[(0, Out)]), 3),
-        mat(21, and(&[(0, In)]), 1),
-        mat(22, and(&[(0, Out)]), 3),
-        mat(31, and(&[(0, In)]), 2),
-        mat(32, and(&[(0, Out)]), 3),
-    ];
-    let universes = vec![
-        Universe::new(0, vec![0]),
-        Universe::new(1, vec![1, 2]),
-        Universe::new(2, vec![3, 4]),
-        Universe::new(3, vec![5, 6]),
-    ];
-    let (a, b, c) = (1usize, 2usize, 3usize);
+    let fills = ["m1", "m2", "m3", "m4"].map(openmc::Material::new);
+    let pin = openmc::ZCylinder(openmc::cm_exact(0.5));
+    let rim = openmc::ZCylinder(openmc::cm_exact(4.2)).vacuum();
+    let ends = axial.then(|| [-2.0, 2.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).vacuum()));
+    let t = openmc::at_kelvin(293.6);
+    let pin_universe = |id: i32, m: usize| {
+        openmc::Universe::new(vec![
+            openmc::Cell::new(&fills[m], -&pin).id(10 * id + 1).temperature(t),
+            openmc::Cell::new(&fills[3], !&pin).id(10 * id + 2).temperature(t),
+        ])
+        .id(id)
+    };
+    let [a, b, c] = [pin_universe(1, 0), pin_universe(2, 1), pin_universe(3, 2)];
     let level0 = vec![
-        vec![c, a, b, c, a, b, c, a, b, c, a, b],
-        vec![b, c, a, b, c, a],
-        vec![a],
+        [&c, &a, &b].repeat(4).into_iter().cloned().collect::<Vec<_>>(),
+        [&b, &c, &a].repeat(2).into_iter().cloned().collect(),
+        vec![a.clone()],
     ];
-    let lat = if axial {
-        let mut level1: Vec<Vec<usize>> = level0[..2]
+    let lattice = if axial {
+        let mut level1: Vec<Vec<openmc::Universe>> = level0[..2]
             .iter()
             .map(|r| {
                 let mut v = r[1..].to_vec();
-                v.push(r[0]);
+                v.push(r[0].clone());
                 v
             })
             .collect();
-        level1.push(vec![b]);
-        HexLattice::from_rings_3d(
-            5,
-            orientation,
-            Position::ZERO,
-            1.5,
-            2.0,
-            &[level0, level1],
-            Some(a),
-        )
+        level1.push(vec![b.clone()]);
+        openmc::HexLattice::stacked_from_cm([0.0; 3], [1.5, 2.0], vec![level0, level1])
     } else {
-        HexLattice::from_rings(5, orientation, Position::ZERO, 1.5, &level0, Some(a))
+        openmc::HexLattice::new([openmc::cm(0.0); 2], openmc::cm(1.5), level0)
     };
-    (
-        Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(lat)], 0),
-        materials(&[(1, "m1"), (2, "m2"), (3, "m3"), (4, "m4")]),
-    )
+    let lattice = lattice.orientation(orientation).outer(&a);
+    let mut region = -&rim;
+    if let Some([z0, z1]) = &ends {
+        region = region & !z0 & -z1;
+    }
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&lattice, region).id(1)])
+        .materials(&[&fills[0], &fills[1], &fills[2], &fills[3]])
+        .in_id_order()
+        .lower()
+        .geometry;
+    (geometry, materials(&[(1, "m1"), (2, "m2"), (3, "m3"), (4, "m4")]))
 }
 
 fn source_points() -> Vec<Position> {

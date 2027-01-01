@@ -362,7 +362,7 @@ fn main() {
         for i in 0..env_usize("OUTRAM_HTR10_SEED_COUNT", 1) {
             let mut s = settings.clone();
             s.seed += i as u64;
-            let r = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &s).majorants(&[maj.clone()]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+            let r = match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&s, src)).majorants(&[maj.clone()]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             println!(
                 "K_ONLY seed {} histories {} k_eff = {:.6} +/- {:.6}",
                 s.seed, s.n_particles, r.k_mean, r.k_std
@@ -372,10 +372,10 @@ fn main() {
     }
     println!("\n  Monte Carlo pass 1/2 (scalar reaction rates)...");
     let mut scalar = scalar_tally(1, &groups, all.clone());
-    let mc = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj.clone()]).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let mc = match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).majorants(&[maj.clone()]).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!("  Monte Carlo pass 2/2 (scatter matrix + fission spectrum)...");
     let mut matrix = matrix_tally(2, &groups, all);
-    match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj]).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).majorants(&[maj]).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "\n  Monte Carlo k_eff = {:.6} +/- {:.6}",

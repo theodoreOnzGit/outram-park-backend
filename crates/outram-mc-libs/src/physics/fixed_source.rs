@@ -315,25 +315,15 @@ impl FixedSourceResult {
 /// ```
 /// use outram_mc_libs::physics::fixed_source::FixedSource;
 /// use outram_mc_libs::geometry::position::Position;
-/// use outram_mc_libs::geometry::surface::{Sphere, SurfaceKind, BoundaryType};
-/// use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-/// use outram_mc_libs::geometry::universe::Universe;
-/// use outram_mc_libs::geometry::geometry::Geometry;
-/// use outram_mc_libs::outrammc::{Model, Settings};
+/// use outram_mc_libs::outrammc::{self as openmc, Model, Settings};
 ///
 /// // A vacuum sphere of radius R: a point source at the centre streams straight
 /// // out, so every neutron travels exactly R — the mean path length is R.
-/// let r_cm = 5.0;
-/// let geom = Geometry {
-///     surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: r_cm, bc: BoundaryType::Vacuum })],
-///     cells: vec![Cell::fill(1, vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }], CellFill::Void, Position::ZERO)],
-///     universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-///     lattices: vec![],
-///     root_universe: 0,
-/// };
+/// let sphere = openmc::Sphere(openmc::cm_exact(5.0)).vacuum();
+/// let geom = openmc::Geometry::new(vec![openmc::Cell::new(openmc::Fill::Void, -&sphere)]);
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
 /// let settings = Settings::fixed_source(100, 10);
-/// let res = Model::from_geometry(&geom, &[]).with_settings(settings).with_source(src.clone()).run_fixed_source(&[], None);
+/// let res = Model::new(geom, settings).with_source(src).run_fixed_source(&[], None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
 pub(crate) fn run_fixed_source(

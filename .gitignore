@@ -148,3 +148,6 @@ crates/outram-mc-libs/verification_and_validation/openmc_godiva_cross_code/work/
 # Never committed: it is host- and run-specific, and large.
 perf.data
 perf.data.old
+
+# Python bytecode from the sweep scripts
+__pycache__/

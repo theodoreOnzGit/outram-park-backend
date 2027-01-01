@@ -275,6 +275,30 @@ kovan reaches them as `app::theme::…`, re-exports of `bugis::style`.
     requiring the researcher to locate it again (by its stable id, never
     its title or position), and write nothing.
 
+## Styles go through BUGIS (HARD RULE)
+
+**Maintainer, 2026-12-28:** "the styles should go through bugis. please make
+it hard rule in kovan AGENTS md".
+
+All styling in kovan comes from [`bugis`](../bugis/AGENTS.md): colours from
+`bugis::Theme` and `bugis::palette`, text sizes, spacing and controls from
+`bugis::style`. In new or changed view code:
+
+- No literal `Color32`, `FontId`, font size, button height, stroke or
+  spacing value at a call site.
+- No local style override (`visuals_mut`, `style_mut`, `spacing_mut`).
+- If the style needed does not exist, add a named role or helper to
+  `bugis::style` in the same change and call that. Reading a theme colour
+  from `ui.visuals()` (for example `error_fg_color`) is fine.
+
+kovan's artifact accent colours in `app::theme`, built from
+`bugis::palette`, stay where they are.
+
+Older code does not all comply yet (search `src/` for `Color32::`,
+`FontId::`, `style_mut`, `visuals_mut`). Move a site to `bugis` when you
+change that code; kovan-reviewed functions still need the maintainer's
+confirmation first.
+
 ## Files and folders are chosen with a file picker (HARD RULE)
 
 **Maintainer direction, 2026-10-05. Binds `dhoby-ghaut`, `kovan` and `dover`.**

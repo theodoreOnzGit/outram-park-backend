@@ -48,12 +48,11 @@
 //! readings disagree. A test that cannot distinguish the hypotheses is not weak
 //! evidence — it is none.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 
 const HALF: f64 = 2.0; // root box half-width; 2x2x2 lattice of pitch 2.0
 const PITCH: f64 = 2.0;
@@ -70,88 +69,33 @@ const MAT_COOLANT: usize = 2;
 /// ball CLIPPED by the global "conus" plane — the same universe a boundary tile
 /// would use in the real model.
 fn clipped_lattice_geometry() -> Geometry {
-    let surfaces = vec![
-        // 0: the ball, in tile-local coordinates
-        SurfaceKind::sphere(0.0, 0.0, 0.0, BALL_R, BoundaryType::Transmissive),
-        // 1: the "conus" cut plane, in GLOBAL coordinates
-        SurfaceKind::x_plane(CUT, BoundaryType::Transmissive),
-        // 2..7: the reflective root box
-        SurfaceKind::x_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::x_plane(HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::y_plane(HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-HALF, BoundaryType::Reflective),
-        SurfaceKind::z_plane(HALF, BoundaryType::Reflective),
-    ];
-    let ins = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let out = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
-
-    let box_region = vec![
-        out(2),
-        ins(3),
-        RegionToken::Intersection,
-        out(4),
-        RegionToken::Intersection,
-        ins(5),
-        RegionToken::Intersection,
-        out(6),
-        RegionToken::Intersection,
-        ins(7),
-        RegionToken::Intersection,
-    ];
-    let root = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
-
-    // Universe 1 — an ordinary ball.
-    let ball = Cell::material(2, vec![ins(0)], MAT_BALL, 293.6);
-    let around = Cell::material(3, vec![out(0)], MAT_COOLANT, 293.6);
-
-    // Universe 2 — the SAME ball, but its region is intersected with the global
-    // conus plane: fuel only where the ball AND x < CUT. Everywhere else in the
-    // tile is the fill material, i.e. the ball has been "rejected" on that side.
-    let clipped = Cell::material(
-        4,
-        vec![ins(0), ins(1), RegionToken::Intersection],
-        MAT_BALL,
-        293.6,
-    );
-    let clipped_rest = Cell::material(
-        5,
-        vec![
-            ins(0),
-            ins(1),
-            RegionToken::Intersection,
-            RegionToken::Complement,
-        ],
-        MAT_VOID_FILL,
-        293.6,
-    );
-
-    Geometry {
-        surfaces,
-        cells: vec![root, ball, around, clipped, clipped_rest],
-        universes: vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-            Universe::new(2, vec![3, 4]),
-        ],
-        lattices: vec![Lattice::Rect(RectLattice {
-            id: 0,
-            n: [2, 2, 2],
-            lower_left: Position::new(-HALF, -HALF, -HALF),
-            pitch: [PITCH, PITCH, PITCH],
-            // Tile [0,*,*] ordinary; tile [1,*,*] clipped — the "boundary tiles".
-            universes: vec![1, 2, 1, 2, 1, 2, 1, 2],
-            outer: Some(1),
-        })],
-        root_universe: 0,
-        albedos: Vec::new(),
+    let mut fills = vec![openmc::Material::new("unused"); MAT_BALL.max(MAT_COOLANT).max(MAT_VOID_FILL) + 1];
+    for (i, m) in fills.iter_mut().enumerate() {
+        *m = openmc::Material::new(&format!("m{i}"));
     }
+    let ball = openmc::Sphere(openmc::cm_exact(BALL_R));
+    let cut = openmc::XPlane(openmc::cm_exact(CUT));
+    let [x0, x1] = [-HALF, HALF].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-HALF, HALF].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-HALF, HALF].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    let cell = |id, i: usize, region| openmc::Cell::new(&fills[i], region).id(id).temperature(t);
+    let whole = openmc::Universe::new(vec![cell(2, MAT_BALL, -&ball), cell(3, MAT_COOLANT, !&ball)]).id(1);
+    let clipped = openmc::Universe::new(vec![
+        cell(4, MAT_BALL, -&ball & -&cut),
+        cell(5, MAT_VOID_FILL, !(-&ball & -&cut)),
+    ])
+    .id(2);
+    let row = vec![whole.clone(), clipped];
+    let lattice = openmc::RectLattice::from_cm(
+        [-HALF; 3],
+        [PITCH; 3],
+        vec![vec![row.clone(), row.clone()], vec![row.clone(), row]],
+    )
+    .outer(&whole);
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let materials: Vec<&openmc::Material> = fills.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, walls).id(1)]).materials(&materials).lower().geometry
 }
 
 /// **A tile universe's cell region CAN reference a global surface**, so a ball

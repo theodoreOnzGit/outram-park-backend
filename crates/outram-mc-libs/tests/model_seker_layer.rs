@@ -48,17 +48,15 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
 use outram_mc_libs::geometry::cell::{
-    Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken, TrackingMethod,
+    SurfaceToken, TrackingMethod,
 };
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
+use outram_mc_libs::geometry::lattice::{HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
@@ -66,6 +64,7 @@ use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
 #[path = "../examples/common/seker_layer_model.rs"]
 mod seker;
 use uom::si::volume::cubic_centimeter;
+use outram_mc_libs::outrammc as openmc;
 
 const T: f64 = 300.15;
 
@@ -242,105 +241,61 @@ fn low_tier(a: &AssembledModel) -> Vec<Nuclide> {
         .collect()
 }
 
-fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx: s,
-        sense,
-    }
-}
-
 /// The hand-built geometry from the site table: 23 spheres, 6 planes and 2
 /// ends (all reflective), the 23 piece cells, the helium cell, an `outer`
-/// universe and the container's fill cell holding a one-ring `HexLattice`.
-fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
+/// universe and the container's fill cell holding a one-ring `HexLattice`,
+/// written with `openmc`'s surfaces, cells and lattice.
+fn hand_built(a: &AssembledModel, fuel: &[bool]) -> openmc::Geometry {
+    // Placeholders that only fix which material index a cell holds.
+    let materials: Vec<openmc::Material> = a.materials.iter().map(|m| openmc::Material::new(&m.name)).collect();
     let m = |name: &str| {
-        a.materials
-            .iter()
-            .position(|x| x.name == name)
-            .unwrap_or_else(|| panic!("no material {name}"))
+        let i = a.materials.iter().position(|x| x.name == name).unwrap_or_else(|| panic!("no material {name}"));
+        &materials[i]
     };
     let (fuel_m, mod_m, gas_m) = (m("fuel mix"), m("shell graphite"), m("gas"));
     let sites = nee_sites();
-    let mut surfaces: Vec<SurfaceKind> = sites
+    // Surfaces are numbered in the order they are made here.
+    let mut surfaces: Vec<openmc::Surface> = sites
         .iter()
         .map(|(s, _)| {
             let c = nee_centre(*s);
-            SurfaceKind::Sphere(CsgSphere {
-                x0: c[0],
-                y0: c[1],
-                z0: c[2],
-                r: 3.0,
-                bc: BoundaryType::Transmissive,
-            })
+            openmc::Surface::from(SurfaceKind::Sphere(CsgSphere { x0: c[0], y0: c[1], z0: c[2], r: 3.0, bc: BoundaryType::Transmissive }))
         })
         .collect();
     let apothem = seker::apothem_cm();
     let h = seker::height_cm();
     let s3 = 0.866_025_403_784_438_6_f64;
-    let normals = [
-        [0.0, 1.0],
-        [s3, 0.5],
-        [-s3, 0.5],
-        [0.0, -1.0],
-        [-s3, -0.5],
-        [s3, -0.5],
-    ];
+    let normals = [[0.0, 1.0], [s3, 0.5], [-s3, 0.5], [0.0, -1.0], [-s3, -0.5], [s3, -0.5]];
     let first_plane = surfaces.len();
     for n in normals {
-        surfaces.push(SurfaceKind::Plane(Plane {
-            a: n[0],
-            b: n[1],
-            c: 0.0,
-            d: apothem,
-            bc: BoundaryType::Reflective,
-        }));
+        surfaces.push(openmc::Surface::from(SurfaceKind::Plane(Plane { a: n[0], b: n[1], c: 0.0, d: apothem, bc: BoundaryType::Reflective })));
     }
-    surfaces.push(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective));
-    surfaces.push(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective));
+    surfaces.push(openmc::Surface::from(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective)));
+    surfaces.push(openmc::Surface::from(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective)));
+    let t = openmc::at_kelvin(T);
     // Cells 0..23: the pieces. Cell 23: helium outside every ball.
-    let mut cells: Vec<Cell> = sites
+    let mut pieces: Vec<openmc::Cell> = sites
         .iter()
         .enumerate()
         .map(|(i, (_, ball))| {
             let mat = if fuel[*ball] { fuel_m } else { mod_m };
-            Cell::material(i as i32 + 1, inside(i).tokens(), mat, T)
+            openmc::Cell::new(mat, -&surfaces[i]).id(i as i32 + 1).temperature(t)
         })
         .collect();
-    let mut region = (outside(0) & outside(1)).tokens();
-    for i in 2..sites.len() {
-        region.push(half(i, HalfSpaceSense::Outside));
-        region.push(RegionToken::Intersection);
-    }
-    cells.push(Cell::material(24, region, gas_m, T));
-    let tile = Universe::new(0, (0..24).collect());
+    let region = (1..sites.len()).fold(!&surfaces[0], |region, i| region & !&surfaces[i]);
+    pieces.push(openmc::Cell::new(gas_m, region).id(24).temperature(t));
+    let tile = openmc::Universe::new(pieces).id(0);
     // The outer universe (never reached), and the container.
-    cells.push(Cell::material(
-        25,
-        (inside(first_plane) | outside(first_plane)).tokens(),
-        gas_m,
-        T,
-    ));
-    let outer = Universe::new(1, vec![24]);
-    let mut inside = (inside(first_plane) & inside(first_plane + 1)).tokens();
+    let everywhere = -&surfaces[first_plane] | !&surfaces[first_plane];
+    let outer = openmc::Universe::new(vec![openmc::Cell::new(gas_m, everywhere).id(25).temperature(t)]).id(1);
+    let mut inside = -&surfaces[first_plane] & -&surfaces[first_plane + 1];
     for k in 2..6 {
-        inside.push(half(first_plane + k, HalfSpaceSense::Inside));
-        inside.push(RegionToken::Intersection);
+        inside = inside & -&surfaces[first_plane + k];
     }
-    inside.push(half(first_plane + 6, HalfSpaceSense::Outside));
-    inside.push(RegionToken::Intersection);
-    inside.push(half(first_plane + 7, HalfSpaceSense::Inside));
-    inside.push(RegionToken::Intersection);
-    cells.push(Cell::fill(26, inside, CellFill::Lattice(0), Position::ZERO));
-    let root = Universe::new(2, vec![25]);
-    let lattice = HexLattice::from_rings(
-        1,
-        HexOrientation::Y,
-        Position::ZERO,
-        2.0 * apothem,
-        &[vec![0]],
-        Some(1),
-    );
-    Geometry::new(surfaces, cells, vec![tile, outer, root], vec![CsgLattice::Hex(lattice)], 2)
+    let inside = inside & !&surfaces[first_plane + 6] & -&surfaces[first_plane + 7];
+    let lattice = openmc::HexLattice::from_cm([0.0; 3], 2.0 * apothem, vec![vec![tile]]).outer(&outer);
+    let all: Vec<&openmc::Material> = materials.iter().collect();
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, inside).id(26)]).materials(&all)
 }
 
 #[test]
@@ -355,7 +310,8 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
         T,
     );
     let a = layer.model.assemble().expect("assembles");
-    let hand = hand_built(&a, &fuel);
+    let deck = hand_built(&a, &fuel);
+    let hand = deck.lower().geometry;
 
     // ── 2. structure ───────────────────────────────────────────────────────
     assert_eq!(
@@ -506,8 +462,13 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &LowKeffSettings {
+    let model_of = |settings: &LowKeffSettings| {
+        let mut model = openmc::Model::new(deck.clone(), openmc::Settings::from_keff(settings, a.source_box));
+        model.materials = a.materials.clone();
+        model
+    };
+    let reference_seq = match model_of(&low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match model_of(&LowKeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
         }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };

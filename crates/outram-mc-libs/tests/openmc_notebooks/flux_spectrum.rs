@@ -139,12 +139,12 @@ fn flux_energy_spectrum() {
         [cm(r_fuel), cm(r_fuel), cm(1.0)],
     );
     settings.seed = KeffSettings::default().seed;
-    let model = outrammc::Model::new(pincell(r_fuel, half), settings);
+    let mut model = outrammc::Model::new(pincell(r_fuel, half), settings);
     let mut tally = tally;
 
     let t0 = std::time::Instant::now();
     // Low-tier embedded data (windowed multipole), free-gas hydrogen.
-    let nuclides = match model.load(Nuclide::from_core) {
+    let nuclides = match model.load(|name, _, _| Nuclide::from_core(name)) {
         Ok(n) => n,
         Err(e) => panic!("the pin cell's nuclides are in the CORE WMP library: {e:?}"),
     };

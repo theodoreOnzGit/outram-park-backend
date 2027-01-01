@@ -35,13 +35,11 @@
 //! (FP_REL 1e-14, surface preferred within 1e-9 cm) for the experiment, so the
 //! probe can fail; the criterion is **zero lost histories**.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 
 const PITCH: f64 = 1.26;
 const H: f64 = 0.63;
@@ -54,66 +52,48 @@ impl Lcg {
     }
 }
 
-fn hs(i: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx: i, sense }
-}
-
-/// Surfaces 0..=4: the pin universe's cylinder and its four local planes;
-/// 5..=8: the reflective outer planes at x in [x0, x1], y in [y0, y1].
-fn surfaces(x0: f64, x1: f64, y0: f64, y1: f64) -> Vec<SurfaceKind> {
-    let t = BoundaryType::Transmissive;
-    let r = BoundaryType::Reflective;
-    vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.4, t),
-        SurfaceKind::x_plane(-H, t),
-        SurfaceKind::x_plane(H, t),
-        SurfaceKind::y_plane(-H, t),
-        SurfaceKind::y_plane(H, t),
-        SurfaceKind::x_plane(x0, r),
-        SurfaceKind::x_plane(x1, r),
-        SurfaceKind::y_plane(y0, r),
-        SurfaceKind::y_plane(y1, r),
-    ]
-}
-
-fn pin_cells() -> Vec<Cell> {
-    use HalfSpaceSense::{Inside as I, Outside as O};
-    let a = RegionToken::Intersection;
-    vec![
-        Cell::material(10, vec![hs(0, I)], 0, 293.6),
-        Cell::material(
-            11,
-            vec![hs(0, O), hs(1, O), a, hs(2, I), a, hs(3, O), a, hs(4, I), a],
-            1,
-            293.6,
-        ),
-    ]
-}
-
-fn root_region() -> Vec<RegionToken> {
-    use HalfSpaceSense::{Inside as I, Outside as O};
-    let a = RegionToken::Intersection;
-    vec![hs(5, O), hs(6, I), a, hs(7, O), a, hs(8, I), a]
+/// The pin universe (a fuel rod in water, inside the `±H` square) and the four
+/// reflective walls `[x0, x1, y0, y1]` as a region. Surfaces are created in the
+/// order the lowered geometry numbers them.
+fn pin_and_walls(walls: [f64; 4], fuel: &openmc::Material, water: &openmc::Material) -> (openmc::Universe, openmc::Region) {
+    let rod = openmc::ZCylinder(openmc::cm_exact(0.4));
+    let [px0, px1] = [-H, H].map(|x| openmc::XPlane(openmc::cm_exact(x)));
+    let [py0, py1] = [-H, H].map(|y| openmc::YPlane(openmc::cm_exact(y)));
+    let x0 = openmc::XPlane(openmc::cm_exact(walls[0])).reflective();
+    let x1 = openmc::XPlane(openmc::cm_exact(walls[1])).reflective();
+    let y0 = openmc::YPlane(openmc::cm_exact(walls[2])).reflective();
+    let y1 = openmc::YPlane(openmc::cm_exact(walls[3])).reflective();
+    let t = openmc::at_kelvin(293.6);
+    let pin = openmc::Universe::new(vec![
+        openmc::Cell::new(fuel, -&rod).id(10).temperature(t),
+        openmc::Cell::new(water, !&rod & !&px0 & -&px1 & !&py0 & -&py1).id(11).temperature(t),
+    ])
+    .id(1);
+    (pin, !&x0 & -&x1 & !&y0 & -&y1)
 }
 
 fn model_a(lower_left: f64) -> (Geometry, Position) {
     let (x0, x1) = (lower_left, lower_left + 2.0 * PITCH);
-    let mut cells = vec![Cell::fill(1, root_region(), CellFill::Lattice(0), Position::ZERO)];
-    cells.extend(pin_cells());
-    let geom = Geometry::new(surfaces(x0, x1, x0, x1), cells, vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-        ], vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(lower_left, lower_left, -0.5), [PITCH, PITCH, 1.0], vec![1, 1, 1, 1]))], 0);
+    let [fuel, water] = [openmc::Material::new("fuel"), openmc::Material::new("water")];
+    let (pin, walls) = pin_and_walls([x0, x1, x0, x1], &fuel, &water);
+    let row = vec![pin.clone(), pin.clone()];
+    let lattice = openmc::RectLattice::from_cm(
+        [lower_left, lower_left, -0.5],
+        [PITCH, PITCH, 1.0],
+        vec![vec![row.clone(), row]],
+    );
+    let geom = openmc::Geometry::new(vec![openmc::Cell::new(&lattice, walls).id(1)])
+        .materials(&[&fuel, &water])
+        .lower()
+        .geometry;
     (geom, Position::new(lower_left + PITCH, lower_left + PITCH, 0.0))
 }
 
 fn model_b(c: f64) -> (Geometry, Position) {
-    let mut cells = vec![Cell::fill(1, root_region(), CellFill::Universe(1), Position::new(c, c, 0.0))];
-    cells.extend(pin_cells());
-    let geom = Geometry::new(surfaces(c - H, c + H, c - H, c + H), cells, vec![
-            Universe::new(0, vec![0]),
-            Universe::new(1, vec![1, 2]),
-        ], vec![], 0);
+    let [fuel, water] = [openmc::Material::new("fuel"), openmc::Material::new("water")];
+    let (pin, walls) = pin_and_walls([c - H, c + H, c - H, c + H], &fuel, &water);
+    let cell = openmc::Cell::new(&pin, walls).id(1).translation_at(Position::new(c, c, 0.0));
+    let geom = openmc::Geometry::new(vec![cell]).materials(&[&fuel, &water]).lower().geometry;
     (geom, Position::new(c, c, 0.0))
 }
 

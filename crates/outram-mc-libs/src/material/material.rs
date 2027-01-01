@@ -26,14 +26,17 @@ use crate::material::composition::{DensityUnits, PercentType};
 use crate::material::nuclide::Nuclide;
 
 /// What a material was built from: nuclides by name, as `openmc.Material`
-/// holds them. Empty for one made straight from list positions
-/// ([`Material::from_components`]).
+/// holds them. Empty for one whose `components` were written straight from list
+/// positions (inside this workspace, when lowering or homogenising).
 #[derive(Debug, Clone, Default)]
 pub struct Composition {
     /// `(nuclide, percent)`.
     pub nuclides: Vec<(String, f64)>,
     /// `percent_type` of each entry of `nuclides`.
     pub percent_types: Vec<PercentType>,
+    /// `nuclides` are final atom densities \[atoms/barn-cm\], given with
+    /// `set_densities`: nothing normalises them.
+    pub final_densities: bool,
     /// `set_density`; `None` is OpenMC's default, `'sum'`.
     pub density: Option<(DensityUnits, f64)>,
     /// The id given by the caller, if any.
@@ -42,6 +45,9 @@ pub struct Composition {
     pub volume_cm3: Option<f64>,
     /// `(table, fraction)` of each S(alpha, beta) table.
     pub s_alpha_beta: Vec<(String, f64)>,
+    /// `(entry of `nuclides`, table)` for [`Material::add_nuclide_bound`]:
+    /// a table that applies to that entry alone. OpenMC has no equivalent.
+    pub bound: Vec<(usize, String)>,
     /// Nuclides scattering isotropically in the lab.
     pub isotropic: Vec<String>,
     /// Creation order.
@@ -150,17 +156,6 @@ pub struct Material {
 }
 
 impl Material {
-    /// A material from its parts; `components` index the global nuclide array.
-    #[must_use]
-    pub fn from_components(
-        id: i32,
-        name: impl Into<String>,
-        components: Vec<NuclideComponent>,
-        temperature_kelvin: f64,
-    ) -> Self {
-        Material { id, name: name.into(), components, temperature_kelvin, isotropic_in_lab: Vec::new(), composition: Arc::default() }
-    }
-
     /// The primary's direction after scattering off `nuclide`, resampled
     /// isotropically if the material says so (`scatter`, `physics.cpp`).
     #[must_use]

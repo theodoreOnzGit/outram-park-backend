@@ -549,11 +549,8 @@ fn with_stride(mut settings: KeffSettings, stride: u64) -> KeffSettings {
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
-    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
-    for &(nuclide, density) in parts {
-        material = material.add_nuclide(nuclide, density);
-    }
-    material
+    let (nuclides, densities): (Vec<&str>, Vec<f64>) = parts.iter().copied().unzip();
+    outrammc::Material::new(name).set_densities(&nuclides, &densities)
 }
 
 #[test]
@@ -1136,9 +1133,9 @@ fn complex_cell_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn confidence_intervals_matches_openmc() {
-    let m0 = material("m1", &[("U235", 0.011529603096633248)]).temperature(ThermodynamicTemperature::new::<kelvin>(294.0));
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).id(1)]);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(294.0)).id(1)]);
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -2016,9 +2013,9 @@ fn filter_translations_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn fixed_source_matches_openmc() {
-    let m0 = material("m1", &[("O16", 0.2819579737133161), ("U238", 2.8195797371331614e-05)]).temperature(ThermodynamicTemperature::new::<kelvin>(294.0));
+    let m0 = material("m1", &[("O16", 0.2819579737133161), ("U238", 2.8195797371331614e-05)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(294.0))]);
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
@@ -3407,9 +3404,9 @@ fn seed_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn source_matches_openmc() {
-    let m0 = material("m1", &[("U235", 0.011529603096633248)]).temperature(ThermodynamicTemperature::new::<kelvin>(294.0));
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(294.0))]);
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     let settings = KeffSettings {
         temperature_k: 293.6,

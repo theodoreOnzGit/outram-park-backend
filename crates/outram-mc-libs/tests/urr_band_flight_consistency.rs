@@ -46,6 +46,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use petir::mathf::RealMath;
 use outram_mc_libs::material::material::{urr_xi, Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -93,10 +96,7 @@ fn band_total_bound_and_macroscopic_total() {
     assert!(checked > 20);
 
     // 2. The macroscopic total.
-    let mat = Material::from_components(1, "mix", vec![
-            NuclideComponent::new(0, 0.045),
-            NuclideComponent::new(1, 0.0025),
-        ], T);
+    let mat = named_material_in(&["U235", "U238"], 1, "mix", &[("U235", 0.045), ("U238", 0.0025)], T);
     for &e in &[1.0, 1.0e3, 5.0e3, 3.0e4, 1.0e5, 2.0e6] {
         for seed in [1_u64, 99, 12345] {
             let got = mat.macro_xs_total_urr(e, &nucs, seed, &mut outram_mc_libs::material::material::NuclideXsCache::default());
@@ -122,10 +122,7 @@ fn nuclide_choice_follows_band_totals() {
         return;
     };
     let nucs = vec![u5, u8];
-    let mat = Material::from_components(1, "mix", vec![
-            NuclideComponent::new(0, 0.02),
-            NuclideComponent::new(1, 0.02),
-        ], T);
+    let mat = named_material_in(&["U235", "U238"], 1, "mix", &[("U235", 0.02), ("U238", 0.02)], T);
     let e = 2.2e4; // inside both unresolved ranges
     assert!(nucs.iter().all(|n| n.needs_urr_draw(e)));
     for urr_seed in [7_u64, 8, 9] {

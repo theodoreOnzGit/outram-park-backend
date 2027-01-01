@@ -26,7 +26,7 @@
 //! ```no_run
 //! use nee_soon::coupling::McToGenFoam;
 //! use nee_soon::mgxs::GroupStructure;
-//! # use outram_mc_libs::geometry::geometry::Geometry;
+//! # use outram_mc_libs::outrammc::Geometry;
 //! # use outram_mc_libs::material::material::Material;
 //! # use outram_mc_libs::material::nuclide::Nuclide;
 //! # use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -82,7 +82,7 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::diffusion::{
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::CrossSectionData;
 use outram_foam_basic_lib::interface::one_dimensional_meshing::create_one_d_mesh;
 use outram_foam_basic_lib::prelude::BoundaryCondition;
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -150,6 +150,13 @@ pub struct McToGenFoam {
 }
 
 impl McToGenFoam {
+    /// `openmc.Model(geometry, settings)` with this driver's materials.
+    fn model(&self) -> outram_mc_libs::outrammc::Model {
+        let mut model = outram_mc_libs::outrammc::Model::new(self.geometry.clone(), outram_mc_libs::outrammc::Settings::from_keff(&self.settings, self.source));
+        model.materials = self.materials.clone();
+        model
+    }
+
     /// A coupling over `geometry`, with `materials` indexed as the geometry's
     /// cells reference them, `nuclides` as the materials reference them, and
     /// `source` a box the initial fission source is rejection-sampled into.
@@ -259,9 +266,9 @@ impl McToGenFoam {
         tally: &mut outram_mc_libs::tally::tally::Tally,
     ) -> outram_mc_libs::physics::keff::KeffResult {
         if self.majorants.is_empty() {
-            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
+            match self.model().run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         } else {
-            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
+            match self.model().majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         }
     }
 

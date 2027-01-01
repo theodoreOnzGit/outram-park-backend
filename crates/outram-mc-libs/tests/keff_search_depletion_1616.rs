@@ -84,7 +84,11 @@
 //!    for the first iterations, and `k(p)` is convex there, so early proposals
 //!    are biased.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material_in;
+
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::integrators::{deplete_independent, Integrator, MicroXs};
 use outram_mc_libs::depletion::keff_search::{
@@ -95,6 +99,17 @@ use outram_mc_libs::physics::search::{SearchMethod, SearchSettings};
 use outram_mc_libs::physics::search_grsecant::GrSecantSettings;
 use outram_mc_libs::prelude::*;
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 const R_FUEL: f64 = 0.4096;
 const HALF: f64 = 0.63;
 /// B-10 atoms/(b cm) per ppm (by mass) of natural boron in water at
@@ -103,34 +118,17 @@ const B10_PER_PPM: f64 = 1.0e-6 * 6.022_140_76e23 / 10.811 * 0.199 * 1.0e-24;
 const K_TOL: f64 = 0.005;
 const TOL_PPM: f64 = 25.0;
 
-fn half_space(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
-
 /// Reflective square cell with a fuel cylinder (cell 0) in water (cell 1).
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(1, inside(0).tokens(), 0, 293.6);
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        1,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+fn pincell(r_fuel: f64, half: f64, mats: &[openmc::Material]) -> openmc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &mats[0], &mats[1])
 }
 
 /// The pin cell for one burnable inventory, one boron concentration and a
 /// number of active generations.
 fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffResult {
     let mut nuclides: Vec<Nuclide> = Vec::new();
-    let mut fuel: Vec<NuclideComponent> = Vec::new();
+    let mut fuel: Vec<(&str, f64)> = Vec::new();
+    let mut names: Vec<&str> = Vec::new();
     let mut n_heavy = 0.0;
     for (name, dens) in inventory {
         if *dens <= 0.0 {
@@ -140,31 +138,27 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
             if name.starts_with('U') {
                 n_heavy += dens;
             }
-            fuel.push(NuclideComponent::new(nuclides.len(), *dens));
+            fuel.push((name.as_str(), *dens));
+            names.push(name.as_str());
             nuclides.push(nuc);
         }
     }
-    fuel.push(NuclideComponent::new(nuclides.len(), 2.0 * n_heavy));
-    let i_o = nuclides.len();
-    nuclides.push(Nuclide::from_core("O16").expect("O16 in CORE"));
-    let i_h = nuclides.len();
-    nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE"));
-    let i_b = nuclides.len();
-    nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
+    fuel.push(("O16", 2.0 * n_heavy));
+    for name in ["O16", "H1", "B10"] {
+        names.push(name);
+        nuclides.push(Nuclide::from_core(name).expect("in CORE"));
+    }
+    let water = [("H1", 6.69e-2), ("O16", 3.345e-2), ("B10", ppm * B10_PER_PPM)];
     let materials = vec![
-        Material::from_components(1, "fuel", fuel, 293.6),
-        Material::from_components(2, "water", vec![
-                NuclideComponent::new(i_h, 6.69e-2),
-                NuclideComponent::new(i_o, 3.345e-2),
-                NuclideComponent::new(i_b, ppm * B10_PER_PPM),
-            ], 293.6),
+        named_material_in(&names, 1, "fuel", &fuel, 293.6),
+        named_material_in(&names, 2, "water", &water, 293.6),
     ];
     let ks = KeffSettings::new(2500, 8, n_active);
     let src = SourceBox {
         lower: Position::new(-R_FUEL, -R_FUEL, -1.0),
         upper: Position::new(R_FUEL, R_FUEL, 1.0),
     };
-    match outram_mc_libs::outrammc::Model::from_parts(&pincell(R_FUEL, HALF), &materials, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
+    match model(pincell(R_FUEL, HALF, &materials), &nuclides, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn run_and_gate(control: KeffSearchControl) -> Vec<KeffSearchStep> {

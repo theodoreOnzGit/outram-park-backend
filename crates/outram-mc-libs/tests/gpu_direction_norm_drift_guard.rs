@@ -124,6 +124,9 @@
 
 #![cfg(all(not(target_os = "android"), not(target_arch = "wasm32")))]
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::gpu::batched_event::{
     advance_event_cpu_mirror, advance_generation_gpu, rotate_direction_f32,
     rotate_direction_f32_unguarded, shader_source, EventBatch, EventSphere, EventTablesF32,
@@ -131,7 +134,7 @@ use outram_mc_libs::gpu::batched_event::{
 };
 use outram_mc_libs::gpu::collision_grid::CollisionTables;
 use outram_mc_libs::gpu::{shared_probe, GpuContext};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use petir::wgsl::mirror_lcg::lcg_next;
 
@@ -565,7 +568,7 @@ const G_EVENTS: usize = 3000;
 
 fn graphite_tables() -> EventTablesF32 {
     let nuclides = vec![Nuclide::from_core("C0").expect("embedded carbon")];
-    let material = Material::from_components(1, "graphite", vec![NuclideComponent::new(0, C_DENSITY)], 293.6);
+    let material = named_material_in(&["C0"], 1, "graphite", &[("C0", C_DENSITY)], 293.6);
     EventTablesF32::from_collision_tables(&CollisionTables::build(
         &material, &nuclides, 1e-3, 2e7, 4096,
     ))

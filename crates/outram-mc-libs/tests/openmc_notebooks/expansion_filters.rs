@@ -87,14 +87,11 @@
 //! `m_4 = -3.30e3 ± 1.14e3` (1.0e-2) — with the even moments then quoted at the
 //! ~1% level and ~2–3σ from zero.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use crate::named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -102,19 +99,13 @@ use outram_mc_libs::tally::filter::{LegendreAxis, SpatialLegendreFilter};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::io::Write;
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn heu_fuel() -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)
 }
 
 /// Nuclide array: `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H, no S(α,β)).
@@ -127,81 +118,25 @@ fn nuclides() -> Vec<Nuclide> {
     ]
 }
 
-/// Half-space tokens that intersect the reflective x/y/z box (surfaces 1..=6).
-/// Prepending the cylinder half-space + one `Intersection` per added token builds
-/// the fuel / moderator regions.
-fn box_walls() -> Vec<RegionToken> {
-    vec![
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Outside,
-        }, // x > -half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Inside,
-        }, // x < +half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 3,
-            sense: HalfSpaceSense::Outside,
-        }, // y > -half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 4,
-            sense: HalfSpaceSense::Inside,
-        }, // y < +half
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 5,
-            sense: HalfSpaceSense::Outside,
-        }, // z > -zmax
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 6,
-            sense: HalfSpaceSense::Inside,
-        }, // z < +zmax
-        RegionToken::Intersection,
-    ]
-}
-
 /// Fully-reflective HEU box: fuel cylinder (radius `r_fuel`) in an H-1 moderator,
 /// `2·half` wide in x/y with reflective planes and reflective z planes at `±zmax`
 /// (a finite axial span so the Legendre expansion has a bounded interval). All six
 /// faces reflective ⇒ an infinite-medium, spatially uniform flux. Both cells carry
 /// the z-plane half-spaces so the particle reflects off them.
 /// Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
-fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-zmax, BoundaryType::Reflective),
-        SurfaceKind::z_plane(zmax, BoundaryType::Reflective),
-    ];
-
-    // Fuel: inside the cylinder, capped in z by the reflective z planes.
-    let mut fuel_region = inside(0).tokens();
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 5,
-        sense: HalfSpaceSense::Outside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    fuel_region.push(RegionToken::HalfSpace {
-        surface_idx: 6,
-        sense: HalfSpaceSense::Inside,
-    });
-    fuel_region.push(RegionToken::Intersection);
-    let fuel = Cell::material(1, fuel_region, 0, 293.6);
-
-    // Moderator: outside the cylinder AND inside the reflective x/y/z box.
-    let mut moder_region = outside(0).tokens();
-    moder_region.extend(box_walls());
-    let moder = Cell::material(2, moder_region, 1, 293.6);
-
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+fn reflective_box(r_fuel: f64, half: f64, zmax: f64, materials: &[openmc::Material]) -> openmc::Geometry {
+    let [fuel_m, moder_m] = [&materials[0], &materials[1]];
+    let pin = openmc::ZCylinder(openmc::cm_exact(r_fuel));
+    let [x0, x1] = [-half, half].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-half, half].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-zmax, zmax].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(fuel_m, -&pin & !&z0 & -&z1).id(1).temperature(t),
+        openmc::Cell::new(moder_m, !&pin & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).id(2).temperature(t),
+    ])
+    .materials(&[fuel_m, moder_m])
+    .nuclide_order(&["U234", "U235", "U238", "H1"])
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).
@@ -228,13 +163,13 @@ fn write_csv(rows: &[String]) {
 fn expansion_moment_filters() {
     let nuclides = nuclides();
     let fuel = heu_fuel();
-    let moderator = Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
+    let moderator = named_material_in(&["U234", "U235", "U238", "H1"], 2, "H moderator", &[("H1", 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
     let r_fuel = 0.4;
     let zmax = 10.0;
-    let geom = reflective_box(r_fuel, half, zmax);
+    let geom = reflective_box(r_fuel, half, zmax, &materials);
 
     // Legendre expansion of the axial flux: order 4, z axis, over [-zmax, zmax].
     let order = 4usize;
@@ -254,7 +189,7 @@ fn expansion_moment_filters() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let result = match model(geom.clone(), src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;

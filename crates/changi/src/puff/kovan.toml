@@ -49,7 +49,6 @@ test_ids = [
     "crates/changi/src/puff/wind.rs::an_easterly_pushes_air_west",
     "crates/changi/src/puff/wind.rs::interpolation_hits_the_observations_it_passes_through",
     "crates/changi/src/puff/wind.rs::speed_is_recovered_from_components",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."climatology.rs"]
@@ -1118,8 +1117,8 @@ doc_hash = "sha256:67bc0f89f04bf60155acae698f04254976d3d26560c523309e25ab6f65856
 physical_interface = true
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
     "#0",
@@ -1172,9 +1171,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
-targets = ["#46"]

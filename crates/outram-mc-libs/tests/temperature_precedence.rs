@@ -65,13 +65,14 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::Cell;
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -79,6 +80,21 @@ use outram_mc_libs::physics::transport_csg::{SourceBox};
 const R: f64 = 8.7407;
 const T_REF: f64 = 293.6;
 const T_HOT: f64 = 1200.0;
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+    fill_kelvin: f64,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    let mut run = openmc::Settings::from_keff(settings, source);
+    // The material's own temperature, for a cell that declares none.
+    run.temperature.default_kelvin = fill_kelvin;
+    openmc::Model::new(geometry.nuclide_order(&names), run)
+}
 
 fn nuclides() -> Option<Vec<Nuclide>> {
     nuclides_with_h1_at(T_REF)
@@ -102,17 +118,8 @@ fn nuclides_with_h1_at(h1_t: f64) -> Option<Vec<Nuclide>> {
 }
 
 fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            cell_t,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.4994e-2),
-            NuclideComponent::new(1, 2.4984e-3),
-            NuclideComponent::new(2, 5.0e-3),
-        ], mat_t)];
+    let geom = outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, true, Some(cell_t));
+    let mats = vec![named_material(1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3), ("H1", 5.0e-3)], mat_t)];
     (geom, mats)
 }
 
@@ -123,7 +130,7 @@ fn k(nucs: &[Nuclide], cell_t: f64, mat_t: f64, run_t: f64) -> (f64, f64) {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_new(outram_mc_libs::vv::one_sphere_geometry(R, BoundaryType::Vacuum, Some(&mats[0]), Some(cell_t)), nucs, src, &s, mat_t).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     (r.k_mean, r.k_std)
 }
 

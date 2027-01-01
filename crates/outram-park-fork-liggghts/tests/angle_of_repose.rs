@@ -18,6 +18,12 @@
 
 //! # Angle of repose — lifting-cylinder method
 //!
+//! **SUPERSEDED IN PART, 2026-12-30 (gh:#2240).** The statements below
+//! that this comparison is statistical and not expected to be bit-identical no
+//! longer hold for the deck itself: the whole `in.repose_lift`, filling
+//! included, is bit-identical against PETIR-shimmed LIGGGHTS
+//! (`whole_deck_cross_code.rs`). This test stays a statistical one.
+//!
 //! The canonical granular case, and the one that most directly exercises what a
 //! pebble bed needs: a heap of frictional spheres stands at a finite angle only
 //! because of the **tangential shear history** and **rolling resistance**

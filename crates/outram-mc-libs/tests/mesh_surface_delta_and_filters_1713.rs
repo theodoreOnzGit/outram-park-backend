@@ -12,16 +12,16 @@
 
 #![cfg(feature = "std")] // runs transport and prints a report (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::tally::scoring::{SegmentPoint};
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -34,6 +34,12 @@ use outram_mc_libs::tally::history_events::{
 };
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(geometry: openmc::Geometry, nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 fn tally(filters: Vec<FilterKind>) -> Tally {
     let _n: usize = filters.iter().map(|f| f.n_bins()).product();
@@ -162,11 +168,10 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], T_COLD),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], T_COLD),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 4.0e-4), ("U238", 4.0e-3), ("C0", 5.0e-2)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], T_COLD),
     ]
 }
 
@@ -177,21 +182,23 @@ fn log_grid(n: usize) -> Vec<f64> {
 
 /// Reflective sphere r = 5 cm: fuel r < 2, graphite 2 < r < 3, gas outside.
 /// `delta`: the root cell declares delta tracking against majorant 0.
-fn shells(delta: bool) -> Geometry {
-    let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = (outside(1) & inside(2)).tokens();
-    let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
-    Geometry::new(vec![
-            sphere(5.0, BoundaryType::Reflective),
-            sphere(2.0, BoundaryType::Transmissive),
-            sphere(3.0, BoundaryType::Transmissive),
-        ], vec![
-            Cell::material(10, inside(1).tokens(), 0, None::<f64>),
-            Cell::material(11, shell, 1, None::<f64>),
-            Cell::material(12, outside(2).tokens(), 2, None::<f64>),
-            if delta { root.delta_tracked(0) } else { root },
-        ], vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])], vec![], 0)
+fn shells(delta: bool, fills: &[openmc::Material]) -> openmc::Geometry {
+    let outer = openmc::Sphere(openmc::cm_exact(5.0)).reflective();
+    let inner = openmc::Sphere(openmc::cm_exact(2.0));
+    let mid = openmc::Sphere(openmc::cm_exact(3.0));
+    let universe = openmc::Universe::new(vec![
+        openmc::Cell::new(&fills[0], -&inner).id(10),
+        openmc::Cell::new(&fills[1], !&inner & -&mid).id(11),
+        openmc::Cell::new(&fills[2], !&mid).id(12),
+    ])
+    .id(1);
+    // Id 13 so that, in id order, the root comes after the leaves: the cell
+    // filters below name the leaves 0, 1, 2 and the root 3.
+    let mut root = openmc::Cell::new(&universe, -&outer).id(13);
+    if delta {
+        root = root.delta_tracked(0);
+    }
+    openmc::Geometry::new(vec![root]).materials(&[&fills[0], &fills[1], &fills[2]]).in_id_order()
 }
 
 fn mesh_tally() -> Tally {
@@ -232,10 +239,10 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     let n = 20_u64;
     let cube = SourceBox { lower: Position::new(-5.0, -5.0, -5.0), upper: Position::new(5.0, 5.0, 5.0) };
     let mut t_surf = mesh_tally();
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(shells(false, &mats), &nucs, cube, &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_delta = mesh_tally();
-    let delta = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta)) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let bare = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let delta = match model(shells(true, &mats), &nucs, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let bare = match model(shells(true, &mats), &nucs, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(delta.k_mean.to_bits(), bare.k_mean.to_bits(), "a mesh-surface tally moved k");
     assert_eq!(delta.k_std.to_bits(), bare.k_std.to_bits(), "a mesh-surface tally moved sigma_k");
 
@@ -261,7 +268,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // Amendment 1 control: two independent surface-tracked arms, the same
     // statistic. Reported beside the gate, not gating.
     let mut t_ctrl = mesh_tally();
-    let _ = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let _ = match model(shells(false, &mats), &nucs, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let cc = compare(&t_surf, &t_ctrl, n);
     println!(
         "control, surface seed 3 vs surface seed 4: bins {}, chi2/N {:.4}, max |z| {:.3}",
@@ -277,7 +284,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
         FilterKind::cell(vec![0, 1, 2]),
         mesh_tally().filters.remove(0),
     ]);
-    let surf2 = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf2 = match model(shells(false, &mats), &nucs, cube, &s).run_tallied(&nucs, Some(&mut t_cell)) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(surf2.k_mean.to_bits(), surf.k_mean.to_bits());
     let n_ms = t_surf.bins.len();
     let mut per_cell = [0.0f64; 3];

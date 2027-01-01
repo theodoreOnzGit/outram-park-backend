@@ -21,14 +21,12 @@
 //! `OUTRAM_BC259_SEEDS`/`OUTRAM_BC259_FIRST` to change the seed block.
 //! Pictures of every geometry: `OUTRAM_PLOT_OUT=<dir>` with `draw_the_models`.
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
@@ -53,45 +51,21 @@ fn mod_xs() -> Mgxs {
     Mgxs::new("mod", vec![0.5], vec![0.01], vec![0.0], vec![0.0], vec![0.0], vec![0.49])
 }
 
-/// RPN intersection of half-spaces (an `Intersection` after every token past
-/// the first, so `Cell::contains` sees the whole region).
-fn intersection(tokens: &[(usize, HalfSpaceSense)]) -> Vec<RegionToken> {
-    let mut region = Vec::new();
-    for (k, (idx, sense)) in tokens.iter().enumerate() {
-        region.push(RegionToken::HalfSpace { surface_idx: *idx, sense: *sense });
-        if k > 0 {
-            region.push(RegionToken::Intersection);
-        }
-    }
-    region
-}
-
 /// Case A: slab x in [0, t], transverse reflective, left face `bc`, right vacuum.
-fn slab(t: f64, bc: BoundaryType) -> Geometry {
-    use HalfSpaceSense::{Inside, Outside};
-    let surfaces = vec![
-        SurfaceKind::x_plane(0.0, bc),
-        SurfaceKind::x_plane(t, BoundaryType::Vacuum),
-        SurfaceKind::y_plane(-1.0, BoundaryType::Reflective),
-        SurfaceKind::y_plane(1.0, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
-        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
-    ];
-    let region = intersection(&[
-        (0, Outside),
-        (1, Inside),
-        (2, Outside),
-        (3, Inside),
-        (4, Outside),
-        (5, Inside),
-    ]);
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+fn slab(t: f64, bc: BoundaryType) -> outram_mc_libs::outrammc::Geometry {
+    let x0 = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(bc);
+    let x1 = openmc::XPlane(openmc::cm_exact(t)).vacuum();
+    let [y0, y1] = [-1.0, 1.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-1.0, 1.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let fill = openmc::Material::new("fill");
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    openmc::Geometry::new(vec![openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6))])
+        .materials(&[&fill])
 }
 
 /// Case B: 6 x 6 x 2 cm box, rod of radius 0.8 cm at `(cx, cy)`; x and y
 /// faces periodic pairs when `periodic`, reflective otherwise.
-fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
-    use HalfSpaceSense::{Inside, Outside};
+fn rod_box(cx: f64, cy: f64, periodic: bool) -> outram_mc_libs::outrammc::Geometry {
     let bc = |partner: usize| {
         if periodic {
             BoundaryType::PeriodicWith(partner)
@@ -99,31 +73,20 @@ fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
             BoundaryType::Reflective
         }
     };
-    let surfaces = vec![
-        SurfaceKind::x_plane(0.0, bc(1)),
-        SurfaceKind::x_plane(6.0, bc(0)),
-        SurfaceKind::y_plane(0.0, bc(3)),
-        SurfaceKind::y_plane(6.0, bc(2)),
-        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
-        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
-        SurfaceKind::z_cylinder(cx, cy, 0.8, BoundaryType::Transmissive),
-    ];
-    let box_tokens = [
-        (0, Outside),
-        (1, Inside),
-        (2, Outside),
-        (3, Inside),
-        (4, Outside),
-        (5, Inside),
-    ];
-    let mut fuel = box_tokens.to_vec();
-    fuel.push((6, Inside));
-    let mut moderator = box_tokens.to_vec();
-    moderator.push((6, Outside));
-    Geometry::new(surfaces, vec![
-            Cell::material(1, intersection(&fuel), 0, 293.6),
-            Cell::material(2, intersection(&moderator), 1, 293.6),
-        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let [fuel, moderator] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+    let x0 = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(bc(1));
+    let x1 = openmc::XPlane(openmc::cm_exact(6.0)).boundary_type(bc(0));
+    let y0 = openmc::YPlane(openmc::cm_exact(0.0)).boundary_type(bc(3));
+    let y1 = openmc::YPlane(openmc::cm_exact(6.0)).boundary_type(bc(2));
+    let [z0, z1] = [-1.0, 1.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let rod = openmc::ZCylinderAt(openmc::cm_exact(cx), openmc::cm_exact(cy), openmc::cm_exact(0.8));
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let t = openmc::at_kelvin(293.6);
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&fuel, walls.clone() & -&rod).id(1).temperature(t),
+        openmc::Cell::new(&moderator, walls & !&rod).id(2).temperature(t),
+    ])
+    .materials(&[&fuel, &moderator])
 }
 
 /// Case B1U: the method-of-images unfolding of the reflective B1 box. The
@@ -131,42 +94,34 @@ fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
 /// 12 x 12 box (pitch 12, faces paired x=0<->x=12, y=0<->y=12) holding the
 /// rod and its three mirror images: (1.2, 1.7), (10.8, 1.7), (1.2, 10.3),
 /// (10.8, 10.3). Uses only the periodic crossing path, no reflective x/y wall.
-fn unfolded_b1() -> Geometry {
-    use HalfSpaceSense::{Inside, Outside};
+fn unfolded_b1() -> outram_mc_libs::outrammc::Geometry {
     let pb = |partner: usize| BoundaryType::PeriodicWith(partner);
-    let rods = [(1.2, 1.7), (10.8, 1.7), (1.2, 10.3), (10.8, 10.3)];
-    let mut surfaces = vec![
-        SurfaceKind::x_plane(0.0, pb(1)),
-        SurfaceKind::x_plane(12.0, pb(0)),
-        SurfaceKind::y_plane(0.0, pb(3)),
-        SurfaceKind::y_plane(12.0, pb(2)),
-        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
-        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
-    ];
-    for (cx, cy) in rods {
-        surfaces.push(SurfaceKind::z_cylinder(cx, cy, 0.8, BoundaryType::Transmissive));
-    }
-    let box_tokens =
-        [(0, Outside), (1, Inside), (2, Outside), (3, Inside), (4, Outside), (5, Inside)];
-    let mut cells = Vec::new();
-    for k in 0..4 {
-        let mut t = box_tokens.to_vec();
-        t.push((6 + k, Inside));
-        cells.push(Cell::material(1 + k as i32, intersection(&t), 0, 293.6));
-    }
-    let mut m = box_tokens.to_vec();
-    for k in 0..4 {
-        m.push((6 + k, Outside));
-    }
-    cells.push(Cell::material(5, intersection(&m), 1, 293.6));
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3, 4])], vec![], 0)
+    let [fuel, moderator] = [openmc::Material::new("fuel"), openmc::Material::new("moderator")];
+    let x0 = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(pb(1));
+    let x1 = openmc::XPlane(openmc::cm_exact(12.0)).boundary_type(pb(0));
+    let y0 = openmc::YPlane(openmc::cm_exact(0.0)).boundary_type(pb(3));
+    let y1 = openmc::YPlane(openmc::cm_exact(12.0)).boundary_type(pb(2));
+    let [z0, z1] = [-1.0, 1.0].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let rods = [(1.2, 1.7), (10.8, 1.7), (1.2, 10.3), (10.8, 10.3)].map(|(cx, cy)| {
+        openmc::ZCylinderAt(openmc::cm_exact(cx), openmc::cm_exact(cy), openmc::cm_exact(0.8))
+    });
+    let walls = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let t = openmc::at_kelvin(293.6);
+    let mut cells: Vec<openmc::Cell> = rods
+        .iter()
+        .zip(1..)
+        .map(|(rod, id)| openmc::Cell::new(&fuel, walls.clone() & -rod).id(id).temperature(t))
+        .collect();
+    let between = rods.iter().fold(walls, |region, rod| region & !rod);
+    cells.push(openmc::Cell::new(&moderator, between).id(5).temperature(t));
+    openmc::Geometry::new(cells).materials(&[&fuel, &moderator])
 }
 
 /// One configuration: geometry, library, source box.
 struct Config {
     name: &'static str,
     bc: &'static str,
-    geom: Geometry,
+    geom: outram_mc_libs::outrammc::Geometry,
     lib: MgxsLibrary,
     src: SourceBox,
 }
@@ -220,7 +175,7 @@ fn configs() -> Vec<Config> {
 
 fn run_one(c: &Config, seed: u64) -> f64 {
     let settings = outram_mc_libs::outrammc::Settings::eigenvalue(env_usize("OUTRAM_BC259_PARTICLES", PARTICLES), env_usize("OUTRAM_BC259_INACTIVE", INACTIVE) + env_usize("OUTRAM_BC259_ACTIVE", ACTIVE), env_usize("OUTRAM_BC259_INACTIVE", INACTIVE)).seed(seed);
-    outram_mc_libs::outrammc::Model::from_geometry(&c.geom, &[]).with_settings(settings.clone().source(SourceBox { lower: c.src.lower, upper: c.src.upper })).run_mg(&c.lib)
+    outram_mc_libs::outrammc::Model::new(c.geom.clone(), settings.clone().source(SourceBox { lower: c.src.lower, upper: c.src.upper })).run_mg(&c.lib)
         .k_mean
 }
 
@@ -296,7 +251,7 @@ fn white_and_periodic_ensembles_match_openmc() {
         cfgs.retain(|c| c.name == o.as_str());
     }
     for c in &cfgs {
-        c.geom.validate_boundary_conditions().expect("boundary conditions implemented");
+        c.geom.lower().geometry.validate_boundary_conditions().expect("boundary conditions implemented");
     }
     let t0 = std::time::Instant::now();
     let ks = ensemble(&cfgs, &seeds);
@@ -361,9 +316,9 @@ fn draw_the_models() {
     let moderator = Rgb::new(70, 130, 200);
     let rod_palette = [(fuel, "fuel2 rod"), (moderator, "mod")];
     let cases: Vec<(String, Geometry, Vec<(Rgb, &str)>, Position, [f64; 2])> = vec![
-        ("slab_T1.0_xy".into(), slab(1.0, BoundaryType::White), vec![(fuel, "fuel (slab)")], Position::new(0.5, 0.0, 0.0), [3.0, 3.0]),
-        ("B1_periodic_xy".into(), rod_box(1.2, 1.7, true), rod_palette.to_vec(), Position::new(3.0, 3.0, 0.0), [6.6, 6.6]),
-        ("B0_periodic_xy".into(), rod_box(3.0, 3.0, true), rod_palette.to_vec(), Position::new(3.0, 3.0, 0.0), [6.6, 6.6]),
+        ("slab_T1.0_xy".into(), slab(1.0, BoundaryType::White).lower().geometry, vec![(fuel, "fuel (slab)")], Position::new(0.5, 0.0, 0.0), [3.0, 3.0]),
+        ("B1_periodic_xy".into(), rod_box(1.2, 1.7, true).lower().geometry, rod_palette.to_vec(), Position::new(3.0, 3.0, 0.0), [6.6, 6.6]),
+        ("B0_periodic_xy".into(), rod_box(3.0, 3.0, true).lower().geometry, rod_palette.to_vec(), Position::new(3.0, 3.0, 0.0), [6.6, 6.6]),
     ];
     for (name, geom, palette, origin, width) in cases {
         let plot = SlicePlot::new(PlotBasis::Xy, origin, width, [440, 440]);

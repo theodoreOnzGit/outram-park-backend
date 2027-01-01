@@ -48,6 +48,7 @@ mod codegen_view;
 mod kvim_editor;
 mod kvim_tab;
 mod web_cite;
+mod web_record_view;
 mod literature_list;
 mod nav;
 mod organisations_view;
@@ -370,8 +371,9 @@ pub struct DigitiseApp {
     literature: Option<literature_list::LiteratureList>,
     /// Read Literature's sidebar is folded to its strip (2026-12-21).
     literature_folded: bool,
-    /// The Save Web Citation window (gh:#2159).
+    /// The Ingest Website window (gh:#2159).
     web_cite: web_cite::WebCiteForm,
+    web_record: web_record_view::WebRecordView,
     /// Recently opened papers, for the "Recently opened" node beside
     /// Unsorted. Loaded lazily from `.kovan/recent.toml` on first use and
     /// rewritten on every open -- local derived state, never committed.
@@ -594,6 +596,7 @@ impl Default for DigitiseApp {
             literature: None,
             literature_folded: false,
             web_cite: Default::default(),
+            web_record: Default::default(),
             recent: None,
             literature_finder: Default::default(),
             reader_path: None,
@@ -818,18 +821,35 @@ impl DigitiseApp {
         }
     }
 
-    /// The Save Web Citation window; a saved citation joins the library as
+    /// The Ingest Website window; a saved citation joins the library as
     /// an ingested paper does, without leaving the page being read.
     fn web_cite_ui(&mut self, ui: &mut egui::Ui) {
         let root = self.home.root().cloned();
         let Some(citekey) = self.web_cite.ui(ui.ctx(), root.as_ref()) else {
             return;
         };
+        let unfiled = self.web_cite.take_filing_error();
         if let Some(root) = root {
             self.refresh_knowledge(&root);
             self.craft.link_ingested(&root, &citekey);
             self.literature = None;
-            self.set_status(format!("saved the web citation {citekey}"));
+            match unfiled {
+                Some(e) => self.set_error(format!("saved the web citation {citekey}, but {e}")),
+                None => self.set_status(format!("saved the web citation {citekey}")),
+            }
+        }
+    }
+
+    /// The website record window, and what it asks of the app.
+    fn web_record_ui(&mut self, ui: &mut egui::Ui) {
+        use web_record_view::WebRecordAction;
+        let Some(root) = self.home.root().cloned() else {
+            return;
+        };
+        match self.web_record.ui(ui.ctx(), &root) {
+            Some(WebRecordAction::PickPdf) => self.open_picker(FileDialogTarget::AttachPdf),
+            Some(WebRecordAction::OpenPdf(path)) => self.open_document(&path),
+            None => {}
         }
     }
 
@@ -946,7 +966,7 @@ impl DigitiseApp {
             }
             literature_list::LiteratureAction::Refresh => self.literature = None,
             literature_list::LiteratureAction::Find => self.literature_finder.show(),
-            literature_list::LiteratureAction::CiteWeb => self.web_cite.show(),
+            literature_list::LiteratureAction::Website(citekey) => self.activate_paper_and_navigate(&citekey),
         }
     }
 
@@ -1231,6 +1251,11 @@ impl DigitiseApp {
                 } else {
                     View::KvimEditor
                 };
+                // A website record has no PDF: show its address and
+                // attachments over its notes, by whichever route it opened.
+                if let Some(root) = self.home.root().filter(|_| !has_pdf) {
+                    self.web_record.show_if_website(root, citekey);
+                }
                 self.set_status(if pdf_unavailable {
                     format!(
                         "opened {citekey} — source PDF unavailable locally{}",
@@ -1507,6 +1532,16 @@ impl DigitiseApp {
                     }
                 }
             }
+            // Next to Kvim Editor (maintainer, 2026-12-28). A window over
+            // the page being read, not a page of its own.
+            if self.group == tab_groups::Group::ReadLiterature
+                && ui
+                    .selectable_label(self.web_cite.is_open(), "Ingest Website/BibTeX")
+                    .on_hover_text("Paste an address and save it as a source, no PDF needed")
+                    .clicked()
+            {
+                self.web_cite.show();
+            }
             if self.group == tab_groups::Group::CodeMap
                 && self.view != View::Codegen
                 && ui
@@ -1637,6 +1672,11 @@ impl DigitiseApp {
                 }
             }
             FileDialogTarget::GraphPng => self.craft.save_graph(&picked.path),
+            FileDialogTarget::AttachPdf => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.web_record.attach(root, picked.path.clone());
+                }
+            }
             FileDialogTarget::ReviewerDocument => {
                 if let Some(root) = self.home.root().cloned() {
                     self.craft.keep_reviewer_document(&root, &picked.path);
@@ -2073,6 +2113,7 @@ impl eframe::App for DigitiseApp {
         self.take_reader_go_to();
         self.ingest_form_ui(ui);
         self.web_cite_ui(ui);
+        self.web_record_ui(ui);
         self.sort_form_ui(ui);
         self.poll_library_clone();
         if let Some(request) = self.corpus_folder.ui(ui.ctx()) {
@@ -2274,6 +2315,9 @@ impl eframe::App for DigitiseApp {
                             open_review = Some((repo_dir, entry))
                         }
                         Some(MindmapAction::OpenEquation(slug)) => open_equation = Some(slug),
+                        Some(MindmapAction::IngestWebsite { concept, project }) => {
+                            self.web_cite.show_under(concept, project)
+                        }
                         None => {}
                     }
                 });
@@ -3474,6 +3518,46 @@ mod tests {
         assert_eq!(app.view, View::Digitiser, "the last page in the group comes back");
         app.major_tab_clicked(Group::ReadLiterature);
         assert_eq!(app.view, View::PdfReader, "a second click reaches the main page");
+    }
+
+    /// By a real click: "Ingest Website/BibTeX" is drawn on Read Literature's second
+    /// row, after "Kvim Editor", and opens its window. `KOVAN_SHOT_DIR` /
+    /// `KOVAN_SHOT_WIDTH` take a picture.
+    #[test]
+    fn ingest_website_sits_next_to_kvim_editor() {
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let width = std::env::var("KOVAN_SHOT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1200.0);
+        let size = egui::vec2(width, 300.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut app = DigitiseApp::default();
+        app.view = View::PdfReader;
+        let mut frame = |app: &mut DigitiseApp, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| app.top_bar(ui))
+        };
+        frame(&mut app, Vec::new());
+        let out = frame(&mut app, Vec::new());
+        let find = |label: &str| {
+            out.shapes.iter().find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+        };
+        let (Some(kvim), Some(ingest)) = (find("Kvim Editor"), find("Ingest Website/BibTeX")) else {
+            panic!("both tabs must be drawn");
+        };
+        assert!(ingest.center().y > kvim.center().y + 1.0 || ingest.left() > kvim.right(), "after Kvim Editor");
+        let at = ingest.center();
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let path = std::path::Path::new(&dir).join(format!("ingest-tab-{width}.png"));
+            shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &path);
+        }
+        for pressed in [true, false] {
+            let click = egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            shots.frame_with_events(&ctx, size, vec![egui::Event::PointerMoved(at), click], |ui| app.top_bar(ui));
+        }
+        assert!(app.web_cite.is_open());
     }
 
     /// Methodology (#858): open a paper, go to another page, click the same

@@ -111,6 +111,9 @@ outram-park-fork-liggghts = { workspace = true }
 wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
+# The XML reader of `seker_bed_xml_keff`, included by the round-trip tests
+# (gh:#2234).
+sha2 = { workspace = true }
 # The EBR-II k-infinity example's parallel arms (moved from outram-mc-libs,
 # gh:#1737). Pure Rust; the example is `std` only.
 rayon = { workspace = true }

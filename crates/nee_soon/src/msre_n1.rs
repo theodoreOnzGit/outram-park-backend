@@ -776,15 +776,28 @@ impl Core {
     /// The assembled geometry. Cell materials are indices into the run's
     /// material list.
     pub fn geometry(&self) -> Geometry {
+        // Placeholders: only the index of each material matters here.
+        self.openmc_geometry(&[]).lower().geometry
+    }
+
+    /// The same geometry as `openmc.Geometry`, its cells filled with
+    /// `materials` ([`StudyPlan::openmc_materials`]) in the run's material
+    /// order. A position past the end of `materials` is filled with an empty
+    /// material named after it.
+    pub fn openmc_geometry(&self, materials: &[openmc::Material]) -> openmc::Geometry {
         let d = self.dims;
         let (g, i8) = (d.graphite, d.inor8);
-        // Placeholders: only the index of each material matters here.
         let rod_end = match self.rods {
             Rods::Out => 0,
             Rods::Through { first_material, .. } | Rods::At { first_material, .. } => first_material + 2,
         };
         let n_materials = rod_end.max(self.first_shield_material + 4).max(END_MIX_IDX[4] + 1);
-        let materials: Vec<openmc::Material> = (0..n_materials).map(|i| openmc::Material::new(&format!("m{i}"))).collect();
+        let materials: Vec<openmc::Material> = (0..n_materials.max(materials.len()))
+            .map(|i| match materials.get(i) {
+                Some(m) => m.clone(),
+                None => openmc::Material::new(&format!("m{i}")),
+            })
+            .collect();
         let kelvin_t = |t: f64| ThermodynamicTemperature::new::<kelvin>(t);
 
         // The stringer lattice: one layer, so it is unbounded in z.
@@ -846,7 +859,7 @@ impl Core {
                 }
             })
             .collect();
-        openmc::Geometry::new(root).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
+        openmc::Geometry::new(root).materials(&materials.iter().collect::<Vec<_>>())
     }
 
     /// The reactor vessel and everything inside it.
@@ -1734,6 +1747,12 @@ impl Study {
 
     /// The assembled geometry, in [`StudyPlan::materials`]' order.
     pub fn geometry(&self) -> Geometry {
+        self.openmc_geometry().lower().geometry
+    }
+
+    /// [`Self::geometry`] as `openmc.Geometry`, for `openmc.Model`.
+    #[must_use]
+    pub fn openmc_geometry(&self) -> openmc::Geometry {
         let (t_k, t_g) = (kelvin_from_f(self.salt_f), kelvin_from_f(self.graphite_f));
         let dims = Dims::at(self.salt_f, self.graphite_f);
         let base = materials_with_dims(MoTreatment::Natural, self.salt_f, dims).len();
@@ -1748,20 +1767,38 @@ impl Study {
         if let Some(z) = self.salt_level_cm {
             core = core.salt_level(z);
         }
-        core.geometry()
+        core.openmc_geometry(&[])
     }
 }
 
 impl StudyPlan {
-    /// The transport materials, each component pointing at its nuclide's
-    /// position in [`StudyPlan::nuclides`].
-    pub fn transport_materials(&self) -> Vec<outram_mc_libs::material::material::Material> {
-        use outram_mc_libs::material::material::{Material, NuclideComponent};
-        let idx = |n: &str| self.nuclides.iter().position(|j| j.name == n).expect("planned nuclide");
+    /// The materials as `openmc.Material`, by nuclide name, in the
+    /// geometry's order.
+    pub fn openmc_materials(&self) -> Vec<outram_mc_libs::outrammc::Material> {
+        use outram_mc_libs::outrammc::Material;
         self.materials
             .iter()
             .enumerate()
-            .map(|(i, (name, comps))| Material::from_components(i as i32 + 1, *name, comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), self.material_temperatures_k[i]))
+            .map(|(i, (name, comps))| {
+                comps.iter().fold(Material::new(name).id(i as i32 + 1), |m, (n, d)| m.add_nuclide(n, *d))
+            })
+            .collect()
+    }
+
+    /// The transport materials, each component pointing at its nuclide's
+    /// position in [`StudyPlan::nuclides`].
+    pub fn transport_materials(&self) -> Vec<outram_mc_libs::material::material::Material> {
+        let names: Vec<&str> = self.nuclides.iter().map(|j| j.name).collect();
+        self.openmc_materials()
+            .iter()
+            .zip(&self.material_temperatures_k)
+            .map(|(written, &t)| match written.bind_names(&names) {
+                Ok(mut m) => {
+                    m.temperature_kelvin = t;
+                    m
+                }
+                Err(e) => panic!("planned nuclide: {e}"),
+            })
             .collect()
     }
 }
@@ -2278,6 +2315,17 @@ mod tests {
         assert_eq!(m.len(), d.materials.len());
         assert!(m.iter().all(|x| x.components.iter().all(|c| c.nuclide_idx < d.nuclides.len())));
         assert_eq!(m[GRAPHITE_IDX].temperature_kelvin, d.graphite_k);
+        for (i, ((_, comps), x)) in d.materials.iter().zip(&m).enumerate() {
+            assert_eq!((x.id, x.temperature_kelvin.to_bits()), (i as i32 + 1, d.material_temperatures_k[i].to_bits()));
+            assert_eq!(comps.len(), x.components.len());
+            // OpenMC stores a "sum" density as x / S * S, and so does the
+            // transport material (gh:#2234).
+            let sum: f64 = comps.iter().map(|e| e.1).sum();
+            for ((n, dens), c) in comps.iter().zip(&x.components) {
+                assert_eq!(d.nuclides[c.nuclide_idx].name, *n);
+                assert_eq!(c.atom_density.to_bits(), (dens / sum * sum).to_bits());
+            }
+        }
         #[cfg(feature = "std")]
         println!("MSRE_STUDY nuclides: default {} (shield off {})", d.nuclides.len(), off.nuclides.len());
         let _ = Study::default().geometry();

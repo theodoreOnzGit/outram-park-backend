@@ -53,7 +53,8 @@
 //! validation of either code: no experiment and no published benchmark is
 //! involved.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
+
 use std::sync::Arc;
 
 use nee_soon::genfoam_xs::{to_nuclear_data_input, CM_INV_TO_M_INV, CM_TO_M};
@@ -64,12 +65,8 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::diffusion::{
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::CrossSectionData;
 use outram_foam_basic_lib::interface::one_dimensional_meshing::create_one_d_mesh;
 use outram_foam_basic_lib::prelude::{BoundaryCondition, FvMesh};
-use outram_mc_libs::geometry::cell::Cell;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -93,32 +90,23 @@ fn nuclides() -> Vec<Nuclide> {
 
 /// One homogeneous HEU material — Godiva densities.
 fn materials() -> Vec<Material> {
-    vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6)]
+    vec![match openmc::Material::new("HEU").id(1).set_densities(&["U234", "U235", "U238"], &[4.9184e-4, 4.4994e-2, 2.4984e-3]).bind_names(&["U234", "U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }]
+}
+
+/// `openmc.Model(geometry, settings)` with `materials` in the geometry's slots.
+fn infinite_model(geometry: &outram_mc_libs::outrammc::Geometry, materials: &[Material], settings: outram_mc_libs::outrammc::Settings) -> outram_mc_libs::outrammc::Model {
+    let mut model = outram_mc_libs::outrammc::Model::new(geometry.clone(), settings);
+    model.materials = materials.to_vec();
+    model
 }
 
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so
 /// the Monte Carlo eigenvalue is `k_inf` with no leakage to model.
-fn infinite_medium() -> Geometry {
-    let refl = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-HALF, refl),
-        SurfaceKind::x_plane(HALF, refl),
-        SurfaceKind::y_plane(-HALF, refl),
-        SurfaceKind::y_plane(HALF, refl),
-        SurfaceKind::z_plane(-HALF, refl),
-        SurfaceKind::z_plane(HALF, refl),
-    ];
-    let inside = Cell::material(
-        1,
-        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
-        0,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![inside], vec![Universe::new(0, vec![0])], vec![], 0)
+fn infinite_medium() -> outram_mc_libs::outrammc::Geometry {
+    outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6)
 }
 
 /// ~~800 particles, 60 active batches~~ **CHANGED 2026-12-24**: at 48 000
@@ -159,10 +147,10 @@ fn genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs() {
 
     // ── 1. Monte Carlo: the reference eigenvalue, and the MGXS ───────────────
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let mc = match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    match infinite_model(&geom, &mats, outram_mc_libs::outrammc::Settings::from_keff(&settings(), src)).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,

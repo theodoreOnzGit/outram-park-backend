@@ -178,6 +178,11 @@ fn mesh_servo_variable_target_matches_liggghts() {
     c.target_var = Some("0.1+0.05*sin(2*PI*step/4000)");
     c.expected_differ = 27;
     run_servo(&c);
+    // gh:#2241: against LIGGGHTS with PETIR's libm, every value (the thermo
+    // lines of the two builds are the same, so that file is shared).
+    c.reference = "_petir";
+    c.expected_differ = 0;
+    run_servo(&c);
 }
 
 /// **Two `run` commands, no `fix_modify`** (gh:#1510): `in.mesh_servo_2run`
@@ -334,6 +339,9 @@ fn servo_fix_modify_rejects_upstream_errors() {
 /// One servo deck: its reference files, controller and plate.
 struct Case {
     deck: &'static str,
+    /// Suffix of the trajectory CSV: `""` is stock glibc LIGGGHTS, `"_petir"`
+    /// the PETIR-shimmed build (gh:#2241). The thermo file is shared.
+    reference: &'static str,
     stl: &'static str,
     mesh_first: bool,
     torque: bool,
@@ -367,6 +375,7 @@ impl Case {
     fn force_pid(deck: &'static str, stl: &'static str, mesh_first: bool) -> Self {
         Self {
             deck,
+            reference: "",
             stl,
             mesh_first,
             torque: false,
@@ -424,7 +433,7 @@ fn begin(
 }
 
 fn run_servo(case: &Case) {
-    let csv_name = format!("{}.csv", case.deck);
+    let csv_name = format!("{}{}.csv", case.deck, case.reference);
     let thermo_name = format!("{}_thermo.txt", case.deck);
     let mesh_first = case.mesh_first;
     let (Some(csv), Some(thermo), Some(stl)) = (

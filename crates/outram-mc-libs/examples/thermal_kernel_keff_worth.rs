@@ -130,7 +130,8 @@
 
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -143,6 +144,9 @@ use std::path::PathBuf;
 /// *tabulated* temperature on `tsl-crystalline-graphite`, so no S(α,β)
 /// temperature interpolation enters the comparison.
 const TEMP_K: f64 = 600.0;
+
+/// The nuclide array's names, in the order `main` loads it (see [`nx`]).
+const NUCLIDE_NAMES: [&str; 5] = ["U235", "U238", "O16", "C12", "C13"];
 
 /// The four emission tabulations priced, as `(n_emit, n_outgoing, label)`.
 ///
@@ -425,11 +429,17 @@ fn medium() -> Material {
     let m_c = C12_AB * M_C12 + C13_AB * M_C13;
     let n_c = 1.7 * AVOGADRO_1E24 / m_c; // atoms/barn·cm of carbon
     let n_hm = n_c / C_PER_HM;
-    Material::from_components(1, "UO2 in graphite (homogeneous, C/HM = 400)", vec![
-            NuclideComponent::new(nx::U235, ENRICH * n_hm),
-            NuclideComponent::new(nx::U238, (1.0 - ENRICH) * n_hm),
-            NuclideComponent::new(nx::O16, 2.0 * n_hm),
-            NuclideComponent::new(nx::C12G, C12_AB * n_c),
-            NuclideComponent::new(nx::C13G, C13_AB * n_c),
-        ], TEMP_K)
+    openmc::Material::new("UO2 in graphite (homogeneous, C/HM = 400)")
+        .id(1)
+        .add_nuclide("U235", ENRICH * n_hm)
+        .add_nuclide("U238", (1.0 - ENRICH) * n_hm)
+        .add_nuclide("O16", 2.0 * n_hm)
+        .add_nuclide("C12", C12_AB * n_c)
+        .add_nuclide("C13", C13_AB * n_c)
+        .bind_names(&NUCLIDE_NAMES)
+        .map(|mut bound| {
+            bound.temperature_kelvin = TEMP_K;
+            bound
+        })
+        .expect("every named nuclide is in the list")
 }

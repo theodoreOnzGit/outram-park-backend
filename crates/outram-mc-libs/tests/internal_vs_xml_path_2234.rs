@@ -19,13 +19,7 @@
 
 #![cfg(feature = "std")]
 
-#[allow(dead_code)]
-#[path = "../examples/seker_bed_xml_keff.rs"]
-mod runner;
-
-use outram_mc_libs::openmc_xml::{self, SourceSpace};
 use outram_mc_libs::outrammc::data::DataLibrary;
-use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::physics::keff::KeffResult;
 use outram_mc_libs::outrammc::{
     self as openmc, cm, FilterKind, HexLattice, MaterialFilter, ScoreType,
@@ -97,33 +91,32 @@ fn same_both_ways(geometry: openmc::Geometry, settings: openmc::Settings, materi
     };
     let internal = bits(&result, &tally);
 
-    let read = match openmc_xml::read_model(&xml) {
+    // `openmc.Model.from_model_xml`, the library's own route to the same deck.
+    let path = std::env::temp_dir().join(format!("outram_from_model_xml_{}_{}.xml", std::process::id(), materials));
+    if let Err(e) = std::fs::write(&path, &xml) {
+        panic!("{}: {e}", path.display());
+    }
+    let mut imported = match openmc::Model::from_model_xml(&path) {
         Ok(model) => model,
         Err(e) => panic!("{e}"),
     };
-    let (read_materials, nuclides) = runner::materials(&read, &library());
-    let Some(SourceSpace::Box { lower, upper, only_fissionable }) = read.settings.source else {
-        panic!("the model has a box source");
+    let data = match DataLibrary::from_xml(library().join("cross_sections.xml")) {
+        Ok(data) => data,
+        Err(e) => panic!("{e}"),
     };
-    let keff = KeffSettings {
-        n_particles: read.settings.particles,
-        n_inactive: read.settings.inactive,
-        n_active: read.settings.batches - read.settings.inactive,
-        seed: read.settings.seed,
-        source_only_fissionable: only_fissionable,
-        ..KeffSettings::default()
+    let nuclides = match imported.load_data(&data) {
+        Ok(nuclides) => nuclides,
+        Err(e) => panic!("{e}"),
     };
-    let model = openmc::Model::from_parts(&read.geometry.geometry, &read_materials, SourceBox { lower, upper }, &keff);
     let mut tally = material_tally(materials);
-    let result = match model.run_tallied(&nuclides, Some(&mut tally)) {
+    let result = match imported.run_tallied(&nuclides, Some(&mut tally)) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
     };
-    let from_xml = bits(&result, &tally);
-
-    assert_eq!(internal.0, from_xml.0, "k by generation");
-    assert_eq!(internal.1, from_xml.1, "combined k");
-    assert_eq!(internal.2, from_xml.2, "tally bins");
+    let imported = bits(&result, &tally);
+    assert_eq!(internal.0, imported.0, "from_model_xml: k by generation");
+    assert_eq!(internal.1, imported.1, "from_model_xml: combined k");
+    assert_eq!(internal.2, imported.2, "from_model_xml: tally bins");
 }
 
 #[test]
@@ -132,20 +125,18 @@ fn a_water_pin_cell_is_the_same_both_ways() {
     let uo2 = openmc::Material::new("uo2")
         .add_nuclide("U235", 9.3e-4)
         .add_nuclide("U238", 2.2e-2)
-        .add_nuclide("O16", 4.6e-2)
-        .temperature(room());
+        .add_nuclide("O16", 4.6e-2);
     let water = openmc::Material::new("water")
         .add_nuclide("H1", 6.6e-2)
         .add_nuclide("O16", 3.3e-2)
-        .add_s_alpha_beta("c_H_in_H2O")
-        .temperature(room());
+        .add_s_alpha_beta("c_H_in_H2O");
     let pin = openmc::ZCylinder(cm(0.41));
     let left = openmc::XPlane(cm(-0.63)).reflective();
     let right = openmc::XPlane(cm(0.63)).reflective();
     let front = openmc::YPlane(cm(-0.63)).reflective();
     let back = openmc::YPlane(cm(0.63)).reflective();
     let outside = !&pin & !&left & -&right & !&front & -&back;
-    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&uo2, -&pin), openmc::Cell::new(&water, outside)]);
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&uo2, -&pin).temperature(room()), openmc::Cell::new(&water, outside).temperature(room())]);
     let mut settings = openmc::Settings::eigenvalue(500, 6, 2);
     settings.source = source_box([-0.41, -0.41, -1.0], [0.41, 0.41, 1.0]).into();
     settings.options.source_only_fissionable = true;
@@ -158,16 +149,14 @@ fn a_graphite_hex_lattice_is_the_same_both_ways() {
     let fuel = openmc::Material::new("fuel")
         .add_nuclide("U235", 4.0e-3)
         .add_nuclide("U238", 1.9e-2)
-        .add_nuclide("O16", 4.6e-2)
-        .temperature(room());
+        .add_nuclide("O16", 4.6e-2);
     let graphite = openmc::Material::new("graphite")
         .add_nuclide("C12", 8.6e-2)
         .add_nuclide("C13", 9.6e-4)
-        .add_s_alpha_beta("c_Graphite")
-        .temperature(room());
+        .add_s_alpha_beta("c_Graphite");
     let rod = openmc::ZCylinder(cm(0.6));
-    let tile = openmc::Universe::new(vec![openmc::Cell::new(&fuel, -&rod), openmc::Cell::new(&graphite, !&rod)]);
-    let moderator = openmc::Universe::new(vec![openmc::Cell::new(&graphite, openmc::Region::all())]);
+    let tile = openmc::Universe::new(vec![openmc::Cell::new(&fuel, -&rod).temperature(room()), openmc::Cell::new(&graphite, !&rod).temperature(room())]);
+    let moderator = openmc::Universe::new(vec![openmc::Cell::new(&graphite, openmc::Region::all()).temperature(room())]);
     let lattice = HexLattice::new([cm(0.0), cm(0.0)], cm(2.5), vec![vec![tile.clone(); 6], vec![tile]]).outer(&moderator);
     let wall = openmc::ZCylinder(cm(6.0)).vacuum();
     let floor = openmc::ZPlane(cm(-8.0)).reflective();

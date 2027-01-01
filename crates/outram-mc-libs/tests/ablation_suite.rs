@@ -97,9 +97,13 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_file_or_skip;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::{Inelastic, Nuclide};
 
 const TEMP_K: f64 = 293.6;
@@ -174,11 +178,9 @@ fn build() -> Option<Vec<Nuclide>> {
 }
 
 fn material() -> Material {
-    Material::from_components(1, "Godiva HEU", NUCLIDES
-            .iter()
-            .enumerate()
-            .map(|(i, &(_, _, rho))| NuclideComponent::new(i, rho))
-            .collect(), TEMP_K)
+    let names: Vec<&str> = NUCLIDES.iter().map(|&(_, name, _)| name).collect();
+    let densities: Vec<(&str, f64)> = NUCLIDES.iter().map(|&(_, name, rho)| (name, rho)).collect();
+    named_material_in(&names, 1, "Godiva HEU", &densities, TEMP_K)
 }
 
 /// Flux- and cross-section-weighted **elastic** `⟨μ_cm⟩` over the material.

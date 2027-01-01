@@ -44,6 +44,7 @@ use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::{Geometry, GeometryPath};
 use outram_mc_libs::geometry::lattice::Lattice;
 use outram_mc_libs::geometry::position::{Direction, Position};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 
 use super::bed::{
@@ -472,10 +473,29 @@ pub mod mat {
     }
 }
 
+impl AssembledCore {
+    /// `openmc.Model(geometry, settings)` for this core, with `materials` in
+    /// its slots.
+    #[must_use]
+    pub fn model(&self, materials: &[Material], settings: openmc::Settings) -> openmc::Model {
+        let mut model = openmc::Model::new(self.model_geometry.clone(), settings);
+        model.materials = materials.to_vec();
+        // Cell temperatures a caller set on the lowered geometry
+        // (`set_cell_temperatures`) are the run's.
+        for (cell, built) in model.geometry.cells.iter_mut().zip(&self.geometry.cells) {
+            cell.temperature = built.temperature;
+        }
+        model
+    }
+}
+
 /// A built core and the sizes that describe it.
 pub struct AssembledCore {
-    /// The geometry.
+    /// The geometry, lowered: what the drawings and checks read.
     pub geometry: Geometry,
+    /// The same geometry as `openmc.Geometry`, which [`AssembledCore::model`]
+    /// runs, taking cell temperatures from [`Self::geometry`].
+    pub model_geometry: openmc::Geometry,
     /// Hex tiles in the bed lattice (every axial level, conus included).
     pub tiles: usize,
     /// Cells in the geometry.
@@ -728,6 +748,35 @@ pub fn assemble_explicit_triso_with(
     majorant_index: usize,
     design: &Htr10CoreDesign,
 ) -> AssembledCore {
+    let (sh, lattice, tiles, pitch, height, bed) =
+        explicit_triso_shell(n_rings, layers, majorant_index, design, Slots::new());
+    sh.finish(lattice, tiles, pitch, height, bed)
+}
+
+/// The record's surface-tracked core as `openmc.Geometry`, with `materials`
+/// (`htr10_openmc_material_set`) in the slots, so `model_xml` can write it.
+/// Lowered, it is [`assemble_explicit_triso`]'s geometry with the bed surface
+/// tracked.
+#[must_use]
+pub fn htr10_openmc_core_geometry(
+    n_rings: usize,
+    layers: usize,
+    materials: &[openmc::Material],
+) -> openmc::Geometry {
+    let design = Htr10CoreDesign::default();
+    let slots = Slots::from_materials(materials);
+    let (sh, lattice, ..) = explicit_triso_shell(n_rings, layers, usize::MAX, &design, slots);
+    sh.openmc_geometry(&lattice)
+}
+
+/// [`assemble_explicit_triso_with`] up to the point where the shell is closed.
+fn explicit_triso_shell(
+    n_rings: usize,
+    layers: usize,
+    majorant_index: usize,
+    design: &Htr10CoreDesign,
+    slots: Slots,
+) -> (CoreShell, openmc::HexLattice, usize, f64, f64, PebbleBed) {
     // The graphite balls' slot: the record's `mat::GRAPHITE`, or their own
     // with temperature zones (gh:#1138).
     let moderator_slot = design.moderator_ball_slot();
@@ -918,7 +967,7 @@ pub fn assemble_explicit_triso_with(
     // Everything around the bed -- TRISO, envelope, cavity, zone 0 -- is
     // `super::core_shell` (extracted from this function 2026-10-05 so the
     // explicit DEM bed reuses it). Surfaces 0..21 are unchanged.
-    let mut sh = CoreShell::new(&frame, site_centres[0], design, r_pebble, majorant_index);
+    let mut sh = CoreShell::new(&frame, site_centres[0], design, r_pebble, majorant_index, slots);
     // (fuel zone, pebble) sphere pairs of the other ball sites, in tile-local
     // coordinates; site 0's pair is the shell's. Since 2026-10-01 the sites
     // are the bed's (23 for Şeker's cell, 5 for the two-ball ablation).
@@ -990,7 +1039,7 @@ pub fn assemble_explicit_triso_with(
 
     // THE REFLECTOR, explicit: see `CoreShell::add_reflector`.
     sh.add_reflector();
-    sh.finish(bed_lattice, tiles, lat_pitch, lat_height, bed)
+    (sh, bed_lattice, tiles, lat_pitch, lat_height, bed)
 }
 
 /// One universe per `(fuel mask, presence mask)` in `keys_used` (sorted): bit
@@ -1053,10 +1102,11 @@ pub(crate) fn build_tile_universes(
             cells.push(openmc::Cell::new(helium, helium_region).id(TILE_HELIUM_CELL_ID + base));
         } else {
             // Every ball of the tile rejected: all helium. Two cells,
-            // because an empty region is FALSE (see the TRISO matrix).
+            // because an empty region is FALSE (see the TRISO matrix). Each
+            // half has its own id: OpenMC refuses a repeated cell id.
             let pb = &site_surfaces[0].1;
-            for region in [-pb, !pb] {
-                cells.push(openmc::Cell::new(helium, region).id(TILE_HELIUM_CELL_ID + base));
+            for (half, region) in [(0, -pb), (1, !pb)] {
+                cells.push(openmc::Cell::new(helium, region).id(TILE_HELIUM_CELL_ID + base + half));
             }
         }
         key_universe.insert((m, p), openmc::Universe::new(cells).id(TILE_UNIVERSE_ID_BASE + v as i32));

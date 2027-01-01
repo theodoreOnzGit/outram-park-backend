@@ -77,9 +77,13 @@
 //! therefore behind `long-tests`.
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -101,12 +105,6 @@ fn load(file: &str, name: &str, temp_k: f64) -> Option<Nuclide> {
     )
 }
 
-fn mat(id: i32, name: &str, temp: f64, comps: &[(usize, f64)]) -> Material {
-    Material::from_components(id, name, comps
-            .iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), temp)
-}
 
 fn report(label: &str, m: &Majorant, a: &MajorantAudit, mats: &[Material]) {
     println!(
@@ -154,29 +152,32 @@ fn htr10_kernel_and_matrix_are_bounded_on_endf() {
     ];
     // Densities [atoms/b-cm]: examples/htr10_fuel_zone_kinf.rs.
     let mc = 8.674169e-2;
+    const HTR10: [&str; 7] = ["U235", "U238", "O16", "C12", "C13", "B10", "B11"];
     let mats = vec![
-        mat(
+        named_material_in(
+            &HTR10,
             1,
             "HTR-10 UO2 kernel",
-            t,
             &[
-                (0, 3.992067e-3),
-                (1, 1.924449e-2),
-                (2, 4.647329e-2),
-                (5, 1.849637e-8),
-                (6, 7.445022e-8),
+                ("U235", 3.992067e-3),
+                ("U238", 1.924449e-2),
+                ("O16", 4.647329e-2),
+                ("B10", 1.849637e-8),
+                ("B11", 7.445022e-8),
             ],
+            t,
         ),
-        mat(
+        named_material_in(
+            &HTR10,
             2,
             "HTR-10 graphite matrix",
-            t,
             &[
-                (3, mc * C12_ATOM_FRACTION_OF_NATURAL_C),
-                (4, mc * C13_ATOM_FRACTION_OF_NATURAL_C),
-                (5, 2.244010e-8),
-                (6, 9.032424e-8),
+                ("C12", mc * C12_ATOM_FRACTION_OF_NATURAL_C),
+                ("C13", mc * C13_ATOM_FRACTION_OF_NATURAL_C),
+                ("B10", 2.244010e-8),
+                ("B11", 9.032424e-8),
             ],
+            t,
         ),
     ];
     // gh:#1581 / #1635: S(alpha,beta) per material. C-12 (slot 3) and C-13
@@ -244,12 +245,8 @@ fn godiva_heu_is_bounded_on_endf() {
         load("n-092_U_235-ENDF8.0.endf", "U235", t).expect("U-235 tape"),
         load("n-092_U_238.endf", "U238", t).expect("U-238 tape"),
     ];
-    let mats = vec![mat(
-        1,
-        "Godiva HEU",
-        t,
-        &[(0, 4.9184e-4), (1, 4.4994e-2), (2, 2.4984e-3)],
-    )];
+    let godiva = [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)];
+    let mats = vec![named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &godiva, t)];
     let new = Majorant::bounding(&mats, &nuclides, 1.0e-5, 2.0e7, 4000, 24, 0.10);
     let a_new = new.audit(&mats, &nuclides, AUDIT_LO, AUDIT_HI, AUDIT_N);
     report("Godiva bounding (union grid)", &new, &a_new, &mats);
@@ -274,14 +271,11 @@ fn union_grid_majorant_is_never_below_the_sampled_one() {
         .iter()
         .map(|n| Nuclide::from_core(n).expect("CORE nuclide"))
         .collect();
+    const TRISO: [&str; 4] = ["U234", "U235", "U238", "H1"];
+    let kernel = [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)];
     let mats = vec![
-        mat(
-            1,
-            "HEU kernel",
-            293.6,
-            &[(0, 4.9184e-4), (1, 4.4994e-2), (2, 2.4984e-3)],
-        ),
-        mat(2, "H matrix", 293.6, &[(3, 4.0e-2)]),
+        named_material_in(&TRISO, 1, "HEU kernel", &kernel, 293.6),
+        named_material_in(&TRISO, 2, "H matrix", &[("H1", 4.0e-2)], 293.6),
     ];
     let new = Majorant::bounding(&mats, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
     let old = Majorant::bounding_without_breakpoints(&mats, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);

@@ -45,6 +45,8 @@ const MAX_STATES: usize = 20_000;
 
 pub struct Physics {
     pub geometry: Geometry,
+    /// The model watched neutrons run in ([`crate::mc_demo::csgrung::watch_model`]).
+    pub watch: outram_mc_libs::outrammc::Model,
     pub data: NuclearData,
     pub materials: Vec<outram_mc_libs::material::material::Material>,
 }
@@ -52,7 +54,7 @@ pub struct Physics {
 impl Physics {
     pub fn new(data: NuclearData) -> Self {
         let materials = vec![data.material.clone()];
-        Self { geometry: model::build_geometry(), data, materials }
+        Self { geometry: model::build_geometry(), watch: crate::mc_demo::csgrung::watch_base(model::openmc_geometry()), data, materials }
     }
 }
 
@@ -91,7 +93,7 @@ impl Chain {
         let transport_seed = crate::mc_demo::triso::model::splitmix(&mut self.rng);
         let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(transport_seed); s.max_secondaries = 0; s };
         let mut recorder = TrackRecorder::new(1, MAX_STATES);
-        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).with_settings(settings.clone()).with_source(FixedSource::Point { r: birth, energy_ev: birth_energy_ev }).run_fixed_source_traced(&phys.data.nuclides, None, Some(&mut recorder), None, None);
+        crate::mc_demo::csgrung::watch_model(&phys.watch, &phys.materials, settings.clone(), FixedSource::Point { r: birth, energy_ev: birth_energy_ev }).run_fixed_source_traced(&phys.data.nuclides, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

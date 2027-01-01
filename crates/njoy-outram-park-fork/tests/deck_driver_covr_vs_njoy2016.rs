@@ -88,7 +88,7 @@ fn edited_deck_on(case: &str, resource: &str, unit_in: u32, units: &[u32], edit:
     std::fs::write(theirs.join("deck"), &deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs); // gh:#1549
     assert!(ok, "NJOY2016 binary failed on deck {case}");
-    let run = run_deck(&deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()) }).unwrap();
+    let run = run_deck(&deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date.clone()), ..DeckOptions::default() }).unwrap();
     assert_eq!(run.blocked, None, "deck {case} must run to its end");
     let mut out = Vec::new();
     for &u in units {

@@ -49,8 +49,6 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::outrammc as openmc;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::crp_packing::pack_spheres_crp;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -104,12 +102,14 @@ fn main() {
         composition
             .iter()
             .fold(
-                openmc::Material::new(name)
-                    .id(id)
-                    .temperature(ThermodynamicTemperature::new::<kelvin>(TEMP_K)),
+                openmc::Material::new(name).id(id),
                 |m, (n, density)| m.add_nuclide(n, *density),
             )
             .bind(&nuclides)
+            .map(|mut bound| {
+                bound.temperature_kelvin = TEMP_K;
+                bound
+            })
             .expect("every named nuclide is loaded")
     };
 

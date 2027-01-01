@@ -27,42 +27,24 @@
 //! API"*. This file is the Rust half of that: if writing it required knowing
 //! anything the type's own documentation does not say, the API is wrong.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
+
 use nee_soon::coupling::McToGenFoam;
 use nee_soon::mgxs::GroupStructure;
-use outram_mc_libs::geometry::cell::Cell;
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 const HALF: f64 = 10.0;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
-    let refl = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-HALF, refl),
-        SurfaceKind::x_plane(HALF, refl),
-        SurfaceKind::y_plane(-HALF, refl),
-        SurfaceKind::y_plane(HALF, refl),
-        SurfaceKind::z_plane(-HALF, refl),
-        SurfaceKind::z_plane(HALF, refl),
-    ];
-    let cell = Cell::material(
-        1,
-        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
-        0,
-        293.6,
-    );
-    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
-    let materials = vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6)];
+    let geometry = outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6);
+    let materials = vec![match openmc::Material::new("HEU").id(1).set_densities(&["U234", "U235", "U238"], &[4.9184e-4, 4.4994e-2, 2.4984e-3]).bind_names(&["U234", "U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
     let nuclides = vec![
         Nuclide::from_core("U234").expect("U234 in CORE WMP library"),
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),

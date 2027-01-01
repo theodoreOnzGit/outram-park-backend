@@ -3,7 +3,6 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/htr10_rz"
 test_ids = [
-    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::air_properties_against_coolprop",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::assembled_region_map_matches_the_cited_extents",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::base_case_defaults_are_pinned",
@@ -33,7 +32,6 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_conserves_energy",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::transient_core_defaults_are_pinned",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/transient_tests.rs::upwind_half_cell_gas_rise_in_the_bed",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."flow.rs"]
@@ -2355,10 +2353,11 @@ doc_hash = "sha256:7fecf3ee81f019ec9f63260b34748944ca70c9a6b1fd27954a43eb904a693
 test = true
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
@@ -2387,17 +2386,12 @@ passed = [
     "#26",
     "#27",
     "#28",
-    "#29",
 ]
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = ["#0"]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#30",
-]

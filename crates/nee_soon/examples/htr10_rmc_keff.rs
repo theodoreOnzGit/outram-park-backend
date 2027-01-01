@@ -658,7 +658,7 @@ fn main() {
     );
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(if surface_only {
+        match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&settings, src)).majorants(if surface_only {
                 &[]
             } else {
                 std::slice::from_ref(&maj)
@@ -682,7 +682,7 @@ fn main() {
                 seed: settings.seed + seed,
                 ..settings.clone()
             };
-            let r2 = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &sset).majorants(if surface_only {
+            let r2 = match core.model(&mats, outram_mc_libs::outrammc::Settings::from_keff(&sset, src)).majorants(if surface_only {
                     &[]
                 } else {
                     std::slice::from_ref(&maj)

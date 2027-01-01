@@ -188,7 +188,10 @@ def one(args):
             print(f"k = {float(mean):.5f} +/- {float(std):.5f}")
     if args.full:
         head = {"openmc": "0.16.0 617d35a, resonance scattering rvs, 1 thread, PETIR shim",
-                "petir": Path(args.lib).with_name("petir.tree").read_text().split(),
+                "petir": subprocess.run(
+                    ["git", "-C", str(run_openmc.ROOT), "rev-parse",
+                     "HEAD:crates/petir/src", "HEAD:crates/petir/Cargo.toml"],
+                    check=True, capture_output=True, text=True).stdout.split(),
                 "data": "endfb-viii.0-hdf5", "particles": PARTICLES,
                 "inactive": INACTIVE, "active": ACTIVE, "seed": 1}
         out.insert(0, "# " + json.dumps(head))

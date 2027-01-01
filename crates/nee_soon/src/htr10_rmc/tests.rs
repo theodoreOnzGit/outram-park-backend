@@ -875,3 +875,35 @@ fn find_kernel_near_lands_in_a_kernel() {
     assert_eq!(path.material, Some(mat::KERNEL));
     assert!(path.levels.len() >= 3);
 }
+
+/// **Both bound HTR-10 material sets sit at the temperature asked for**
+/// (gh:#2234: material temperatures are no longer set by name, so the binding
+/// stamps them). Methodology: build each at 900 K, away from the 293.6 K
+/// default. Pass: every material reads 900 K.
+#[test]
+fn bound_material_sets_sit_at_the_configured_temperature() {
+    use crate::htr10_rmc::data::{Htr10DataConfig, Htr10NuclideLayout};
+    use crate::htr10_rmc::materials::{
+        htr10_fixed_layout_material_set, htr10_material_set, Htr10MaterialConfig,
+    };
+    use outram_mc_libs::pebble_beds::htr10::Htr10Nuclides;
+    let layout = Htr10NuclideLayout::plan(&Htr10DataConfig::default()).expect("valid");
+    let full = htr10_material_set(&layout, Htr10MaterialConfig::benchmark_default(900.0));
+    let fixed = htr10_fixed_layout_material_set(Htr10Nuclides::NATURAL_CARBON, 900.0);
+    assert!(full.iter().chain(&fixed).all(|m| m.temperature_kelvin == 900.0));
+}
+
+/// `AssembledCore::model` runs the core's own geometry with the materials
+/// given.
+#[test]
+fn model_holds_the_assembled_geometry() {
+    let c = super::core_model::assemble_explicit_triso(14, 9, 0);
+    let mut material = outram_mc_libs::material::material::Material::new("x");
+    (material.id, material.temperature_kelvin) = (1, 300.0);
+    let materials = [material];
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(10, 2, 1);
+    let model = c.model(&materials, settings);
+    let (geometry, held) = model.parts();
+    assert_eq!(format!("{geometry:?}"), format!("{:?}", c.geometry));
+    assert_eq!((held.len(), held[0].id, held[0].temperature_kelvin), (1, 1, 300.0));
+}

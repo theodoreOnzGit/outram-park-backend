@@ -135,7 +135,6 @@ fn main() {
 mod desktop {
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
     use outram_mc_libs::geometry::surface::BoundaryType;
     use outram_mc_libs::material::material::Material;
@@ -171,8 +170,8 @@ mod desktop {
             .collect()
     }
 
-    fn godiva_geometry() -> Geometry {
-        outram_mc_libs::vv::bare_sphere(RADIUS_CM, BoundaryType::Vacuum, TEMP_K, &godiva::NUCLIDES).0
+    fn godiva_geometry() -> outram_mc_libs::outrammc::Geometry {
+        outram_mc_libs::vv::bare_sphere_geometry(RADIUS_CM, BoundaryType::Vacuum, TEMP_K, &godiva::NUCLIDES)
     }
 
     /// The three integral hardness measures of one tallied spectrum.
@@ -230,7 +229,7 @@ mod desktop {
                 lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),
                 upper: Position::new(RADIUS_CM, RADIUS_CM, RADIUS_CM),
             };
-            let _ = match outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), materials, src, &settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+            let _ = match { let mut model = outram_mc_libs::outrammc::Model::new(godiva_geometry(), outram_mc_libs::outrammc::Settings::from_keff(&settings, src)); model.materials = materials.to_vec(); model }.run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
             let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
             let h = hardness(edges, &flux);
             me.push(h.mean_e);

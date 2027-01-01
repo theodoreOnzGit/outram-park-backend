@@ -165,11 +165,11 @@ fn run(case: Case) {
     let settings = outrammc::lib::KeffSettings::new(150, 0, 10);
     let source = SourceBox { lower: Position::default(), upper: Position::default() };
     let chain_nuclides: Vec<&str> = names.iter().map(String::as_str).collect();
-    let model = outrammc::Model::new(Geometry::from_universe(root), outrammc::Settings::from_keff(&settings, source))
+    let mut model = outrammc::Model::new(Geometry::from_universe(root), outrammc::Settings::from_keff(&settings, source))
         .also_load(&chain_nuclides);
-    let nuclides = match model.load::<core::convert::Infallible>(|name| Ok(nuclide(name))) {
+    let nuclides = match model.load::<core::convert::Infallible>(|name, _, _| Ok(nuclide(name))) {
         Ok(nuclides) => nuclides,
-        Err(e) => match e {},
+        Err(e) => panic!("{e}"),
     };
     let (geom, materials) = model.parts();
     let data: Vec<ChainNuclideData> = chain

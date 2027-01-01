@@ -39,15 +39,13 @@
 //! lumped thermal parameters below are illustrative, not an HTR-10 or any other
 //! real plant's.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
+
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
-use outram_mc_libs::geometry::cell::Cell;
-use outram_mc_libs::geometry::geometry::Geometry;
+use outram_mc_libs::outrammc::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use uom::si::f64::{HeatCapacity, Power, Ratio, TemperatureInterval, ThermalConductance, ThermodynamicTemperature, Time, Volume};
@@ -65,28 +63,13 @@ const HALF: f64 = 10.0;
 const VOLUME_M3: f64 = 0.008;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
-    let refl = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-HALF, refl),
-        SurfaceKind::x_plane(HALF, refl),
-        SurfaceKind::y_plane(-HALF, refl),
-        SurfaceKind::y_plane(HALF, refl),
-        SurfaceKind::z_plane(-HALF, refl),
-        SurfaceKind::z_plane(HALF, refl),
-    ];
-    let cell = Cell::material(
-        1,
-        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
-        0,
-        293.6,
-    );
-    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geometry = outram_mc_libs::vv::reflective_cube_geometry(HALF, 293.6);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
-    let materials = vec![Material::from_components(1, "uranium", vec![
-            NuclideComponent::new(0, 2.0e-2),
-            NuclideComponent::new(1, 2.5e-2),
-        ], 293.6)];
+    let materials = vec![match openmc::Material::new("uranium").id(1).set_densities(&["U235", "U238"], &[2.0e-2, 2.5e-2]).bind_names(&["U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
     let nuclides = vec![
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),
         Nuclide::from_core("U238").expect("U238 in CORE WMP library"),

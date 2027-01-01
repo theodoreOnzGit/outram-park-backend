@@ -308,7 +308,7 @@ fn run_both(
     }
     std::fs::write(theirs.join("deck"), deck).unwrap();
     let (ok, date) = common::run_njoy_dated(&bin, &theirs);
-    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date) });
+    let run = run_deck(deck, &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some(date), ..DeckOptions::default() });
     Some((ours, theirs, ok, run))
 }
 
@@ -360,7 +360,7 @@ fn powr_fast_lib1_whole_deck() {
     // ablation 2: the reference sigma zero of the elastic matrix
     let ab = run_deck(
         &fast_deck("", 2),
-        &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some("11/14/26".into()) },
+        &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some("11/14/26".into()), ..DeckOptions::default() },
     )
     .unwrap();
     let lib = ab.units.text(27).unwrap_or_default().to_string();
@@ -383,7 +383,7 @@ fn powr_thermal_lib2_whole_deck() {
     let bad = compare_units("thermal", &ours, &theirs, &[26, 27]);
     let ab = run_deck(
         &thermal_deck(1, " "),
-        &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some("11/14/26".into()) },
+        &DeckOptions { workdir: Some(ours.clone()), parse_only: false, run_date: Some("11/14/26".into()), ..DeckOptions::default() },
     )
     .unwrap();
     let lib = ab.units.text(27).unwrap_or_default().to_string();
@@ -532,12 +532,12 @@ fn powr_cpm_lib3_upstream_writes_no_library() {
 #[test]
 fn powr_cpm_lib3_is_refused() {
     let deck = "powr\n 26 27/\n 3 0 1/\n 1 1 1 0/\nstop\n";
-    let run = run_deck(deck, &DeckOptions { workdir: None, parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: None, parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     let blocked = run.blocked.expect("lib = 3 must be refused");
     assert_eq!(blocked.0, "powr");
     assert!(blocked.1.contains("lib = 3"), "{blocked:?}");
     // a negative GENDF unit is refused too
     let deck = "powr\n -26 27/\n 1/\n 0/\nstop\n";
-    let run = run_deck(deck, &DeckOptions { workdir: None, parse_only: false, run_date: None }).unwrap();
+    let run = run_deck(deck, &DeckOptions { workdir: None, parse_only: false, run_date: None, ..DeckOptions::default() }).unwrap();
     assert!(run.blocked.expect("binary refused").1.contains("blocked-binary"));
 }

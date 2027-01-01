@@ -110,7 +110,8 @@
 //! - Summary offset: "both land at r_c ≈ 8.60 cm, ≈ 0.14 cm (1.6 %) below 8.741
 //!   cm", and "k(8.741) ≈ 1.01" from the pre-`op-jis` data.
 
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use crate::named_material::named_material_in;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::physics::search::{search_for_keff, SearchMethod, SearchSettings};
@@ -118,17 +119,7 @@ use outram_mc_libs::physics::search::{search_for_keff, SearchMethod, SearchSetti
 /// Godiva HEU atom densities (ICSBEP HEU-MET-FAST-001), atoms/barn-cm — the same
 /// material the `pincell` and `keff` bare-sphere tests use.
 fn godiva_material() -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)
 }
 
 /// The three uranium nuclides for Godiva, all from the embedded CORE WMP library

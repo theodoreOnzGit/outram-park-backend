@@ -1399,11 +1399,10 @@ pub struct ContinuumEmission {
 /// ACE `TY` negative when `lct >= 2`. MF=5 carries no frame flag — ENDF-102
 /// defines its secondary energies as laboratory always.
 ///
-/// Measured across `reference-data/endf/`: **all 11** MF=4/MT=16/17/91 sections
-/// are `LCT = 1` (laboratory), so no held evaluation exercises the CM branch.
-/// [`from_endf`](Self::from_endf) therefore refuses `LCT >= 2` rather than
-/// guessing at a transform it has no case to check against — an honest `None`
-/// that leaves the caller's documented fallback, not a silent approximation.
+/// ~~All 11 MF=4/MT=16/17/91 sections in `reference-data/endf/` are `LCT = 1`,
+/// so [`from_endf`](Self::from_endf) refuses `LCT >= 2`.~~ **CORRECTED
+/// 2026-12-31** (gh:#2249): O-18 MT=16, added that day, is centre of mass, and
+/// it is read with its `lct`, as NJOY and OpenMC do.
 #[derive(Debug, Clone)]
 pub struct UncorrelatedEmission {
     /// Outgoing-energy law from MF=5. Despite the type's name this is not
@@ -1417,7 +1416,7 @@ pub struct UncorrelatedEmission {
     /// is a statement, not an absence — C-12's MT=91 is exactly this.
     pub angular: crate::acer::angular::ElasticAngular,
     /// Reference frame from MF=4's `LCT`: `1` laboratory, `2` centre of mass.
-    /// Always `1` for every section in `reference-data/endf/`; see the type docs.
+    /// See the type docs.
     pub lct: i32,
     /// Neutron multiplicity for this reaction — `2` for MT=16, `3` for MT=17,
     /// `1` for MT=91. Taken from the MT, as ACER does
@@ -1435,11 +1434,13 @@ impl UncorrelatedEmission {
     /// - there is no MF=5 section for `mt` — nothing to read;
     /// - MF=5 uses an `LF` this crate has not ported (`parse_mf5_section`
     ///   returns `None`), rather than a partially-read mixture;
-    /// - MF=4 declares `LCT >= 2`. No evaluation in `reference-data/endf/` does,
-    ///   so a centre-of-mass branch here would be untested code deciding a frame
-    ///   transform. Refusing is the failure direction that shows up as a
-    ///   stand-in rather than as a wrong answer.
     ///
+    /// ~~MF=4 with `LCT >= 2` was refused too.~~ **CHANGED 2026-12-31**
+    /// (gh:#2249): O-18 MT=16 is such a section. It is read with its `lct`, and
+    /// the transport treats the energy and the cosine as centre-of-mass, as
+    /// NJOY (`TY < 0`, `acefc.f90:5825-5869`) and OpenMC do. MF=5 energies are
+    /// laboratory by definition, so this is their approximation, taken so that
+    /// the ENDF route and the ACE route give the same law.
     /// **This is not a fallback path for MF=6.** Callers should try
     /// [`ContinuumEmission::from_endf_mf6`] first; an evaluation carrying both
     /// is answering the same question twice, and MF=6 is the answer ACER uses.
@@ -1459,9 +1460,6 @@ impl UncorrelatedEmission {
                 lct: 1,
             },
         };
-        if angular.lct >= 2 {
-            return Ok(None);
-        }
         let yield_n = match mt {
             16 => 2,
             17 => 3,

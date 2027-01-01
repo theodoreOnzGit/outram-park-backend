@@ -194,6 +194,9 @@ pub struct NuclideKey {
 pub struct AssembledModel {
     /// The CSG geometry.
     pub geometry: Geometry,
+    /// The same geometry before lowering, which [`AssembledModel::to_model`]
+    /// gives [`outrammc::Model::new`](crate::outrammc::Model::new).
+    pub(crate) source_geometry: crate::outrammc::Geometry,
     /// Low-level materials; `components[j].nuclide_idx` indexes [`Self::nuclides`].
     pub materials: Vec<crate::material::material::Material>,
     /// The resolved description of each material, same order.
@@ -497,9 +500,11 @@ impl Model {
         for (i, bc) in boundaries {
             geometry = geometry.boundary_of(&lw.surfaces[i], bc);
         }
-        let geometry = geometry.lower().geometry;
+        let source_geometry = geometry;
+        let geometry = source_geometry.lower().geometry;
         Ok(AssembledModel {
             geometry,
+            source_geometry,
             materials: lw.materials,
             resolved: lw.resolved,
             nuclides: lw.nuclides,

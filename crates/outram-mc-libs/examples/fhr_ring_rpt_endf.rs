@@ -185,13 +185,14 @@ mod desktop {
     use petir::mathf::RealMath;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
+    use outram_mc_libs::outrammc as openmc;
     use outram_mc_libs::physics::compute::ComputeType;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
     use outram_mc_libs::physics::transport_csg::SourceBox;
     use outram_mc_libs::pebble_beds::delta_tracking::{bounding_audit_line, Majorant};
     use outram_mc_libs::pebble_beds::fhr_pebble::{
-        fhr_pebble_geometry, homogenise_by_volume, rpt_fuel_outer_radius, ExplicitTrisoPebble,
+        fhr_pebble_model_geometry, homogenise_by_volume, rpt_fuel_outer_radius, ExplicitTrisoPebble,
         TrisoSpec,
     };
     use outram_mc_libs::pebble_beds::crp_packing::pack_spheres_crp;
@@ -239,20 +240,10 @@ mod desktop {
 
     /// Nuclide-array indices.
     mod nx {
-        pub const U235: usize = 0;
-        pub const U238: usize = 1;
-        pub const O16: usize = 2;
         pub const C12: usize = 3; // free-gas (fuel kernel + SiC coating)
         pub const C13: usize = 4;
         pub const C12G: usize = 5; // crystalline-graphite S(α,β) — buffer, PyC, matrix, shell
         pub const C13G: usize = 6;
-        pub const SI28: usize = 7;
-        pub const SI29: usize = 8;
-        pub const SI30: usize = 9;
-        pub const F19: usize = 10;
-        pub const LI6: usize = 11;
-        pub const LI7: usize = 12;
-        pub const BE9: usize = 13;
     }
 
     fn endf_dir() -> PathBuf {
@@ -342,17 +333,35 @@ mod desktop {
         m
     }
 
-    fn number_densities(rho: f64, fracs: &[(usize, f64, f64)]) -> Vec<NuclideComponent> {
+    fn number_densities(rho: f64, fracs: &[(&'static str, f64, f64)]) -> Vec<(&'static str, f64)> {
         let m_bar: f64 = fracs.iter().map(|&(_, f, m)| f * m).sum();
         let n_tot = rho * AVOGADRO_1E24 / m_bar; // atoms/barn·cm
-        fracs
-            .iter()
-            .map(|&(nuclide_idx, f, _)| NuclideComponent::new(nuclide_idx, f * n_tot))
-            .collect()
+        fracs.iter().map(|&(name, f, _)| (name, f * n_tot)).collect()
     }
 
-    fn carbon(idx12: usize, idx13: usize, frac: f64) -> [(usize, f64, f64); 2] {
-        [(idx12, frac * C12_AB, M_C12), (idx13, frac * C13_AB, M_C13)]
+    fn carbon(c12: &'static str, c13: &'static str, frac: f64) -> [(&'static str, f64, f64); 2] {
+        [(c12, frac * C12_AB, M_C12), (c13, frac * C13_AB, M_C13)]
+    }
+
+    /// The names of [`nuclides`]'s list, in its order (the [`nx`] indices).
+    const NUCLIDE_NAMES: [&str; 14] = [
+        "U235", "U238", "O16", "C12", "C13", "C12 graphite", "C13 graphite", "Si28", "Si29", "Si30",
+        "F19", "Li6", "Li7", "Be9",
+    ];
+
+    /// An `openmc.Material` of `composition` \[atoms/barn·cm\] at [`TEMP_K`],
+    /// indexing [`NUCLIDE_NAMES`].
+    fn material(id: i32, name: &str, composition: &[(&str, f64)]) -> Material {
+        let written = composition
+            .iter()
+            .fold(openmc::Material::new(name).id(id), |m, (n, density)| m.add_nuclide(n, *density));
+        match written.bind_names(&NUCLIDE_NAMES) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = TEMP_K;
+                bound
+            }
+            Err(e) => panic!("material {name}: {e}"),
+        }
     }
 
     fn build_materials() -> (Vec<Material>, TrisoSpec) {
@@ -360,25 +369,25 @@ mod desktop {
 
         // ── fuel: UCO kernel, ρ = 10.5, atom fractions O16 0.5, C 1/6, U rest ──
         let u_frac = 1.0 - 0.5 - 1.0 / 6.0;
-        let c = carbon(nx::C12, nx::C13, 1.0 / 6.0);
-        let fuel = Material::from_components(1, "UCO fuel kernel", number_densities(
+        let c = carbon("C12", "C13", 1.0 / 6.0);
+        let fuel = material(1, "UCO fuel kernel", &number_densities(
                 10.5,
                 &[
-                    (nx::U235, ENRICH * u_frac, M_U235),
-                    (nx::U238, (1.0 - ENRICH) * u_frac, M_U238),
-                    (nx::O16, 0.5, M_O16),
+                    ("U235", ENRICH * u_frac, M_U235),
+                    ("U238", (1.0 - ENRICH) * u_frac, M_U238),
+                    ("O16", 0.5, M_O16),
                     c[0],
                     c[1],
                 ],
-            ), TEMP_K);
+            ));
 
         let graphite_carbon = |rho: f64| {
-            let c = carbon(nx::C12G, nx::C13G, 1.0);
+            let c = carbon("C12 graphite", "C13 graphite", 1.0);
             number_densities(rho, &c)
         };
-        let buffer = Material::from_components(2, "buffer", graphite_carbon(1.0), TEMP_K);
-        let pyc1 = Material::from_components(3, "PyC1", graphite_carbon(1.9), TEMP_K);
-        let pyc2 = Material::from_components(4, "PyC2", graphite_carbon(1.87), TEMP_K);
+        let buffer = material(2, "buffer", &graphite_carbon(1.0));
+        let pyc1 = material(3, "PyC1", &graphite_carbon(1.9));
+        let pyc2 = material(4, "PyC2", &graphite_carbon(1.87));
 
         // ── SiC: ρ = 3.2, C 0.5 + Si-nat 0.5. Free-gas C (nx::C12/C13), NOT
         // the bound-graphite law: the OpenMC deck treats SiC as free-gas
@@ -386,33 +395,33 @@ mod desktop {
         // dedicated `tsl-CinSiC`/`tsl-SiinSiC` law is used by neither code.
         // SiC is a 35 µm coating between fuel and moderator, so its thermal
         // treatment is a minor contributor — matched to the deck here. ──
-        let sic = Material::from_components(5, "SiC", number_densities(
+        let sic = material(5, "SiC", &number_densities(
                 3.2,
                 &[
-                    (nx::C12, 0.5 * C12_AB, M_C12),
-                    (nx::C13, 0.5 * C13_AB, M_C13),
-                    (nx::SI28, 0.5 * SI28_AB, M_SI28),
-                    (nx::SI29, 0.5 * SI29_AB, M_SI29),
-                    (nx::SI30, 0.5 * SI30_AB, M_SI30),
+                    ("C12", 0.5 * C12_AB, M_C12),
+                    ("C13", 0.5 * C13_AB, M_C13),
+                    ("Si28", 0.5 * SI28_AB, M_SI28),
+                    ("Si29", 0.5 * SI29_AB, M_SI29),
+                    ("Si30", 0.5 * SI30_AB, M_SI30),
                 ],
-            ), TEMP_K);
+            ));
 
-        let graphite = Material::from_components(6, "graphite matrix/shell", graphite_carbon(1.1995), TEMP_K);
+        let graphite = material(6, "graphite matrix/shell", &graphite_carbon(1.1995));
 
         // ── FLiBe: 2LiF·BeF2, ρ(T) = (2416 − 0.49072·T)/1000 ──
         let flibe_rho = (2416.0 - 0.49072 * TEMP_K) / 1000.0;
         let li7 = 2.0 * LI7_PURITY;
         let li6 = 2.0 * (1.0 - LI7_PURITY);
         let s = 4.0 + li7 + li6 + 1.0;
-        let flibe = Material::from_components(7, "FLiBe", number_densities(
+        let flibe = material(7, "FLiBe", &number_densities(
                 flibe_rho,
                 &[
-                    (nx::F19, 4.0 / s, M_F19),
-                    (nx::LI7, li7 / s, M_LI7),
-                    (nx::LI6, li6 / s, M_LI6),
-                    (nx::BE9, 1.0 / s, M_BE9),
+                    ("F19", 4.0 / s, M_F19),
+                    ("Li7", li7 / s, M_LI7),
+                    ("Li6", li6 / s, M_LI6),
+                    ("Be9", 1.0 / s, M_BE9),
                 ],
-            ), TEMP_K);
+            ));
 
         // ── homogenised TRISO fuel: volume-weighted mix of the 5 layers ──
         //
@@ -738,7 +747,7 @@ mod desktop {
             }
             let r_rpt_fuel_csg =
                 rpt_fuel_outer_radius(R_RPT_INNER, R_FUEL_ZONE, spec.packing_fraction);
-            let pebble_csg = fhr_pebble_geometry(
+            let pebble_csg = fhr_pebble_model_geometry(
                 R_RPT_INNER,
                 r_rpt_fuel_csg,
                 R_PEBBLE,
@@ -757,7 +766,7 @@ mod desktop {
                 },
                 ..Default::default()
             };
-            let r = outram_mc_libs::outrammc::Model::from_geometry(&pebble_csg, &mats).run_reactor_physics(&nucs, &cfg)
+            let r = { let mut model = outram_mc_libs::outrammc::Model::new(pebble_csg, outram_mc_libs::outrammc::Settings::from_keff(&cfg.keff, cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(&nucs, &cfg)
                 .expect("CSG reactor physics");
             eprintln!(
                 "  k_eff (ring-RPT, CSG sphere) = {:.5} ± {:.5}",
@@ -867,7 +876,7 @@ mod desktop {
         // 4. Ring-RPT pebble through the real CSG sphere geometry — this is
         //    directly comparable to the OpenMC RPT number (reflective sphere
         //    r = 3, no cube-corner coolant), and yields the six factors + spectrum.
-        let pebble = fhr_pebble_geometry(
+        let pebble = fhr_pebble_model_geometry(
             R_RPT_INNER,
             r_rpt_fuel,
             R_PEBBLE,
@@ -886,7 +895,7 @@ mod desktop {
             },
             ..Default::default()
         };
-        let rpt_csg = outram_mc_libs::outrammc::Model::from_geometry(&pebble, &mats).run_reactor_physics(&nucs, &rp_cfg)
+        let rpt_csg = { let mut model = outram_mc_libs::outrammc::Model::new(pebble, outram_mc_libs::outrammc::Settings::from_keff(&rp_cfg.keff, rp_cfg.source_box)); model.materials = mats.to_vec(); model }.run_reactor_physics(&nucs, &rp_cfg)
             .expect("ring-RPT CSG pebble reactor physics");
         eprintln!(
             "  k_eff (ring-RPT pebble, CSG sphere) = {:.5} ± {:.5}   leak {:.2e}",

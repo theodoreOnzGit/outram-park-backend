@@ -586,10 +586,7 @@ fn with_stride(mut settings: KeffSettings, stride: u64) -> KeffSettings {
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
-    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
-    for &(nuclide, density) in parts {
-        material = material.add_nuclide(nuclide, density);
-    }
-    material
+    let (nuclides, densities): (Vec<&str>, Vec<f64>) = parts.iter().copied().unzip();
+    outrammc::Material::new(name).set_densities(&nuclides, &densities)
 }
 

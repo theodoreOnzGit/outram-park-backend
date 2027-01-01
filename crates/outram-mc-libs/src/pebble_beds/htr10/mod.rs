@@ -68,6 +68,7 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use crate::material::material::{Material, NuclideComponent};
+use crate::pyapi as openmc;
 
 /// Avogadro's number \[1/mol\].
 const NA: f64 = 6.022_140_76e23;
@@ -543,10 +544,76 @@ pub fn b11_atom_density(host: BoronHost, ppm: f64, reading: BoronReading) -> f64
     }
 }
 
+/// S(alpha, beta) table names the HTR-10 materials carry, as OpenMC names them.
+pub const GRAPHITE_TABLE: &str = "c_Graphite";
+/// Carbon bound in SiC.
+pub const C_IN_SIC_TABLE: &str = "c_C_in_SiC";
+/// Silicon bound in SiC.
+pub const SI_IN_SIC_TABLE: &str = "c_Si_in_SiC";
+/// Uranium bound in UO2.
+pub const U_IN_UO2_TABLE: &str = "c_U_in_UO2";
+/// Oxygen bound in UO2.
+pub const O_IN_UO2_TABLE: &str = "c_O_in_UO2";
+
+/// `material` with `n` atoms/(b cm) of natural carbon, represented as `kind`
+/// is: elemental `C0` for [`CarbonSlot::Elemental`], else C-12 then C-13.
+/// `table` binds these entries alone; `None` is free gas.
+#[must_use]
+pub fn add_natural_carbon(material: openmc::Material, kind: CarbonSlot, n: f64, table: Option<&str>) -> openmc::Material {
+    let add = |m: openmc::Material, nuclide: &str, density: f64| m.add_nuclide(nuclide, density);
+    // `table` is the material's, as `openmc` states it: said once however
+    // many times carbon is added.
+    let material = match table {
+        Some(table) if !material.s_alpha_beta_tables().iter().any(|(t, _)| t == table) => material.add_s_alpha_beta(table),
+        _ => material,
+    };
+    match kind {
+        CarbonSlot::Elemental(_) => add(material, "C0", n),
+        CarbonSlot::Natural { .. } => {
+            let material = add(material, "C12", n * C12_ATOM_FRACTION_OF_NATURAL_C);
+            add(material, "C13", n * C13_ATOM_FRACTION_OF_NATURAL_C)
+        }
+    }
+}
+
+/// The slot of `n` that holds `nuclide` with `table`, as
+/// [`openmc::Material::bind_slots`] asks. `C0` is the elemental (or
+/// all-C-12) carbon of the layout. `None` for anything the pebble table does
+/// not hold.
+///
+/// The table names what a material **intends**: under a free-gas ablation the
+/// slot simply carries no law.
+#[must_use]
+pub fn pebble_slot(n: Htr10Nuclides, nuclide: &str, table: Option<&str>) -> Option<usize> {
+    let carbon = match table {
+        None => Some(n.c_free),
+        Some(GRAPHITE_TABLE) => Some(n.c_graphite),
+        Some(C_IN_SIC_TABLE) => Some(n.c_sic),
+        Some(_) => None,
+    };
+    match (nuclide, table) {
+        ("U235", Some(U_IN_UO2_TABLE)) => Some(n.u235),
+        ("U238", Some(U_IN_UO2_TABLE)) => Some(n.u238),
+        ("O16", Some(O_IN_UO2_TABLE)) => Some(n.o16),
+        ("B10", None) => Some(n.b10),
+        ("B11", None) => Some(n.b11),
+        ("Si28", Some(SI_IN_SIC_TABLE)) => Some(n.si28),
+        ("Si29", Some(SI_IN_SIC_TABLE)) => Some(n.si29),
+        ("Si30", Some(SI_IN_SIC_TABLE)) => Some(n.si30),
+        _ => match (nuclide, carbon?) {
+            ("C0", CarbonSlot::Elemental(i)) => Some(i),
+            ("C12", CarbonSlot::Natural { c12, .. }) => Some(c12),
+            ("C13", CarbonSlot::Natural { c13, .. }) => Some(c13),
+            _ => None,
+        },
+    }
+}
+
 /// The seven-material table for an HTR-10 fuel pebble, in the order
 /// [`DhUniverse::pebble`](crate::dh_universe::DhUniverse::pebble) requires:
 /// the five TRISO shells outward from the centre, then the fuel-zone matrix,
-/// then the fuel-free outer shell.
+/// then the fuel-free outer shell. This is
+/// [`fuel_pebble_openmc_materials`] placed on the slots of `n`.
 ///
 /// `temperature_k` is stamped on every material; the paper runs at 27 C
 /// (300.15 K).
@@ -556,6 +623,25 @@ pub fn fuel_pebble_materials(
     boron: BoronReading,
     temperature_k: f64,
 ) -> Vec<Material> {
+    fuel_pebble_openmc_materials(n, boron)
+        .iter()
+        .map(|m| match m.bind_slots(|nuclide, table| pebble_slot(n, nuclide, table)) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = temperature_k;
+                bound
+            }
+            Err(e) => panic!("HTR-10 pebble material: {e}"),
+        })
+        .collect()
+}
+
+/// [`fuel_pebble_materials`] by nuclide name. `n` decides only how carbon is
+/// represented ([`add_natural_carbon`]).
+#[must_use]
+pub fn fuel_pebble_openmc_materials(
+    n: Htr10Nuclides,
+    boron: BoronReading,
+) -> Vec<openmc::Material> {
     let x5 = u235_atom_fraction();
     let m_u = x5 * M_U235 + (1.0 - x5) * M_U238;
     let m_uo2 = m_u + 2.0 * M_O16;
@@ -577,49 +663,40 @@ pub fn fuel_pebble_materials(
     let n_b11_kernel = b11_atom_density(uranium, boron.kernel_ppm(), boron);
     let gr_b11 = |rho: f64| b11_atom_density(carbon(rho), boron.graphite_ppm(), boron);
 
-    let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::from_components(id, name, comps
-            .into_iter()
-            .filter(|&(_, density)| density > 0.0)
-            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), temperature_k);
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
+    // An absent impurity is left out, not written as a zero density.
+    let boron_of = |m: openmc::Material, b10: f64, b11: f64| {
+        let m = if b10 > 0.0 { m.add_nuclide("B10", b10) } else { m };
+        if b11 > 0.0 { m.add_nuclide("B11", b11) } else { m }
+    };
 
     let n_sic = atom_density(RHO_SIC, M_SI + M_C);
     // Natural carbon, split C-12 / C-13 on the VIII.0 layout (gh:#425).
     let graphite = |id, name, rho: f64| {
-        let mut c = n.c_graphite.split(atom_density(rho, M_C));
-        c.extend([(n.b10, gr_b10(rho)), (n.b11, gr_b11(rho))]);
-        mat(id, name, c)
+        let m = add_natural_carbon(start(id, name), n.c_graphite, atom_density(rho, M_C), Some(GRAPHITE_TABLE));
+        boron_of(m, gr_b10(rho), gr_b11(rho))
     };
 
+    let kernel = start(0, "UO2 kernel")
+        .add_nuclide("U235", x5 * n_uo2)
+        .add_nuclide("U238", (1.0 - x5) * n_uo2)
+        .add_nuclide("O16", 2.0 * n_uo2)
+        .add_s_alpha_beta(U_IN_UO2_TABLE)
+        .add_s_alpha_beta(O_IN_UO2_TABLE);
+    // SiC: silicon split over its three natural isotopes, and the carbon
+    // taken as BOUND in SiC rather than free gas. Both were wrong before
+    // 2026-09-23 -- see `Htr10Nuclides::c_sic` and `::si29`.
+    let sic = start(3, "SiC")
+        .add_nuclide("Si28", SI28_ATOM_FRACTION * n_sic)
+        .add_nuclide("Si29", SI29_ATOM_FRACTION * n_sic)
+        .add_nuclide("Si30", SI30_ATOM_FRACTION * n_sic)
+        .add_s_alpha_beta(SI_IN_SIC_TABLE);
+
     vec![
-        mat(
-            0,
-            "UO2 kernel",
-            vec![
-                (n.u235, x5 * n_uo2),
-                (n.u238, (1.0 - x5) * n_uo2),
-                (n.o16, 2.0 * n_uo2),
-                (n.b10, n_b10_kernel),
-                (n.b11, n_b11_kernel),
-            ],
-        ),
+        boron_of(kernel, n_b10_kernel, n_b11_kernel),
         graphite(1, "buffer PyC", RHO_BUFFER),
         graphite(2, "IPyC", RHO_PYC),
-        // SiC: silicon split over its three natural isotopes, and the carbon
-        // taken as BOUND in SiC rather than free gas. Both were wrong before
-        // 2026-09-23 -- see `Htr10Nuclides::c_sic` and `::si29`.
-        mat(
-            3,
-            "SiC",
-            [
-                (n.si28, SI28_ATOM_FRACTION * n_sic),
-                (n.si29, SI29_ATOM_FRACTION * n_sic),
-                (n.si30, SI30_ATOM_FRACTION * n_sic),
-            ]
-            .into_iter()
-            .chain(n.c_sic.split(n_sic))
-            .collect(),
-        ),
+        add_natural_carbon(sic, n.c_sic, n_sic, Some(C_IN_SIC_TABLE)),
         graphite(4, "OPyC", RHO_PYC),
         graphite(5, "matrix graphite", RHO_GRAPHITE),
         graphite(6, "shell graphite", RHO_GRAPHITE),

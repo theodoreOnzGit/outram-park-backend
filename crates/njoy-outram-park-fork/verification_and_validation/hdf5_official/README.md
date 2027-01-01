@@ -1,0 +1,81 @@
+# This port against OpenMC's official ENDF/B-VIII.0 HDF5 library (gh:#2251)
+
+Research, education and V&V only.
+
+**Status 2027-01-01:** full run done. A report, not a gate: no library or port
+code was changed to make files agree. Defects it found are fixed in separate
+issues (see "After the sweep").
+
+## Method
+
+- **Official library:** `endfb-viii.0-hdf5.tar.xz` from openmc.org "Official
+  Data Libraries", `https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz`,
+  3 383 607 420 bytes, SHA-256
+  `200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970`.
+- **Tapes:** NNDC ENDF/B-VIII.0 neutron and thermal sublibraries (SHA-256 in
+  `.github/workflows/njoy-hdf5-official.yml`).
+- **Three files per nuclide** ([`sweep.py`](sweep.py)): A, the official file;
+  B, OpenMC 0.16.0's `from_njoy` with NJOY2016.80 at the official file's own
+  temperatures; C, the port, one run per temperature of `njoy-deck` on the
+  deck OpenMC writes, then the `ace_to_hdf5` example.
+- **Compared:** every group, dataset and attribute of A: dtype, shape and
+  bytes. No tolerance.
+- **NJOY2016.80 izap carry-over:** the port runs with `--njoy2016.80-izap`,
+  as B does by construction.
+- Run: `git push -f origin develop:ci-run/njoy-hdf5-official/develop`.
+
+## Results (2027-01-01)
+
+Actions run `53084380520`, the port as it was before gh:#2253 and gh:#2254.
+Official files: HDF5 layout `version = [3, 0]`. Per-nuclide counts:
+[`results_2027_01_01.tsv`](results_2027_01_01.tsv).
+
+| files | count | result |
+|---|---|---|
+| neutron | 556 | 555 differ, 1 not compared (B10) |
+| thermal | 34 | 24 identical, 10 differ |
+
+Items of the official files, over the 589 files compared (3 776 457):
+
+| class | items |
+|---|---|
+| identical | 3 752 510 |
+| port_missing | 22 520 |
+| port | 710 |
+| upstream_drift | 697 |
+| mixed | 12 |
+| drift_missing | 8 |
+
+Another 300 items are in the port's file only (thermal `elastic`, below).
+
+### Every differing item
+
+| class | where | files | items | cause | follow-up |
+|---|---|---|---|---|---|
+| port_missing | `reaction_901`, `reaction_002/0K`, `energy/0K` | 555 neutron | 19 972 | added by `from_njoy`, not by `from_ace` | gh:#2253 |
+| port_missing | `fission_energy_release` | 79 fissile | 2 398 | as above | gh:#2253 |
+| port | `reaction_301` (up to 8.5e-2) | 79 fissile | 474 | `from_njoy` replaces MT=301 | gh:#2253 |
+| port, port_missing, mixed | thermal `elastic` (and the 300 port-only items) | 10 thermal | 375 | `from_njoy` takes incoherent elastic from the ENDF file; the official library also used `divide_incoherent_elastic` | gh:#2254 |
+| port | root `@metastable` | 22 | 22 | defect of `sweep.py` (it did not add 400 to a metastable ZAID as `make_ace` does); fixed, not a port defect | none |
+| port | U235 `reaction_810` (2.0e-7) | 1 | 1 | see below | see below |
+| upstream_drift, drift_missing | Ca40, Re185, Re187, Ta180, Ta181, Hf181, Hf182, Xe123, Ne20, Yb and ice (`kTs`, `inelastic`) | see tsv | 705 | the port equals NJOY2016.80 run today; the official file does not | none: not the port |
+
+**B10** is not compared: NJOY2016.80 itself stops on its deck (`STOP 77`,
+"Undefined law for dlwh block: 0"), and the port stops the same way.
+
+## After the sweep
+
+gh:#2253 and gh:#2254 are implemented. The comparison of the affected files
+on the new route is recorded in
+[`../hdf5_from_njoy/README.md`](../hdf5_from_njoy/README.md); U235 was still
+running when this was committed.
+
+## Not covered
+
+- Only ENDF/B-VIII.0; no photon or WMP libraries.
+- The port was run one temperature per deck; OpenMC runs one deck for all
+  temperatures. ~~The port's deck driver cannot yet do that~~ **CHANGED
+  2027-01-01** (gh:#2255): it can now, and on a two-temperature Zn-70 deck
+  both ACE tables are byte-identical to NJOY2016.80's
+  (`tests/ace_deck_parity_vs_njoy2016.rs`, `zn70_two_temperatures`). The
+  sweep has not been re-run that way.

@@ -343,7 +343,7 @@ pub fn zoned_material_set(
         },
     );
     debug_assert_eq!(mats.len(), mat::COUNT);
-    let copy = |src: &Material, id: i32, what: &str| Material::from_components(id, format!("{} ({what})", src.name), src.components.clone(), src.temperature_kelvin);
+    let copy = |src: &Material, id: i32, what: &str| Material { id, components: src.components.clone(), temperature_kelvin: src.temperature_kelvin, ..Material::new(&format!("{} ({what})", src.name)) };
     mats.push(copy(&mats[mat::GRAPHITE], 75, "moderator balls"));
     for (r, what) in ["top reflector", "side reflector", "bottom reflector"]
         .into_iter()
@@ -539,10 +539,10 @@ mod tests {
     }
 
     fn m(t: f64, idx: &[usize]) -> Material {
-        Material::from_components(1, "m", idx
+        Material { id: 1, components: idx
                 .iter()
                 .map(|&i| NuclideComponent::new(i, 1.0 + i as f64))
-                .collect(), t)
+                .collect(), temperature_kelvin: t, ..Material::new("m") }
     }
 
     /// One temperature: the identity. Two: a slot used at both gets two

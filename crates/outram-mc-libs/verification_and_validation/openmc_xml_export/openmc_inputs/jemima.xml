@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<model>
+  <materials>
+    <material id="1" name="oralloy core" depletable="true">
+      <density units="sum"/>
+      <nuclide name="U234" ao="8.443e-05"/>
+      <nuclide name="U235" ao="0.0077777"/>
+      <nuclide name="U238" ao="0.039671"/>
+    </material>
+    <material id="2" name="natural uranium reflector" depletable="true">
+      <density units="sum"/>
+      <nuclide name="U234" ao="2.6433e-06"/>
+      <nuclide name="U235" ao="0.00034603"/>
+      <nuclide name="U238" ao="0.047711"/>
+    </material>
+  </materials>
+  <geometry>
+    <cell id="1" material="2" region="1 -2 -6" temperature="293.6" universe="1"/>
+    <cell id="2" material="1" region="2 -3 -5" temperature="293.6" universe="1"/>
+    <cell id="3" material="2" region="2 -3 5 -6" temperature="293.6" universe="1"/>
+    <cell id="4" material="2" region="3 -4 -6" temperature="293.6" universe="1"/>
+    <surface id="1" type="z-plane" boundary="vacuum" coeffs="0.0"/>
+    <surface id="2" type="z-plane" coeffs="7.62"/>
+    <surface id="3" type="z-plane" coeffs="39.571"/>
+    <surface id="4" type="z-plane" boundary="vacuum" coeffs="47.0894"/>
+    <surface id="5" type="z-cylinder" coeffs="0.0 0.0 19.05"/>
+    <surface id="6" type="z-cylinder" boundary="vacuum" coeffs="0.0 0.0 26.6446"/>
+  </geometry>
+  <settings>
+    <run_mode>eigenvalue</run_mode>
+    <particles>1000</particles>
+    <batches>10</batches>
+    <inactive>2</inactive>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="box">
+        <parameters>-19.05 -19.05 7.62 19.05 19.05 39.571</parameters>
+      </space>
+    </source>
+  </settings>
+  </model>

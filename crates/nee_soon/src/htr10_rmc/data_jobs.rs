@@ -696,8 +696,8 @@ mod tests {
         let b10 = layout.slots.iter().position(|s| s.name == "B10").expect("B10");
         let comp = |i: usize| NuclideComponent::new(i, 1.0e-3);
         let mats = vec![
-            Material::from_components(1, "all", (0..layout.slots.len()).map(comp).collect(), 300.15),
-            Material::from_components(2, "boron only", vec![comp(b10)], 300.15),
+            Material { id: 1, components: (0..layout.slots.len()).map(comp).collect(), temperature_kelvin: 300.15, ..Material::new("all") },
+            Material { id: 2, components: vec![comp(b10)], temperature_kelvin: 300.15, ..Material::new("boron only") },
         ];
         let (m2, n2) = shared.bind_per_material(&mats).expect("bind per material");
         assert_eq!(n2.len(), layout.slots.len() + 1, "one bound copy appended");

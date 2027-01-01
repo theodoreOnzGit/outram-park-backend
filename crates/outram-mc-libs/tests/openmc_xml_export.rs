@@ -14,6 +14,9 @@
 //!
 //! All nine files are identical. This shows the writer agrees on these shapes;
 //! it says nothing about shapes none of the six models uses.
+//!
+//! **2026-12-28:** two library benchmark models, Godiva and Jemima (`vv`),
+//! are identical too.
 
 #![cfg(feature = "std")]
 
@@ -35,6 +38,25 @@ fn reference(name: &str) -> String {
     match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) => panic!("the committed OpenMC file {path} must be readable: {e}"),
+    }
+}
+
+/// Run `export` into a new temporary directory and keep what it wrote.
+fn written(tag: &str, export: impl FnOnce(&std::path::Path) -> Result<(), openmc::XmlExportError>) -> std::path::PathBuf {
+    let directory = std::env::temp_dir().join(format!("outram_xml_export_{tag}_{}", std::process::id()));
+    if let Err(e) = std::fs::create_dir_all(&directory) {
+        panic!("cannot create {}: {e}", directory.display());
+    }
+    if let Err(e) = export(&directory) {
+        panic!("{e}");
+    }
+    directory
+}
+
+fn read(path: &std::path::Path) -> Result<String, openmc::XmlExportError> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(e) => panic!("{}: {e}", path.display()),
     }
 }
 
@@ -63,13 +85,13 @@ fn pin_cell() -> (openmc::Geometry, openmc::Settings) {
         .add_s_alpha_beta("c_H_in_H2O");
     let steel = openmc::Material::new("")
         .add_nuclide("Fe56", 0.0837)
-        .temperature(ThermodynamicTemperature::new::<kelvin>(600.0))
         .volume(Volume::new::<cubic_centimeter>(12.5));
 
     let fuel_or = openmc::ZCylinder(cm(0.39));
     let clad_or = openmc::ZCylinder(cm(0.46));
     let fuel = openmc::Cell::new(&uo2, -&fuel_or);
-    let clad = openmc::Cell::new(&steel, !&fuel_or & -&clad_or);
+    let clad = openmc::Cell::new(&steel, !&fuel_or & -&clad_or)
+        .temperature(ThermodynamicTemperature::new::<kelvin>(600.0));
     let moderator = openmc::Cell::new(&water, !&clad_or).name("moderator");
     let pin = openmc::Universe::new(vec![fuel, clad, moderator]);
     let empty = openmc::Universe::new(vec![openmc::Cell::new(&water, Region::all())]);
@@ -254,12 +276,56 @@ fn pin_cell_model_xml() {
     check("pin_cell.xml", openmc::model_xml(&geometry, &settings));
 }
 
+/// `openmc.Model.from_xml` on the three files OpenMC wrote for the pin cell:
+/// the materials and their nuclides arrive as written. No nuclear data is
+/// read; `tests/internal_vs_xml_path_2234.rs` runs an imported model.
+#[test]
+fn a_model_is_read_from_openmc_s_three_files() {
+    let file = |name: &str| {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("verification_and_validation/openmc_xml_export/openmc_inputs")
+            .join(name)
+    };
+    let model = match openmc::Model::from_xml(
+        file("pin_cell_geometry.xml"),
+        file("pin_cell_materials.xml"),
+        file("pin_cell_settings.xml"),
+    ) {
+        Ok(model) => model,
+        Err(e) => panic!("{e}"),
+    };
+    assert_eq!(model.materials.len(), 3);
+    for nuclide in ["U235", "U238", "O16", "H1", "Fe56"] {
+        assert!(model.nuclide_names.iter().any(|n| n == nuclide), "{nuclide}");
+    }
+}
+
+/// `openmc.Materials([...]).export_to_xml()` on its own.
+#[test]
+fn a_materials_collection_exports_on_its_own() {
+    let water = openmc::Material::new("water").add_nuclide("H1", 0.06);
+    let materials = openmc::Materials::new(&[&water]);
+    let directory = written("materials", |directory| materials.export_to_xml(directory));
+    let ball = openmc::Sphere(cm(1.0)).vacuum();
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&water, -&ball)]);
+    assert_eq!(read(&directory.join("materials.xml")), geometry.materials_xml());
+}
+
 #[test]
 fn pin_cell_separate_files() {
     let (geometry, settings) = pin_cell();
     check("pin_cell_materials.xml", geometry.materials_xml());
     check("pin_cell_geometry.xml", geometry.geometry_xml());
     check("pin_cell_settings.xml", settings.settings_xml());
+
+    // The `export_to_xml` methods write the same text: to a named file, or to
+    // the default name in a directory.
+    let directory = written("pin_cell", |directory| {
+        geometry.export_to_xml(directory)?;
+        settings.export_to_xml(directory.join("settings.xml"))
+    });
+    check("pin_cell_geometry.xml", read(&directory.join("geometry.xml")));
+    check("pin_cell_settings.xml", read(&directory.join("settings.xml")));
 }
 
 #[test]
@@ -481,6 +547,14 @@ fn tallies_model_xml() {
     );
     model.tallies = vec![first, second, third, fourth, fifth];
     check("tallies.xml", model.model_xml());
+
+    // `openmc.Model.export_to_xml(directory)`, against OpenMC's own
+    // `tallies.xml` for the same model.
+    let directory = written("tallies", |directory| model.export_to_xml(directory));
+    check("tallies_separate.xml", read(&directory.join("tallies.xml")));
+    for name in ["settings.xml", "geometry.xml", "materials.xml"] {
+        assert!(directory.join(name).is_file(), "{name} was not written");
+    }
 }
 
 #[test]
@@ -488,4 +562,47 @@ fn what_is_not_written_is_refused() {
     let (geometry, mut settings) = pin_cell();
     settings.survival_biasing = true;
     assert!(openmc::model_xml(&geometry, &settings).is_err());
+}
+
+/// Methodology: the temperature settings written by
+/// `openmc.Settings.temperature = {'default': 300.0, 'tolerance': 50.0,
+/// 'multipole': True}` (OpenMC v0.16.0, `export_to_xml`, 2026-12-27) against
+/// ours. Pass: the same three lines in the same order. Result: identical.
+#[test]
+fn temperature_settings_are_written_as_openmc_writes_them() {
+    let (_, mut settings) = pin_cell();
+    settings.temperature.default_kelvin = 300.0;
+    settings.temperature.tolerance_kelvin = 50.0;
+    settings.temperature.multipole = true;
+    let xml = match settings.settings_xml() {
+        Ok(xml) => xml,
+        Err(e) => panic!("{e}"),
+    };
+    let want = "  <temperature_default>300.0</temperature_default>\n  <temperature_multipole>true</temperature_multipole>\n  <temperature_tolerance>50.0</temperature_tolerance>\n";
+    assert!(xml.contains(want), "{xml}");
+}
+
+/// Run settings shared by the benchmark twins: 1000 particles, 10 batches, 2
+/// inactive, a box source.
+fn benchmark_settings(lo: [f64; 3], hi: [f64; 3]) -> openmc::Settings {
+    openmc::Settings::new(1000, 10, 2, lo.map(cm), hi.map(cm))
+}
+
+/// The library's own benchmark models (`vv`), written as XML.
+#[test]
+fn godiva_model_xml() {
+    use outram_mc_libs::vv::godiva;
+    let heu = godiva::NUCLIDES.iter().fold(openmc::Material::new("HEU"), |m, &(n, _, d)| m.add_nuclide(n, d));
+    let surface = openmc::Sphere(cm(godiva::RADIUS_CM)).vacuum();
+    let t = ThermodynamicTemperature::new::<kelvin>(godiva::TEMPERATURE_K);
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&heu, -&surface).temperature(t)]);
+    let r = godiva::RADIUS_CM;
+    check("godiva.xml", openmc::model_xml(&geometry, &benchmark_settings([-r; 3], [r; 3])));
+}
+
+#[test]
+fn jemima_model_xml() {
+    use outram_mc_libs::vv::jemima::{openmc_geometry, R_CORE, Z_CORE_HI, Z_CORE_LO};
+    let settings = benchmark_settings([-R_CORE, -R_CORE, Z_CORE_LO], [R_CORE, R_CORE, Z_CORE_HI]);
+    check("jemima.xml", openmc::model_xml(&openmc_geometry(), &settings));
 }

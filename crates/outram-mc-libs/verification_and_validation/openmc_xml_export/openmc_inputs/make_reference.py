@@ -26,13 +26,13 @@ def pin_cell():
     water.add_s_alpha_beta('c_H_in_H2O')
     steel = openmc.Material()
     steel.add_nuclide('Fe56', 0.0837)
-    steel.temperature = 600.0
     steel.volume = 12.5
 
     fuel_or = openmc.ZCylinder(r=0.39)
     clad_or = openmc.ZCylinder(r=0.46)
     fuel = openmc.Cell(fill=uo2, region=-fuel_or)
     clad = openmc.Cell(fill=steel, region=+fuel_or & -clad_or)
+    clad.temperature = 600.0
     moderator = openmc.Cell(name='moderator', fill=water, region=+clad_or)
     pin = openmc.Universe(cells=[fuel, clad, moderator])
     empty = openmc.Universe(cells=[openmc.Cell(fill=water)])
@@ -299,12 +299,71 @@ def source_more():
     return model
 
 
+def benchmark_material(name, rows):
+    m = openmc.Material(name=name)
+    for nuclide, density in rows:
+        m.add_nuclide(nuclide, density)
+    m.set_density('sum')
+    return m
+
+
+def benchmark_settings(model, lo, hi):
+    model.settings.particles = 1000
+    model.settings.batches = 10
+    model.settings.inactive = 2
+    model.settings.source = openmc.IndependentSource(
+        space=openmc.stats.Box(lo, hi))
+    return model
+
+
+def godiva():
+    """HEU-MET-FAST-001 as `outram_mc_libs::vv::godiva` holds it."""
+    openmc.reset_auto_ids()
+    heu = benchmark_material('HEU', [('U234', 4.9184e-4), ('U235', 4.4994e-2),
+                                     ('U238', 2.4984e-3)])
+    surface = openmc.Sphere(r=8.7407, boundary_type='vacuum')
+    cell = openmc.Cell(fill=heu, region=-surface)
+    cell.temperature = 293.6
+    model = openmc.Model(geometry=openmc.Geometry([cell]))
+    return benchmark_settings(model, (-8.7407,) * 3, (8.7407,) * 3)
+
+
+def jemima():
+    """IEU-MET-FAST-002 as `outram_mc_libs::vv::jemima` holds it."""
+    openmc.reset_auto_ids()
+    core = benchmark_material('oralloy core', [
+        ('U234', 8.4430e-05), ('U235', 7.7777e-03), ('U238', 3.9671e-02)])
+    reflector = benchmark_material('natural uranium reflector', [
+        ('U234', 2.6433e-06), ('U235', 3.4603e-04), ('U238', 4.7711e-02)])
+    bottom = openmc.ZPlane(0.0, boundary_type='vacuum')
+    core_floor = openmc.ZPlane(7.62)
+    core_ceiling = openmc.ZPlane(39.571)
+    top = openmc.ZPlane(47.0894, boundary_type='vacuum')
+    core_side = openmc.ZCylinder(r=19.05)
+    outer = openmc.ZCylinder(r=26.6446, boundary_type='vacuum')
+
+    def cell(material, region):
+        c = openmc.Cell(fill=material, region=region)
+        c.temperature = 293.6
+        return c
+
+    model = openmc.Model(geometry=openmc.Geometry([
+        cell(reflector, +bottom & -core_floor & -outer),
+        cell(core, +core_floor & -core_ceiling & -core_side),
+        cell(reflector, +core_floor & -core_ceiling & +core_side & -outer),
+        cell(reflector, +core_ceiling & -top & -outer),
+    ]))
+    model.materials = openmc.Materials([core, reflector])
+    return benchmark_settings(model, (-19.05, -19.05, 7.62), (19.05, 19.05, 39.571))
+
+
 if __name__ == '__main__':
     for name, build in [('pin_cell', pin_cell), ('shapes', shapes),
                         ('boundaries', boundaries), ('hex_padding', hex_padding),
                         ('tallies', tallies),
                         ('source_distributions', source_distributions),
-                        ('source_more', source_more)]:
+                        ('source_more', source_more), ('godiva', godiva),
+                        ('jemima', jemima)]:
         model = build()
         model.export_to_model_xml(f'{name}.xml')
         print('wrote', f'{name}.xml')
@@ -313,3 +372,5 @@ if __name__ == '__main__':
         'pin_cell_materials.xml')
     model.geometry.export_to_xml('pin_cell_geometry.xml')
     model.settings.export_to_xml('pin_cell_settings.xml')
+    openmc.reset_auto_ids()
+    tallies().tallies.export_to_xml('tallies_separate.xml')

@@ -50,13 +50,22 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
 
 use crate::htr10_rmc::data::{DataDir, NuclideSlot, Tape, ThermalLaw, ThermalLawSource};
 use crate::htr10_rmc::materials::GraphiteLaw;
 use outram_mc_libs::pebble_beds::htr10::{
     C12_ATOM_FRACTION_OF_NATURAL_C, C13_ATOM_FRACTION_OF_NATURAL_C,
 };
+
+/// R1 Table 3.7: the B4C/C absorber's B-10, B-11 and carbon \[atoms/(b cm)\].
+const ABSORBER_B10_B11_C: (f64, f64, f64) = (6.3184e-03, 2.5432e-02, 6.6685e-02);
+
+/// The share of the absorber's carbon that is the sintered compact's graphite:
+/// all but the stoichiometric B4C carbon, a quarter of the boron atoms.
+pub const ABSORBER_GRAPHITE_SHARE: f64 =
+    (ABSORBER_B10_B11_C.2 - (ABSORBER_B10_B11_C.0 + ABSORBER_B10_B11_C.1) / 4.0) / ABSORBER_B10_B11_C.2;
 
 /// B-11 atoms per B-10 atom in natural boron, 0.801 / 0.199 (the 19.9 at.%
 /// B-10 R1 itself uses, R1 §3.1.1).
@@ -73,7 +82,9 @@ pub mod nuc {
     pub const U238: usize = 2;
     /// O-16 (O-in-UO2 law).
     pub const O16: usize = 3;
-    /// O-17 (free; the O-in-UO2 law is O-16's, as OpenMC binds it).
+    /// O-17 free. ~~The O-in-UO2 law is O-16's, as OpenMC binds it.~~
+    /// **CORRECTED 2026-12-28:** OpenMC's `c_O_in_UO2` lists O16, O17 and
+    /// O18, so the kernels' O-17 is now [`O17_UO2`].
     pub const O17: usize = 4;
     /// C-12 bound in graphite.
     pub const C12_GRAPHITE: usize = 5;
@@ -125,8 +136,15 @@ pub mod nuc {
     pub const NI: [usize; 5] = [41, 42, 43, 44, 45];
     /// Cu-63, Cu-65.
     pub const CU: [usize; 2] = [46, 47];
+    /// C-12 of the control-rod absorber: graphite-bound for
+    /// [`super::ABSORBER_GRAPHITE_SHARE`] of its atoms, free for the rest.
+    pub const C12_ABSORBER: usize = 48;
+    /// C-13, likewise.
+    pub const C13_ABSORBER: usize = 49;
+    /// O-17 bound by the O-in-UO2 law, which OpenMC's table covers.
+    pub const O17_UO2: usize = 50;
     /// Number of slots.
-    pub const COUNT: usize = 48;
+    pub const COUNT: usize = 51;
 }
 
 /// Material indices, in the order of R1's deck (m1-m27, less one).
@@ -261,6 +279,10 @@ pub fn httr_nuclide_slots(graphite: GraphiteLaw, thermal: HttrThermal) -> (Vec<N
         s("Ni64", ni("n-028_Ni_064-ENDF8.0.endf"), None),
         s("Cu63", e("n-029_Cu_063-ENDF8.0.endf"), None),
         s("Cu65", e("n-029_Cu_065-ENDF8.0.endf"), None),
+        // The absorber's carbon (its fraction is set after loading).
+        s("C12", c12, gr),
+        s("C13", c13, gr),
+        s("O17", e("n-008_O_017-ENDF8.0.endf"), law(ThermalLaw::OInUO2)),
     ];
     assert_eq!(slots.len(), nuc::COUNT);
     let mut notes = vec![
@@ -376,54 +398,144 @@ pub const ALLOY_800H: [(usize, f64); 31] = [
     (nuc::CU[1], 7.0383e-05),
 ];
 
-/// A material under construction: components summed by slot.
-struct Mix {
-    name: &'static str,
-    parts: Vec<(usize, f64)>,
+const GRAPHITE: &str = "c_Graphite";
+const C_IN_SIC: &str = "c_C_in_SiC";
+const SI_IN_SIC: &str = "c_Si_in_SiC";
+const U_IN_UO2: &str = "c_U_in_UO2";
+const O_IN_UO2: &str = "c_O_in_UO2";
+const AL_METAL: &str = "c_Al27";
+const FE_METAL: &str = "c_Fe56";
+
+/// Each [`nuc`] slot as the nuclide and thermal table a material names.
+///
+/// The table says which treatment the material **intends**; under the
+/// free-gas ablation the slot simply carries no law
+/// ([`httr_nuclide_slots`]).
+pub(crate) const SLOTS: [(&str, Option<&str>); nuc::COUNT] = [
+    ("U234", Some(U_IN_UO2)),
+    ("U235", Some(U_IN_UO2)),
+    ("U238", Some(U_IN_UO2)),
+    ("O16", Some(O_IN_UO2)),
+    ("O17", None),
+    ("C12", Some(GRAPHITE)),
+    ("C13", Some(GRAPHITE)),
+    ("C12", Some(C_IN_SIC)),
+    ("C13", Some(C_IN_SIC)),
+    ("C12", None),
+    ("C13", None),
+    ("B10", None),
+    ("B11", None),
+    ("Si28", Some(SI_IN_SIC)),
+    ("Si29", Some(SI_IN_SIC)),
+    ("Si30", Some(SI_IN_SIC)),
+    ("Si28", None),
+    ("Si29", None),
+    ("Si30", None),
+    ("He3", None),
+    ("He4", None),
+    ("Al27", Some(AL_METAL)),
+    ("P31", None),
+    ("S32", None),
+    ("S33", None),
+    ("S34", None),
+    ("S36", None),
+    ("Ti46", None),
+    ("Ti47", None),
+    ("Ti48", None),
+    ("Ti49", None),
+    ("Ti50", None),
+    ("Cr50", None),
+    ("Cr52", None),
+    ("Cr53", None),
+    ("Cr54", None),
+    ("Mn55", None),
+    ("Fe54", None),
+    ("Fe56", Some(FE_METAL)),
+    ("Fe57", None),
+    ("Fe58", None),
+    ("Ni58", None),
+    ("Ni60", None),
+    ("Ni61", None),
+    ("Ni62", None),
+    ("Ni64", None),
+    ("Cu63", None),
+    ("Cu65", None),
+    ("C12", Some(GRAPHITE)),
+    ("C13", Some(GRAPHITE)),
+    ("O17", Some(O_IN_UO2)),
+];
+
+/// `material` with one entry, and `table` on the material if it is not there
+/// yet, as `openmc` states it.
+fn add(material: openmc::Material, nuclide: &str, table: Option<&str>, n: f64) -> openmc::Material {
+    let material = match table {
+        Some(table) if !material.s_alpha_beta_tables().iter().any(|(t, _)| t == table) => material.add_s_alpha_beta(table),
+        _ => material,
+    };
+    material.add_nuclide(nuclide, n)
 }
 
-impl Mix {
-    fn new(name: &'static str) -> Self {
-        Self {
-            name,
-            parts: Vec::new(),
-        }
-    }
-    fn add(mut self, slot: usize, n: f64) -> Self {
-        self.parts.push((slot, n));
-        self
-    }
-    /// Natural carbon on the C-12/C-13 slot pair `(c12, c13)`.
-    fn carbon(self, n: f64, c12: usize, c13: usize) -> Self {
-        self.add(c12, n * C12_ATOM_FRACTION_OF_NATURAL_C)
-            .add(c13, n * C13_ATOM_FRACTION_OF_NATURAL_C)
-    }
-    /// Graphite carbon `c` with an impurity of `b10` B-10, plus its B-11 if
-    /// `cfg` asks for natural boron.
-    fn graphite(self, c: f64, b10: f64, cfg: &HttrMaterialConfig) -> Self {
-        self.carbon(c, nuc::C12_GRAPHITE, nuc::C13_GRAPHITE)
-            .impurity(b10, cfg)
-    }
-    fn impurity(self, b10: f64, cfg: &HttrMaterialConfig) -> Self {
-        let m = self.add(nuc::B10, b10);
-        if cfg.impurity_b11 {
-            m.add(nuc::B11, b10 * B11_PER_B10)
-        } else {
-            m
-        }
-    }
-    fn build(self, id: usize, t: f64) -> Material {
-        Material::from_components(id as i32 + 1, self.name.to_string(), self
-                .parts
-                .into_iter()
-                .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-                .collect(), t)
+/// Natural carbon, C-12 then C-13, bound to `table` or free.
+fn carbon(material: openmc::Material, n: f64, table: Option<&str>) -> openmc::Material {
+    let material = add(material, "C12", table, n * C12_ATOM_FRACTION_OF_NATURAL_C);
+    add(material, "C13", table, n * C13_ATOM_FRACTION_OF_NATURAL_C)
+}
+
+/// An impurity of `b10` B-10, plus its B-11 if `cfg` asks for natural boron.
+fn impurity(material: openmc::Material, b10: f64, cfg: &HttrMaterialConfig) -> openmc::Material {
+    let material = material.add_nuclide("B10", b10);
+    if cfg.impurity_b11 {
+        material.add_nuclide("B11", b10 * B11_PER_B10)
+    } else {
+        material
     }
 }
 
-/// The 27 materials of R1 §3.1.3, in [`mat`] order.
+/// Graphite carbon `c` with an impurity of `b10` B-10.
+fn graphite(name: &str, c: f64, b10: f64, cfg: &HttrMaterialConfig) -> openmc::Material {
+    impurity(carbon(openmc::Material::new(name), c, Some(GRAPHITE)), b10, cfg)
+}
+
+/// The [`nuc`] slot of an entry: the absorber's partly bound carbon has its
+/// own two.
+fn slot(name: &str, table: Option<&str>, fraction: f64) -> Option<usize> {
+    if fraction == 1.0 {
+        return SLOTS.iter().position(|s| *s == (name, table));
+    }
+    if fraction != ABSORBER_GRAPHITE_SHARE || table != Some(GRAPHITE) {
+        return None;
+    }
+    match name {
+        "C12" => Some(nuc::C12_ABSORBER),
+        "C13" => Some(nuc::C13_ABSORBER),
+        _ => None,
+    }
+}
+
+/// The 27 materials of R1 §3.1.3, in [`mat`] order, as each run reads them:
+/// [`httr_openmc_material_set`] placed on the [`nuc`] slots.
 #[must_use]
 pub fn httr_material_set(cfg: HttrMaterialConfig) -> Vec<Material> {
+    httr_openmc_material_set(cfg)
+        .iter()
+        .map(|m| match m.bind_slots_fraction(slot) {
+            // The index-based route has no cell or model temperature to set it.
+            Ok(mut bound) => {
+                bound.temperature_kelvin = cfg.temperature_k;
+                bound
+            }
+            Err(e) => panic!("HTTR material: {e}"),
+        })
+        .collect()
+}
+
+/// The 27 materials of R1 §3.1.3, in [`mat`] order, by nuclide name, with no
+/// temperature of their own (set the cells', or
+/// `settings.temperature.default_kelvin`).
+/// Thermal tables are the material's, as in `openmc`; the control-rod
+/// absorber's graphite table has the fraction [`ABSORBER_GRAPHITE_SHARE`].
+#[must_use]
+pub fn httr_openmc_material_set(cfg: HttrMaterialConfig) -> Vec<openmc::Material> {
     const KERNEL_NAMES: [&str; 12] = [
         "UO2 kernel 3.4 wt%",
         "UO2 kernel 3.9 wt%",
@@ -438,83 +550,81 @@ pub fn httr_material_set(cfg: HttrMaterialConfig) -> Vec<Material> {
         "UO2 kernel 9.4 wt%",
         "UO2 kernel 9.9 wt%",
     ];
-    let t = cfg.temperature_k;
-    let mut mixes: Vec<Mix> = KERNEL_U
+    let mut mixes: Vec<openmc::Material> = KERNEL_U
         .iter()
         .zip(KERNEL_NAMES)
         .map(|(u, name)| {
-            Mix::new(name)
-                .add(nuc::U234, u[0])
-                .add(nuc::U235, u[1])
-                .add(nuc::U238, u[2])
-                .add(nuc::O16, KERNEL_O[0])
-                .add(nuc::O17, KERNEL_O[1])
-                .impurity(KERNEL_B10, &cfg)
+            let m = openmc::Material::new(name)
+                .add_nuclide("U234", u[0])
+                .add_nuclide("U235", u[1])
+                .add_nuclide("U238", u[2])
+                .add_nuclide("O16", KERNEL_O[0])
+                .add_nuclide("O17", KERNEL_O[1])
+                .add_s_alpha_beta(U_IN_UO2)
+                .add_s_alpha_beta(O_IN_UO2);
+            impurity(m, KERNEL_B10, &cfg)
         })
         .collect();
     // R1 Table 3.2 (coatings), 3.3 (matrix), 3.4 (sleeve).
-    mixes.push(Mix::new("buffer").graphite(5.5153e-02, 1.8290e-08, &cfg));
-    mixes.push(Mix::new("IPyC").graphite(9.2758e-02, 3.0761e-08, &cfg));
-    mixes.push(
-        Mix::new("SiC")
-            .carbon(4.8061e-02, nuc::C12_SIC, nuc::C13_SIC)
-            .add(nuc::SI28_SIC, 4.4327e-02)
-            .add(nuc::SI29_SIC, 2.2508e-03)
-            .add(nuc::SI30_SIC, 1.4837e-03)
-            .impurity(5.3208e-08, &cfg),
-    );
-    mixes.push(Mix::new("OPyC").graphite(9.2758e-02, 3.0761e-08, &cfg));
-    mixes.push(Mix::new("overcoat").graphite(8.5237e-02, 2.8267e-08, &cfg));
-    mixes.push(Mix::new("compact matrix").graphite(8.5237e-02, 1.5452e-08, &cfg));
-    mixes.push(Mix::new("IG-110 sleeve").graphite(8.8747e-02, 7.2596e-09, &cfg));
+    mixes.push(graphite("buffer", 5.5153e-02, 1.8290e-08, &cfg));
+    mixes.push(graphite("IPyC", 9.2758e-02, 3.0761e-08, &cfg));
+    let sic = carbon(openmc::Material::new("SiC"), 4.8061e-02, Some(C_IN_SIC))
+        .add_nuclide("Si28", 4.4327e-02)
+        .add_nuclide("Si29", 2.2508e-03)
+        .add_nuclide("Si30", 1.4837e-03)
+        .add_s_alpha_beta(SI_IN_SIC);
+    mixes.push(impurity(sic, 5.3208e-08, &cfg));
+    mixes.push(graphite("OPyC", 9.2758e-02, 3.0761e-08, &cfg));
+    mixes.push(graphite("overcoat", 8.5237e-02, 2.8267e-08, &cfg));
+    mixes.push(graphite("compact matrix", 8.5237e-02, 1.5452e-08, &cfg));
+    mixes.push(graphite("IG-110 sleeve", 8.8747e-02, 7.2596e-09, &cfg));
     // R1 Table 3.5: burnable poison and disks. The poison's B-11 is part of
     // its specification, not an impurity.
     mixes.push(
-        Mix::new("burnable poison 2.0 wt% B")
-            .carbon(8.8446e-02, nuc::C12_GRAPHITE, nuc::C13_GRAPHITE)
-            .add(nuc::B10, 3.9906e-04)
-            .add(nuc::B11, 1.6063e-03),
+        carbon(openmc::Material::new("burnable poison 2.0 wt% B"), 8.8446e-02, Some(GRAPHITE))
+            .add_nuclide("B10", 3.9906e-04)
+            .add_nuclide("B11", 1.6063e-03),
     );
     mixes.push(
-        Mix::new("burnable poison 2.5 wt% B")
-            .carbon(8.7995e-02, nuc::C12_GRAPHITE, nuc::C13_GRAPHITE)
-            .add(nuc::B10, 4.9882e-04)
-            .add(nuc::B11, 2.0078e-03),
+        carbon(openmc::Material::new("burnable poison 2.5 wt% B"), 8.7995e-02, Some(GRAPHITE))
+            .add_nuclide("B10", 4.9882e-04)
+            .add_nuclide("B11", 2.0078e-03),
     );
-    mixes.push(Mix::new("graphite disks").graphite(8.8747e-02, 7.2596e-09, &cfg));
+    mixes.push(graphite("graphite disks", 8.8747e-02, 7.2596e-09, &cfg));
     // R1 Table 3.7: B4C/C absorber. Stoichiometric B4C carbon is free; the
-    // rest is the graphite of the sintered compact (module docs).
-    let (b10, b11, c) = (6.3184e-03, 2.5432e-02, 6.6685e-02);
-    let c_b4c = (b10 + b11) / 4.0;
-    mixes.push(
-        Mix::new("B4C/C absorber")
-            .add(nuc::B10, b10)
-            .add(nuc::B11, b11)
-            .carbon(c_b4c, nuc::C12_FREE, nuc::C13_FREE)
-            .carbon(c - c_b4c, nuc::C12_GRAPHITE, nuc::C13_GRAPHITE),
-    );
+    // rest is the graphite of the sintered compact (module docs), said as
+    // `openmc` says it: a graphite table on that share of the carbon.
+    let (b10, b11, c) = ABSORBER_B10_B11_C;
+    let absorber = openmc::Material::new("B4C/C absorber").add_nuclide("B10", b10).add_nuclide("B11", b11);
+    mixes.push(carbon(absorber, c, None).add_s_alpha_beta_fraction(GRAPHITE, ABSORBER_GRAPHITE_SHARE));
     // R1 Table 3.8 / deck m24: Alloy 800H.
-    let mut alloy = Mix::new("Alloy 800H");
+    let mut alloy = openmc::Material::new("Alloy 800H");
     for (slot, n) in ALLOY_800H {
-        alloy = if slot == nuc::C12_FREE {
-            alloy.carbon(n, nuc::C12_FREE, nuc::C13_FREE)
-        } else {
-            alloy.add(slot, n)
-        };
+        let (name, table) = SLOTS[slot];
+        alloy = if slot == nuc::C12_FREE { carbon(alloy, n, None) } else { add(alloy, name, table, n) };
     }
     mixes.push(alloy);
     // R1 Tables 3.6 and 3.9; helium as the deck's m27.
-    mixes.push(Mix::new("IG-110 block").graphite(8.7804e-02, 1.1453e-08, &cfg));
-    mixes.push(Mix::new("PGX reflector").graphite(8.6134e-02, 3.6372e-08, &cfg));
-    mixes.push(
-        Mix::new("helium")
-            .add(nuc::HE3, 3.3724e-11)
-            .add(nuc::HE4, 2.4616e-05),
-    );
+    mixes.push(graphite("IG-110 block", 8.7804e-02, 1.1453e-08, &cfg));
+    mixes.push(graphite("PGX reflector", 8.6134e-02, 3.6372e-08, &cfg));
+    mixes.push(openmc::Material::new("helium").add_nuclide("He3", 3.3724e-11).add_nuclide("He4", 2.4616e-05));
     assert_eq!(mixes.len(), mat::COUNT);
-    mixes
-        .into_iter()
-        .enumerate()
-        .map(|(i, m)| m.build(i, t))
-        .collect()
+    mixes.into_iter().enumerate().map(|(i, m)| m.id(i as i32 + 1)).collect()
+}
+
+#[cfg(all(test, feature = "std"))]
+mod slot_tests {
+    use super::*;
+
+    /// The names materials use and the nuclides actually loaded agree, slot
+    /// by slot, and so does the presence of a thermal law.
+    #[test]
+    fn the_slot_names_match_the_loaded_slots() {
+        let (slots, _) = httr_nuclide_slots(GraphiteLaw::default(), HttrThermal::Bound);
+        assert_eq!(slots.len(), SLOTS.len());
+        for (slot, (name, table)) in slots.iter().zip(SLOTS) {
+            assert_eq!(slot.name, name);
+            assert_eq!(slot.thermal.is_some(), table.is_some(), "{name} {table:?}");
+        }
+    }
 }

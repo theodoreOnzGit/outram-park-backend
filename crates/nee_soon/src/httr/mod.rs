@@ -122,8 +122,8 @@ use crate::htr10_rmc::data::{Htr10DataError, LoadProgress, TapeSource, Uo2Laws};
 use crate::htr10_rmc::data::{load_slots_with_progress};
 use crate::htr10_rmc::materials::GraphiteLaw;
 
-pub use geometry::{assemble_httr, AssembledHttr, CompactTracking};
-pub use materials::{httr_material_set, HttrMaterialConfig, HttrThermal};
+pub use geometry::{assemble_httr, httr_openmc_geometry, AssembledHttr, CompactTracking};
+pub use materials::{httr_material_set, httr_openmc_material_set, HttrMaterialConfig, HttrThermal};
 #[cfg(feature = "std")]
 pub use materials::{httr_nuclide_slots};
 pub use spec::RodPositions;
@@ -167,7 +167,7 @@ pub fn load_httr_nuclides<F: FnMut(LoadProgress)>(
     progress: F,
 ) -> Result<Vec<Nuclide>, Htr10DataError> {
     let (slots, notes) = httr_nuclide_slots(cfg.graphite_law, cfg.thermal);
-    load_slots_with_progress(
+    let mut nuclides = load_slots_with_progress(
         &slots,
         &notes,
         cfg.temperature,
@@ -175,7 +175,17 @@ pub fn load_httr_nuclides<F: FnMut(LoadProgress)>(
         &Uo2Laws::GeneratedFromLeapr,
         diag,
         progress,
-    )
+    )?;
+    bind_absorber_carbon(&mut nuclides);
+    Ok(nuclides)
+}
+
+/// Give the control-rod absorber's two carbon slots their graphite fraction.
+fn bind_absorber_carbon(nuclides: &mut [Nuclide]) {
+    use materials::nuc;
+    for (slot, original) in [(nuc::C12_ABSORBER, nuc::C12_GRAPHITE), (nuc::C13_ABSORBER, nuc::C13_GRAPHITE)] {
+        nuclides[slot] = nuclides[slot].clone().with_thermal_fraction(original, materials::ABSORBER_GRAPHITE_SHARE);
+    }
 }
 
 /// The compact's majorant: the kernels, coatings, overcoat and matrix

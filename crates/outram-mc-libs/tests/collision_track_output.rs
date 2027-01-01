@@ -36,12 +36,12 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::Cell;
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::collision_track::{
@@ -56,19 +56,24 @@ use outram_mc_libs::source::mcpl;
 const R_CORE: f64 = 7.0;
 const R_OUT: f64 = 10.0;
 
-fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
+fn geometry() -> outram_mc_libs::geometry::geometry::Geometry {
+    let [heu, water] = [openmc::Material::new("HEU"), openmc::Material::new("water")];
+    let core = openmc::Sphere(openmc::cm_exact(R_CORE));
+    let outer = openmc::Sphere(openmc::cm_exact(R_OUT)).vacuum();
+    let t = openmc::at_kelvin(293.6);
+    let root = openmc::Universe::new(vec![
+        openmc::Cell::new(&heu, -&core).id(22).temperature(t),
+        openmc::Cell::new(&water, !&core & -&outer).id(33).temperature(t),
+    ])
+    .id(77);
+    openmc::Geometry::from_universe(root).materials(&[&heu, &water]).lower().geometry
 }
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let geom = Geometry::new(vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)], vec![
-            Cell::material(22, inside(0).tokens(), 0, 293.6),
-            Cell::material(33, (outside(0) & inside(1)).tokens(), 1, 293.6),
-        ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
-    let comp = |i, d| NuclideComponent::new(i, d);
+    let geom = geometry();
     let mats = vec![
-        Material::from_components(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
-        Material::from_components(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
+        named_material_in(&["U235", "U238", "H1", "O16"], 1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6),
+        named_material_in(&["U235", "U238", "H1", "O16"], 11, "water", &[("H1", 6.687e-2), ("O16", 3.3435e-2)], 293.6),
     ];
     let nucs = ["U235", "U238", "H1", "O16"]
         .iter()

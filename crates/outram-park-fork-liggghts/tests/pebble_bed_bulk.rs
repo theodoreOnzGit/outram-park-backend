@@ -18,6 +18,10 @@
 
 //! # Bulk pebble-bed settling against upstream LIGGGHTS
 //!
+//! **SUPERSEDED IN PART, 2026-12-30 (gh:#2240).** The whole deck,
+//! filling included, is now bit-identical step for step against PETIR-shimmed
+//! LIGGGHTS (`whole_deck_cross_code.rs`). This test stays a statistical one.
+//!
 //! The cases in `liggghts_cross_code.rs` verify a *contact*. A pebble bed is a
 //! many-contact, frictional, **chaotic** assembly, so it is checked here
 //! separately and **statistically** — a step-by-step trajectory comparison is

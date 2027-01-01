@@ -64,17 +64,16 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::endf::tape::Tape;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
@@ -110,13 +109,9 @@ fn nuclide_with_tables(name: &str, file: &str, tables: bool) -> Option<Nuclide> 
     )
 }
 
-fn u238_sphere(r_cm: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            TEMP,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+fn u238_sphere(r_cm: f64) -> openmc::Geometry {
+    // A placeholder that only fixes the cell's material index.
+    outram_mc_libs::vv::one_sphere_geometry(r_cm, BoundaryType::Vacuum, Some(&openmc::Material::new("")), Some(TEMP))
 }
 
 fn mean_se(x: &[f64]) -> (f64, f64) {
@@ -179,7 +174,7 @@ struct Batch {
 }
 
 fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize) -> Vec<Batch> {
-    let mats = vec![Material::from_components(1, "U238", vec![NuclideComponent::new(0, 0.0482)], TEMP)];
+    let mats = vec![named_material_in(&["U238"], 1, "U238", &[("U238", 0.0482)], TEMP)];
     let geom = u238_sphere(15.0);
     let source = FixedSource::Point {
         r: Position::ZERO,
@@ -190,7 +185,9 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
             let mut tally = Tally::new(953, "window", vec![FilterKind::energy(WINDOW.to_vec())], vec![ScoreType::Absorption]);
             let mut rec = TrackRecorder::new(4 * per_batch, 100_000);
             let settings = outram_mc_libs::outrammc::Settings::fixed_source(per_batch, 1).seed(0x9E37_79B9_7F4A_7C15u64.wrapping_mul(b as u64 + 1) | 1);
-            let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(source.clone()).run_fixed_source_traced(nuclides, Some(&mut tally), Some(&mut rec), None, None);
+            let mut model = openmc::Model::new(geom.clone(), settings.clone()).with_source(source.clone());
+            model.materials = mats.to_vec();
+            let res = model.run_fixed_source_traced(nuclides, Some(&mut tally), Some(&mut rec), None, None);
             // Every history (source neutron or fission secondary) is recorded;
             // both estimators below count all of them per SOURCE neutron.
             assert_eq!(rec.dropped_tracks, 0);
@@ -260,35 +257,23 @@ use outram_mc_libs::physics::transport_csg::{
     DeltaTallyEstimator, SourceBox,
 };
 
+fn model(geometry: openmc::Geometry, source: SourceBox, settings: &KeffSettings) -> openmc::Model {
+    openmc::Model::new(geometry, openmc::Settings::from_keff(settings, source))
+}
+
 /// A reflective cube of side `a` holding material 0; `delta` delta-tracks it.
-fn uo2_cube(a: f64, delta: bool) -> Geometry {
+fn uo2_cube(a: f64, delta: bool, materials: &[openmc::Material], names: &[&str]) -> openmc::Geometry {
     let h = 0.5 * a;
-    let bc = BoundaryType::Reflective;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-h, bc),
-        SurfaceKind::x_plane(h, bc),
-        SurfaceKind::y_plane(-h, bc),
-        SurfaceKind::y_plane(h, bc),
-        SurfaceKind::z_plane(-h, bc),
-        SurfaceKind::z_plane(h, bc),
-    ];
-    let hs = |i: usize, sense| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense,
-    };
-    let mut region = outside(0).tokens();
-    for (i, s) in [
-        (1, HalfSpaceSense::Inside),
-        (2, HalfSpaceSense::Outside),
-        (3, HalfSpaceSense::Inside),
-        (4, HalfSpaceSense::Outside),
-        (5, HalfSpaceSense::Inside),
-    ] {
-        region.push(hs(i, s));
-        region.push(RegionToken::Intersection);
+    let [x0, x1] = [-h, h].map(|x| openmc::XPlane(openmc::cm_exact(x)).reflective());
+    let [y0, y1] = [-h, h].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
+    let [z0, z1] = [-h, h].map(|z| openmc::ZPlane(openmc::cm_exact(z)).reflective());
+    let fill = &materials[0];
+    let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let mut cell = openmc::Cell::new(fill, region).id(1).temperature(openmc::at_kelvin(TEMP));
+    if delta {
+        cell = cell.delta_tracked(0);
     }
-    let cell = Cell::material(1, region, 0, TEMP);
-    Geometry::new(surfaces, vec![if delta { cell.delta_tracked(0) } else { cell }], vec![Universe::new(0, vec![0])], vec![], 0)
+    openmc::Geometry::new(vec![cell]).materials(&[fill]).nuclide_order(names)
 }
 
 fn window_tally() -> Tally {
@@ -331,11 +316,7 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
         return;
     };
     let nucs = vec![u235, u238, o16];
-    let mats = vec![Material::from_components(1, "UO2", vec![
-            NuclideComponent::new(0, 1.16e-3),
-            NuclideComponent::new(1, 2.21e-2),
-            NuclideComponent::new(2, 4.65e-2),
-        ], TEMP)];
+    let mats = vec![named_material_in(&["U235", "U238", "O16"], 1, "UO2", &[("U235", 1.16e-3), ("U238", 2.21e-2), ("O16", 4.65e-2)], TEMP)];
     let a = 20.0;
     let grid: Vec<f64> = (0..4096)
         .map(|i| (1.0e-5_f64.r_ln() + (2.0e7_f64.r_ln() - 1.0e-5_f64.r_ln()) * i as f64 / 4095.0).r_exp())
@@ -351,11 +332,11 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
     let t0 = std::time::Instant::now();
 
     let mut t_surf = window_tally();
-    let surf = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let surf = match model(uo2_cube(a, false, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = window_tally();
-    let tent = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let tent = match model(uo2_cube(a, true, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = window_tally();
-    let real = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let real = match model(uo2_cube(a, true, &mats, &["U235", "U238", "O16"]), source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (rs, rt, rr) = (
         window_ratio(&t_surf, n),
         window_ratio(&t_tent, n),

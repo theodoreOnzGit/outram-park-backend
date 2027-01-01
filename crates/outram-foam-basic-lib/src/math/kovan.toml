@@ -13,12 +13,6 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_large_a",
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_moderate_a",
     "crates/outram-foam-basic-lib/src/math/inv_inc_gamma.rs::round_trips_small_a",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::b_collision_and_legendre_vs_openmc",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_b_driver_fresh_seeds_vs_openmc",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_real_b_fresh_seeds_vs_openmc",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::chi2_real_c_fresh_seeds_vs_openmc",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_b_collision_vs_openmc",
-    "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::real_c_weight_vs_openmc",
 ]
 
 [module."differentiate.rs"]
@@ -1651,8 +1645,8 @@ hash = "sha256:c842bf3e83c3b765bdec128538bc7cc7afe6649912ee47c19a5d43709d2f500c"
 doc_hash = "sha256:1657e0381891032abab27202b6c73628561c2ca2969f554c9cd3b7d56af3eec4"
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
     "#0",
@@ -1669,23 +1663,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
-cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
+commit = "d49393f381d4ca70261cec0fea22585faf217583"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = [
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-]
+passed = []
 failed = []
-targets = [
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-]

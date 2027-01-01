@@ -51,10 +51,15 @@ pub const RECORDED: RecordedRun = RecordedRun {
 /// `PowerIteration` builds its own sphere from the same radius). One sphere,
 /// vacuum outside, one cell of material 0 at [`TEMPERATURE_K`].
 pub fn build_geometry() -> Geometry {
+    openmc_geometry().lower().geometry
+}
+
+/// [`build_geometry`] as `openmc.Geometry`, for `openmc.Model`.
+pub fn openmc_geometry() -> outram_mc_libs::outrammc::Geometry {
     let fuel = godiva::NUCLIDES.iter().fold(Material::new("Godiva HEU"), |m, &(name, _, density)| m.add_nuclide(name, density));
     let outer = Sphere(cm_exact(RADIUS_CM)).boundary_type(BoundaryType::Vacuum);
     let t = ThermodynamicTemperature::new::<kelvin>(TEMPERATURE_K);
-    openmc::Geometry::new(vec![openmc::Cell::new(&fuel, -&outer).temperature(t)]).materials(&[&fuel]).lower().geometry
+    openmc::Geometry::new(vec![openmc::Cell::new(&fuel, -&outer).temperature(t)]).materials(&[&fuel])
 }
 
 #[cfg(test)]

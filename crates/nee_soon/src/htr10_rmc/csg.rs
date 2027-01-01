@@ -23,6 +23,16 @@ impl Slots {
         Self((0..mat::ZONED_COUNT).map(|i| openmc::Material::new(&alloc::format!("slot {i}"))).collect())
     }
 
+    /// The run's own materials in the slots, for a geometry that is written
+    /// to XML; slots past the end stay placeholders.
+    pub(crate) fn from_materials(materials: &[openmc::Material]) -> Self {
+        let mut slots = Self::new();
+        for (slot, material) in slots.0.iter_mut().zip(materials) {
+            *slot = material.clone();
+        }
+        slots
+    }
+
     /// The material of slot `i`.
     pub(crate) fn m(&self, i: usize) -> &openmc::Material {
         &self.0[i]

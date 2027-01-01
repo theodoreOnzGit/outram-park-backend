@@ -14,18 +14,21 @@ use std::path::PathBuf;
 
 use crate::broadr::broadn::BroadnTolerances;
 use crate::broadr::joint::{broadr_joint_pairs, lrf7_pair_mts};
+use crate::acer::AceDeck;
 use crate::deck::cards::CardReader;
-use crate::acer::{build_deck, AceDeck};
 use crate::deck::modules::{
     read_acer, read_broadr, read_gaspr, read_groupr, read_heatr, read_moder, read_purr, read_reconr, read_thermr,
     read_unresr, read_viewr, AcerCards, BroadrCards, ModerCards, PurrCards, ReconrCards, UnresrCards,
 };
 use crate::deck::tapes::{PendfMeta, TapeUnits};
 use crate::endf::tape::{Section, Tape};
-use crate::heatr::{heatr, pendf_for_heatr, HeatrInput};
+use crate::heatr::{pendf_for_heatr, HeatrInput};
 use crate::moder::{select_materials, MaterialSelection};
 use crate::reconr::{ReconrConfig, ReconrResult};
 use crate::NjoyError;
+
+use super::neutron::{apply_acelod_isomer, liso};
+pub(crate) use super::neutron::{neutron_inputs, DeckTrace, NeutronAce, NeutronInputs, NeutronRequest};
 
 /// How to run a deck.
 #[derive(Debug, Clone, Default)]
@@ -42,6 +45,9 @@ pub struct DeckOptions {
     /// NJOY2016 run gives NJOY's date here, so a run that crosses midnight
     /// stamps both sides alike (gh:#1549).
     pub run_date: Option<String>,
+    /// Whether a second `heatr` block inherits the first's `izap`, as
+    /// NJOY2016.80 does ([`crate::heatr::HeatrIzapCarry`]). Off by default.
+    pub heatr_izap_carry: crate::heatr::HeatrIzapCarry,
 }
 
 /// What a deck run produced.
@@ -59,6 +65,9 @@ pub struct DeckRun {
     /// What a module did not do that its NJOY counterpart does (a tape section
     /// not written, a file not produced), in the order met.
     pub notes: Vec<String>,
+    /// What ACER `iopt = 1` assembled its table from, kept for
+    /// [`crate::process::NuclearCrossSections::from_deck`].
+    pub(crate) neutron: Option<alloc::sync::Arc<NeutronAce>>,
 }
 
 /// Run an NJOY input deck: `program njoy` (`main.f90`).
@@ -73,7 +82,6 @@ pub struct DeckRun {
 /// A malformed card, an unknown module name (`illegal module name`), a tape
 /// unit error, or a module's own failure.
 pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
-    let mut r = CardReader::new(text);
     #[cfg(feature = "std")]
     let mut units = TapeUnits::new(opts.workdir.clone());
     // No work directory without `std`: memory only, as `new(None)`.
@@ -82,12 +90,26 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
     if let Some(d) = &opts.run_date {
         units.set_run_date(d)?;
     }
+    run_deck_on(text, opts, units, DeckTrace::default())
+}
+
+/// [`run_deck`] on units that already hold tapes, continuing `trace`.
+pub(crate) fn run_deck_on(
+    text: &str,
+    opts: &DeckOptions,
+    mut units: TapeUnits,
+    mut trace: DeckTrace,
+) -> Result<DeckRun, NjoyError> {
+    let mut r = CardReader::new(text);
+    let mut neutron = None;
     let mut modules = Vec::new();
     let mut listing = String::new();
     let mut notes: Vec<String> = Vec::new();
     let mut blocked = None;
     // VIEWR's module variables live as long as the process (`drawh` remembers its last line width).
     let mut viewr_state = crate::viewr::ViewrState::default();
+    // As do HEATR's: the second `heatr` block starts from the first's.
+    let mut heatr_carry = crate::heatr::HeatrCarry::default();
     loop {
         let name = r.read_string(6)?;
         if name == "stop" {
@@ -103,15 +125,27 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
             }
             "reconr" => {
                 let c = read_reconr(&mut r)?;
-                if opts.parse_only { Ok(()) } else { run_reconr(&c, &mut units) }
+                if opts.parse_only {
+                    Ok(())
+                } else {
+                    let run = run_reconr(&c, &mut units);
+                    trace.reconr_tolerance = c.materials.first().map(|m| m.err);
+                    trace.reconr_0k = units.get(c.npend).ok().and_then(|u| u.pointwise.as_ref()).map(|(_, r)| alloc::sync::Arc::new(r.clone()));
+                    run
+                }
             }
             "broadr" => {
                 let c = read_broadr(&mut r)?;
+                trace.broadr_tolerance = c.materials.first().map(|m| m.errthn);
                 if opts.parse_only { Ok(()) } else { run_broadr(&c, &mut units) }
             }
             "heatr" => {
                 let c = read_heatr(&mut r)?;
-                if opts.parse_only { Ok(()) } else { run_heatr(&c, &mut units, &mut listing) }
+                if opts.heatr_izap_carry == crate::heatr::HeatrIzapCarry::Clean {
+                    heatr_carry = crate::heatr::HeatrCarry::default();
+                }
+                trace.heatr_partials = !c.partial_kermas.is_empty();
+                if opts.parse_only { Ok(()) } else { run_heatr(&c, &mut units, &mut listing, &mut heatr_carry) }
             }
             "thermr" => {
                 let c = read_thermr(&mut r)?;
@@ -123,6 +157,7 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
             }
             "gaspr" => {
                 let c = read_gaspr(&mut r)?;
+                trace.gaspr = true;
                 if opts.parse_only { Ok(()) } else { run_gaspr(c, &mut units) }
             }
             "unresr" => {
@@ -135,7 +170,11 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
             }
             "acer" => {
                 let c = read_acer(&mut r)?;
-                if opts.parse_only { Ok(()) } else { run_acer(&c, &mut units, &mut notes) }
+                if opts.parse_only {
+                    Ok(())
+                } else {
+                    run_acer(&c, &mut units, &mut notes, &trace).map(|captured| neutron = captured.or(neutron.take()))
+                }
             }
             "leapr" => {
                 let c = crate::deck::leapr::read_leapr(&mut r)?;
@@ -192,7 +231,7 @@ pub fn run_deck(text: &str, opts: &DeckOptions) -> Result<DeckRun, NjoyError> {
     if opts.workdir.is_some() && !opts.parse_only {
         units.write_coded_files()?;
     }
-    Ok(DeckRun { units, modules, blocked, listing, notes })
+    Ok(DeckRun { units, modules, blocked, listing, notes, neutron })
 }
 
 /// VIEWR (`viewr.f90`): the plot-command text on unit `infile` becomes the
@@ -389,6 +428,14 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
         // `nppmt`: the LRF=7 particle-pair MTs, from the ENDF tape on `nendf`
         // (`broadr.f90:292-330`), forced into the broadened set (gh:#618).
         let nppmt = lrf7_pair_mts(&units.get(c.nendf)?.tape, m.mat);
+        // BROADR's `awr` is the HEAD of the PENDF's second MF=3 section
+        // (MT=2), not MF=1's (`broadr.f90:439-444`): `recout` writes the first
+        // evaluation section's there, and O-18's differs from MF=1's in the
+        // 6th figure (gh:#2249). The tables keep MF=1's afterwards.
+        let mf1_awr = src.material.awr;
+        if let Some(head) = input.tape.section(m.mat, 3, 2).and_then(|s| s.rows.first()) {
+            src.material.awr = head[1];
+        }
         let mut all: Vec<Section> = Vec::new();
         let mut final_out = None;
         let mut meta = input.meta.clone();
@@ -416,11 +463,12 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
             } else {
                 broadr_joint_pairs(&src, temp, &tol, m.thnmx, true, &nppmt)
             };
-            let out = match joint {
+            let mut out = match joint {
                 Some(b) if text_mode => b.through_pendf_text(),
                 Some(b) => b,
                 None => src.clone(),
             };
+            out.material.awr = mf1_awr;
             let t = crate::deck::pendf::broadr_tape(&input.tape, m.mat, &out, temp)?;
             all.extend(t.sections().iter().cloned());
             // `istrap`: the next temperature broadens from this one
@@ -443,7 +491,12 @@ fn run_broadr(c: &BroadrCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
 }
 
 /// HEATR (`heatr.f90`): kerma and damage onto the PENDF.
-fn run_heatr(input: &HeatrInput, units: &mut TapeUnits, listing: &mut String) -> Result<(), NjoyError> {
+fn run_heatr(
+    input: &HeatrInput,
+    units: &mut TapeUnits,
+    listing: &mut String,
+    carry: &mut crate::heatr::HeatrCarry,
+) -> Result<(), NjoyError> {
     let u = input.units;
     units.openz(u.nendf, 0)?;
     units.openz(u.nin, 0)?;
@@ -453,7 +506,10 @@ fn run_heatr(input: &HeatrInput, units: &mut TapeUnits, listing: &mut String) ->
     }
     let endf = units.get(u.nendf)?.tape.clone();
     let pendf = units.get(u.nin)?.clone();
-    let out = heatr(&endf, &pendf.tape, input)?;
+    let out = match crate::heatr::heatr_continuing(&endf, &pendf.tape, input, carry) {
+        Ok(out) => out,
+        Err(e) => return Err(e),
+    };
     listing.push_str(&out.listing);
     // `nplot != 0`: HEATR's `viewr` plot commands go on that unit
     // (`heatr.f90:157`, written by the plot block from `:6035`), which a later VIEWR reads (upstream test 24's
@@ -687,43 +743,6 @@ fn purr_tables_after_heatr(
     Ok(crate::acer::deck_modules(endf, m.mat, res, kt_mev, &deck)?.urr)
 }
 
-/// The PENDF block whose MF=3 `gamsum` multiplies into GPD, when it is not the
-/// table's own (gh:#1369, upstream test 75).
-///
-/// `gamsum` finds each MF=3 section on `npend` with `findf`
-/// (`acefc.f90:3652`) from where `unionx` left the tape: just past MF=3's FEND
-/// of the block `first` selected (`:1720-1840`). When MF=3 is that block's last
-/// file, the next record is its MEND; `findf` skips it (`math = 0`,
-/// `endf.f90:1504`), reads the next temperature's MF=1 (`mfh < 3`, so it searches
-/// **forward**, `:1516-1517`) and finds the section in that block. With a file
-/// after MF=3 it searches backward into its own block, and with no block after
-/// (`math = -1`) backward too. `None` keeps the table's own block.
-///
-/// Measured on upstream test 75 (Ag-109, BROADR at 293.6 and 600 K, MF=1-3
-/// only): NJOY2016's 293.6 K GPD differs from its own one-temperature run in all
-/// 50 590 GPD words and equals this port's with the 600 K block's MF=3.
-fn gamsum_block(meta: &PendfMeta, tape: &Tape, mat: i32, tempd: f64) -> Option<ReconrResult> {
-    let sel = meta.blocks.iter().position(|(t, _)| (t - tempd).abs() < 1.0)?;
-    let next = meta.blocks.get(sel + 1).map(|(_, r)| r.clone())?;
-    // The selected occurrence of `mat` on the tape: the sections from its
-    // `sel`-th MF=1/MT=451 to the next one.
-    let mut occurrence = 0usize;
-    let mut after_mf3 = false;
-    for s in tape.sections().iter().filter(|s| s.key.mat == mat) {
-        if s.key.mf == 1 && s.key.mt == 451 {
-            if occurrence == sel + 1 {
-                break;
-            }
-            occurrence += 1;
-            continue;
-        }
-        if occurrence == sel + 1 && s.key.mf > 3 {
-            after_mf3 = true;
-        }
-    }
-    (!after_mf3).then_some(next)
-}
-
 /// `dater` (`util.f90:72-94`): `'  mm/dd/yy'` of today (UTC). Upstream's is the
 /// local date (`date_and_time`); this crate has no time-zone source, so the two
 /// differ outside UTC between the two midnights (gh:#1549). A comparison fixes
@@ -804,17 +823,22 @@ fn run_acer_fix(c: &AcerCards, units: &mut TapeUnits) -> Result<(), NjoyError> {
 /// them. The ACE text goes to unit `nace`; ~~the directory unit `ndir` is not
 /// written~~ **CORRECTED 2026-11-12:** the directory line goes to `ndir`
 /// ([`write_directory`]).
-fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Result<(), NjoyError> {
+fn run_acer(
+    c: &AcerCards,
+    units: &mut TapeUnits,
+    notes: &mut Vec<String>,
+    trace: &DeckTrace,
+) -> Result<Option<alloc::sync::Arc<NeutronAce>>, NjoyError> {
     if c.iopt == 7 {
-        return run_acer_fix(c, units);
+        return run_acer_fix(c, units).map(|()| None);
     }
     if c.iopt == 2 {
         let date = units.dater();
-        return crate::deck::acer_thermal::run_acer_thermal(c, units, date);
+        return crate::deck::acer_thermal::run_acer_thermal(c, units, date).map(|()| None);
     }
     if c.iopt == 4 || c.iopt == 5 {
         let date = units.dater();
-        return crate::deck::acer_photon::run_acer_photon(c, units, date);
+        return crate::deck::acer_photon::run_acer_photon(c, units, date).map(|()| None);
     }
     if c.iopt != 1 {
         return Err(NjoyError::NotPorted("ACER iopt 3 or 8 from a deck (typed API exists: acer::dosimetry)"));
@@ -825,7 +849,9 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
     if c.izaopt != 0 && c.izaopt != 1 {
         return Err(NjoyError::InvalidInput("acer: illegal izaopt.".into()));
     }
-    if c.thin != [0.0; 3] || c.mcnpx || c.itype != 1 || c.nxtra != 0 {
+    // Type 2 (binary) is written for incident-neutron tables only (gh:#2249).
+    let type2 = c.itype == 2 && c.iopt == 1;
+    if c.thin != [0.0; 3] || c.mcnpx || (c.itype != 1 && !type2) || c.nxtra != 0 {
         return Err(NjoyError::NotPorted("ACER thin/mcnpx/itype/nxtra other than the defaults"));
     }
     units.openz(c.nendf, 0)?;
@@ -848,7 +874,7 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
         let mut table = crate::acer::charged::build_charged(&endf, c.matd, kt_mev, suffix, c.npend > 0, c.nendf > 0)?;
         table.comment = c.hk.clone();
         table.date = units.dater();
-        apply_acelod_isomer(&mut table, c, &endf, &pend.tape);
+        apply_acelod_isomer(&mut table, liso(&endf, &pend.tape, c.matd), c.suff, c.izaopt);
         // `aceout` prints XSS through `change` (`acefc.f90:13024`) for a
         // charged-particle table too; `acelcp`'s rewrite before an HPD block
         // (`acefc.f90:9376-9384`) leaves integer words the builder flagged as
@@ -856,163 +882,68 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
         let ace = crate::acer::acefix_change::type1_text(&table)?;
         write_directory(c, &ace, units, notes);
         units.put_text(c.nace, ace);
-        return Ok(());
+        return Ok(None);
     }
-    // `first`: the temperature block within `ttol = 1` K of `tempd`.
-    let Some((_, res)) = pend.meta.blocks.iter().find(|(t, _)| (t - c.tempd).abs() < 1.0) else {
-        return Err(NjoyError::InvalidInput("acer: desired temperature not found.".into()));
+    let mut purr_first_temperature = None;
+    let purr = match &pend.meta.purr {
+        Some((nbin, nladr, temps)) => {
+            let Some(at) = temps.iter().position(|t| (t - c.tempd).abs() < 1.0) else {
+                return Err(NjoyError::NotPorted("ACER at a temperature PURR did not run"));
+            };
+            purr_first_temperature = temps.first().copied().filter(|_| at > 0);
+            Some((*nbin, *nladr, 10_000, pend.meta.purr_nunx))
+        }
+        None => None,
     };
-    let mut deck = AceDeck::default();
-    if !pend.meta.heatr {
-        deck = deck.without_heatr();
-    }
-    deck = deck.with_heatr_partials(pend.meta.heatr_partials).with_purr_binary(pend.meta.purr_binary).with_heatr_binary(pend.meta.heatr_binary).with_newfor(c.newfor).with_iopp(c.iopp != 0).with_ismooth(c.ismooth > 0).with_pendf_binary(c.npend < 0).with_endf_binary(c.nendf < 0);
-    // rows[0] is the HEAD, rows[1] the TAB1 record (NR, NP), then the
-    // interpolation table (three pairs a row), then the points.
-    let tab1_pairs = |mt: i32| -> Option<Vec<(f64, f64)>> {
-        let sec = pend.tape.section(c.matd, 3, mt)?;
-        let nr = sec.rows.get(1).map_or(0, |r| r[4] as usize);
-        let np = sec.rows.get(1).map_or(0, |r| r[5] as usize);
-        let start = 2 + nr.div_ceil(3);
-        let mut pairs = Vec::with_capacity(np);
-        'rows: for r in sec.rows.iter().skip(start) {
-            for k in 0..3 {
-                if pairs.len() == np {
-                    break 'rows;
-                }
-                pairs.push((r[2 * k], r[2 * k + 1]));
-            }
-        }
-        (pairs.len() == np).then_some(pairs)
-    };
-    // GASPR's MT=203-207 are reactions of the table (`unionx`).
-    let gas: Vec<(i32, Vec<(f64, f64)>)> = (203..=207).filter_map(|mt| tab1_pairs(mt).map(|p| (mt, p))).collect();
-    if !gas.is_empty() {
-        deck = deck.with_gas_pairs(gas);
-    }
-    if pend.meta.heatr {
-        if let Some(pairs) = tab1_pairs(301) {
-            deck = deck.with_esz_kerma_pairs(pairs);
-        }
-        // MT=444 (damage energy) is a stored reaction in ACER (`unionx`,
-        // `acefc.f90:1767`); 443 is skipped.
-        if let Some(pairs) = tab1_pairs(444) {
-            deck = deck.with_mt444_pairs(pairs);
-        }
-    }
-    if let Some((nbin, nladr, temps)) = &pend.meta.purr {
-        // PURR draws one random sequence over all its temperatures in order;
-        // the table for the first is what a run at that temperature alone gives.
-        if temps.first().is_none_or(|t| (t - c.tempd).abs() >= 1.0) {
-            return Err(NjoyError::NotPorted("ACER at a PURR temperature other than PURR's first"));
-        }
-        deck = deck.with_purr(*nbin, *nladr, 10_000).with_purr_nunx(pend.meta.purr_nunx).with_temperature(c.tempd);
-    }
     // `ngend`: the GROUPR photon-production GENDF, `gamout` (gh:#1481).
-    if c.ngend != 0 {
+    let photon_matrix = if c.ngend != 0 {
         let text = units.text(c.ngend).ok_or_else(|| NjoyError::InvalidInput(format!("acer: ngend unit {} holds no GENDF", c.ngend)))?;
-        deck = deck.with_photon_matrix(Some(crate::acer::gamout::photon_spectra(text, c.matd)?));
-    }
-    let kt_mev = crate::common::phys::ace_kt_mev(c.tempd);
-    let suffix = (c.suff * 100.0).round() as u32;
-    let mut table = match gamsum_block(&pend.meta, &pend.tape, c.matd, c.tempd) {
-        None => build_deck(&endf, c.matd, res, kt_mev, suffix, &deck)?,
-        Some(other) => {
-            // `build_deck`'s two steps, with GPD's MF=3 from the block `gamsum` reads.
-            let text = c.npend > 0;
-            let pendf = if text { res.through_pendf_text() } else { res.clone() };
-            let mut modules = crate::acer::deck_modules(&endf, c.matd, &pendf, kt_mev, &deck)?;
-            modules.gamsum_pendf = Some(if text { other.through_pendf_text() } else { other });
-            crate::acer::assemble(&endf, c.matd, &pendf, kt_mev, suffix, &modules)?
-        }
+        Some(crate::acer::gamout::photon_spectra(text, c.matd)?)
+    } else {
+        None
     };
+    let request = NeutronRequest {
+        matd: c.matd,
+        tempd: c.tempd,
+        suffix: (c.suff * 100.0).round() as u32,
+        suff: c.suff,
+        izaopt: c.izaopt,
+        newfor: c.newfor,
+        iopp: c.iopp != 0,
+        ismooth: c.ismooth > 0,
+        pendf_binary: c.npend < 0,
+        endf_binary: c.nendf < 0,
+        purr,
+        purr_first_temperature,
+        displacement_energy: None,
+        photon_matrix,
+    };
+    let inputs = neutron_inputs(&endf, &pend, &request)?;
+    let mut table = inputs.table(&endf, &request)?;
     table.comment = c.hk.clone();
     table.date = units.dater();
-    apply_acelod_isomer(&mut table, c, &endf, &pend.tape);
+    let captured = Some(alloc::sync::Arc::new(NeutronAce {
+        endf: alloc::sync::Arc::new(endf),
+        request,
+        inputs,
+        comment: table.comment.clone(),
+        date: table.date.clone(),
+        trace: trace.clone(),
+    }));
+    if c.itype == 2 {
+        // `aceout`'s Type 2 holds the doubles as they are (gh:#2249). The
+        // directory line is not written for it.
+        units.put_bytes(c.nace, table.to_type2_bytes()?);
+        notes.push("acer: directory unit not written (Type 2)".into());
+        return Ok(captured);
+    }
     // `aceout` prints XSS through `change` (`acefc.f90:13024`), gh:#1498.
     let ace = crate::acer::acefix_change::type1_text(&table)?;
     write_directory(c, &ace, units, notes);
     units.put_text(c.nace, ace);
-    Ok(())
+    Ok(captured)
 }
 
-/// `acelod`'s ZAID under card 2's `izaoption` (`acefc.f90:4951-4961`):
-/// `izaid + suff`, or with `izaopt = 1` and a metastable target (`is > 0`)
-/// `izaid + 300 + 100 is + suff`; Am-242 (`95242`) swaps the two, its ground
-/// state taking `+400` and its first isomer the plain ZA.
-pub(crate) fn izaopt_zaid(izaid: i32, is: i32, suff: f64, izaopt: i32) -> f64 {
-    let mut zaid = f64::from(izaid) + suff;
-    if izaopt == 1 && is > 0 {
-        zaid = f64::from(izaid + 300 + 100 * is) + suff;
-    }
-    if izaopt == 1 && izaid == 95242 {
-        if is == 0 {
-            zaid = f64::from(izaid + 400) + suff;
-        } else if is == 1 {
-            zaid = f64::from(izaid) + suff;
-        }
-    }
-    zaid
-}
-
-/// `is` as `first` reads it (`acefc.f90:304-309`): LISO, the `L2` of the
-/// second record of the PENDF's MF=1/MT=451, when the ENDF tape's format
-/// (`iverf`, from its first material, `:155-167`) is 5 or 6; else 0.
-fn liso(endf: &Tape, pendf: &Tape, matd: i32) -> i32 {
-    let first = endf.sections().iter().find(|s| s.key.mf == 1 && s.key.mt == 451);
-    let iverf = first.map_or(6, |s| crate::moder::layout::iverf_from_mf1(&s.rows));
-    if iverf < 5 {
-        return 0;
-    }
-    pendf.section(matd, 1, 451).and_then(|s| s.rows.get(1)).map_or(0, |r| r[3].round() as i32)
-}
-
-/// What `acelod` takes from `first`'s `is` (LISO): `NXS(9)`, which `aceout`
-/// writes as `is` (`acefc.f90:13019`) and the builder leaves 0, and, under
-/// card 2's `izaopt = 1`, the `f9.2` ZAID field (the class letter after it is
-/// kept).
-fn apply_acelod_isomer(table: &mut crate::acer::AceTable, c: &AcerCards, endf: &Tape, pendf: &Tape) {
-    let is = liso(endf, pendf, c.matd);
-    table.nxs[crate::acer::nxs::S] = is;
-    if c.izaopt != 1 || table.zaid.len() < 9 {
-        return;
-    }
-    let Ok(num) = table.zaid[..9].trim().parse::<f64>() else { return };
-    let izaid = (num - c.suff).round() as i32;
-    let z = izaopt_zaid(izaid, is, c.suff, c.izaopt);
-    table.zaid = format!("{z:9.2}{}", &table.zaid[9..]);
-}
-
-/// `aceout`'s directory line on `ndir` for the Type 1 table just written
-/// (`acefc.f90:13052-13086`); the line is derived by reading the table back
-/// through [`crate::acer::acefix`] with nothing to edit.
-fn write_directory(c: &AcerCards, ace: &str, units: &mut TapeUnits, notes: &mut Vec<String>) {
-    if c.ndir == 0 {
-        return;
-    }
-    let keep = crate::acer::acefix::AcefixRequest { suff: -1.0, hk: String::new(), nxtra: 0, plot: false };
-    match crate::acer::acefix::acefix_type1(ace, &keep) {
-        Ok(out) if c.itype == 1 && !c.mcnpx => units.put_text(c.ndir, out.xsdir),
-        _ => notes.push("acer: directory unit not written".into()),
-    }
-}
-
-#[cfg(test)]
-mod izaopt_tests {
-    use super::izaopt_zaid;
-
-    /// `acelod`'s four cases (`acefc.f90:4951-4961`), the ZAIDs upstream test
-    /// 82's comments name.
-    #[test]
-    fn izaopt_follows_acelod() {
-        assert_eq!(format!("{:9.2}", izaopt_zaid(27058, 1, 0.01, 0)), " 27058.01");
-        assert_eq!(format!("{:9.2}", izaopt_zaid(27058, 1, 0.01, 1)), " 27458.01");
-        assert_eq!(format!("{:9.2}", izaopt_zaid(27058, 0, 0.01, 1)), " 27058.01");
-        assert_eq!(format!("{:9.2}", izaopt_zaid(95242, 0, 0.01, 1)), " 95642.01");
-        assert_eq!(format!("{:9.2}", izaopt_zaid(95242, 1, 0.01, 1)), " 95242.01");
-        assert_eq!(format!("{:9.2}", izaopt_zaid(95242, 1, 0.01, 0)), " 95242.01");
-    }
-}
 
 #[cfg(test)]
 mod moder_gendf_tests {
@@ -1037,5 +968,19 @@ mod moder_gendf_tests {
         assert_eq!(l[1], line(9228, 1, 451));
         assert_eq!(l[7], mend);
         assert!(l[8].ends_with("  -1 0  0    0"));
+    }
+}
+
+/// `aceout`'s directory line on `ndir` for the Type 1 table just written
+/// (`acefc.f90:13052-13086`); the line is derived by reading the table back
+/// through [`crate::acer::acefix`] with nothing to edit.
+fn write_directory(c: &AcerCards, ace: &str, units: &mut TapeUnits, notes: &mut Vec<String>) {
+    if c.ndir == 0 {
+        return;
+    }
+    let keep = crate::acer::acefix::AcefixRequest { suff: -1.0, hk: String::new(), nxtra: 0, plot: false };
+    match crate::acer::acefix::acefix_type1(ace, &keep) {
+        Ok(out) if c.itype == 1 && !c.mcnpx => units.put_text(c.ndir, out.xsdir),
+        _ => notes.push("acer: directory unit not written".into()),
     }
 }

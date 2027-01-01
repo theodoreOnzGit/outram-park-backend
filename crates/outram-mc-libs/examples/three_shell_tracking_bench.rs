@@ -13,7 +13,7 @@ use std::time::Instant;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::outrammc::{self as openmc, Lowered, Model};
+use outram_mc_libs::outrammc::{self as openmc, Model};
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -28,9 +28,8 @@ const TAPES: [(&str, &str); 3] = [
 ];
 
 /// Fuel (r < 2), graphite (2 < r < 3), dilute graphite (3 < r < 5), reflective.
-fn model_geometry(delta: bool) -> Lowered {
-    let room = ThermodynamicTemperature::new::<kelvin>(T_K);
-    let material = |name: &str| openmc::Material::new(name).temperature(room);
+fn model_geometry(delta: bool) -> openmc::Geometry {
+    let material = |name: &str| openmc::Material::new(name);
     let fuel = material("fuel").add_nuclide("U235", 4.0e-4).add_nuclide("U238", 4.0e-3).add_nuclide("C12", 5.0e-2);
     let graphite = material("graphite").add_nuclide("C12", 8.0e-2);
     let gas = material("dilute gas").add_nuclide("C12", 1.0e-5);
@@ -46,7 +45,7 @@ fn model_geometry(delta: bool) -> Lowered {
     if delta {
         root = root.delta_tracked(0);
     }
-    openmc::Geometry::new(vec![root]).lower()
+    openmc::Geometry::new(vec![root])
 }
 
 fn main() {
@@ -76,7 +75,7 @@ fn main() {
         .collect();
     // The same three materials in both arms, in cell order; their nuclides
     // come in the order of `TAPES`.
-    let materials = model_geometry(false).materials;
+    let materials = model_geometry(false).lower().materials;
     let majorant = Majorant::bounding(&materials, &nuclides, 1.0e-5, 2.0e7, 1024, 8, 0.01);
     let source = SourceBox {
         lower: Position::new(-5.0, -5.0, -5.0),
@@ -90,8 +89,8 @@ fn main() {
     println!("hardware: {}", outram_mc_libs::perf_report::HardwareInfo::detect().headline());
     println!("{n} particles x [{inactive} + {active}], 1 thread");
     for (label, delta) in [("surface", false), ("hybrid", true)] {
-        let lowered = model_geometry(delta);
-        let mut model = Model::from_parts(&lowered.geometry, &materials, source, &settings);
+        let mut model = Model::new(model_geometry(delta), openmc::Settings::from_keff(&settings, source));
+        model.materials = materials.clone();
         if delta {
             model = model.majorants(std::slice::from_ref(&majorant));
         }

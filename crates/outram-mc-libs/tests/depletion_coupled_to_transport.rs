@@ -80,13 +80,27 @@
 //! depletion code; the cross-section collapse and the CRAM step are each
 //! verified separately, and this checks that they are wired together correctly.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+#[path = "common/named_material.rs"]
+mod named_material;
+use outram_mc_libs::outrammc as openmc;
+use named_material::named_material_in;
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::operator::{
     deplete_coupled, deplete_predictor, BurnupSettings, OneGroupWeighting,
 };
 use outram_mc_libs::prelude::*;
+
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
 
 /// Ascending log-spaced group boundaries, `n + 1` of them.
 fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
@@ -95,27 +109,8 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
         .collect()
 }
 
-fn pincell(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    );
-    let moder = Cell::material(
-        2,
-        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
-        1,
-        293.6,
-    );
-    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+fn pincell(r_fuel: f64, half: f64, mats: &[openmc::Material]) -> openmc::Geometry {
+    outram_mc_libs::vv::square_pin_cell_geometry(r_fuel, half, 293.6, &mats[0], &mats[1])
 }
 
 #[test]
@@ -128,7 +123,6 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
         Nuclide::from_core("H1").expect("H1 in CORE"),
     ];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
-    let geom = pincell(r_fuel, half);
 
     const N_GROUPS: usize = 40;
     let edges = log_grid(1.0e-3, 2.0e7, N_GROUPS);
@@ -164,11 +158,8 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             return None;
         }
         let materials = vec![
-            Material::from_components(1, "fuel", vec![
-                    NuclideComponent::new(0, u235),
-                    NuclideComponent::new(1, u238),
-                ], 293.6),
-            Material::from_components(2, "moderator", vec![NuclideComponent::new(2, 6.6e-2)], 293.6),
+            named_material_in(&["U235", "U238", "H1"], 1, "fuel", &[("U235", u235), ("U238", u238)], 293.6),
+            named_material_in(&["U235", "U238", "H1"], 2, "moderator", &[("H1", 6.6e-2)], 293.6),
         ];
         let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::energy(edges_for_cb.clone())], vec![ScoreType::Flux]);
         let ks = KeffSettings::new(300, 8, 20);
@@ -176,7 +167,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),
         };
-        let _ = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let _ = match model(pincell(r_fuel, half, &materials), &nuclides, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let phi: Vec<f64> = tally
             .bins
             .iter()

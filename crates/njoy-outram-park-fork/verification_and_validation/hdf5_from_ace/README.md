@@ -64,6 +64,23 @@ OpenMC v0.16.0 with the PETIR shim, one thread, once on each file set.
 the three uranium files only; no thermal or light-nuclide file was
 transported.
 
+## Water-moderated transport (2026-12-29)
+
+`openmc_inputs/transport_water.py`: a uranium-water sphere (r = 16 cm;
+U234, U235, U238, H1, O16 at 293.6 K, with the H-in-H2O thermal table),
+5000 particles, 30 batches, 5 inactive, seed 1, OpenMC v0.16.0 with the PETIR
+shim, one thread, once on each file set. The ACE tables are this workspace's
+NJOY port's (`write_ace_library`); njoy's files are written by the
+`ace_to_hdf5` example.
+
+**Result: identical** 30 generation k values, combined k
+(1.02575 ± 0.00418 in both), source bank and global tallies. The six file
+pairs also compare item by item with `compare.py`: 2481, 15602, 10067, 89,
+4156 and 25 items, 0 differing.
+
+This covers what the uranium sphere above did not (thermal scattering and
+light nuclides). It is a hand-run record; no Rust test repeats it.
+
 ## Further laws (2026-12-26)
 
 Same two converters, compared item by item with h5py. The ACE tables are this
@@ -97,17 +114,80 @@ Also 2026-12-26, identical to OpenMC:
   (1467 items):** U238 (JENDL-3.3) edited with `edit_ace_laws.py ... total`
   or `poly`. Synthetic tables, a test of the conversion only.
 
-Still not exercised: mixed thermal elastic (no tape here carries it), a
-prompt-only ν̄, and energy-dependent delayed fractions.
+~~Still not exercised: mixed thermal elastic (no tape here carries it), a
+prompt-only ν̄, and energy-dependent delayed fractions.~~ **CORRECTED
+2026-12-27:** all three are exercised below, on edited tables.
+
+### Prompt-only ν̄ and energy-dependent delayed fractions (2026-12-27)
+
+U235 (ENDF/B-VIII.0, 293.6 K, NJOY2016 table) edited with
+`edit_ace_laws.py ... prompt` (only the prompt ν̄; delayed blocks kept) and
+`... edep` (each delayed group's last probability scaled by 0.9). Synthetic
+tables, a test of the conversion only.
+
+| table | writer | items in OpenMC's file | differing |
+|---|---|---|---|
+| energy-dependent fractions | `write_nuclide` | 15602 | 0 |
+| prompt-only ν̄ | `write_nuclide_as_openmc` | 15593 | 0 |
+
+The `edep` file differs from the unedited table's in 6 delayed-yield
+datasets, so the edit reached the conversion. The prompt-only table has no
+`total_nu` group in OpenMC's file; `write_nuclide` still refuses it, and
+`write_nuclide_as_openmc` now writes it
+(`a_prompt_only_nubar_is_written_only_as_openmc`). Whether OpenMC transports
+that file correctly was not tested.
+
+### Mixed thermal elastic (2026-12-27)
+
+The Al27 thermal table (coherent elastic) with a made-up incoherent elastic
+block appended and NXS(5) set to 5 (`edit_ace_laws.py ... mixed`). OpenMC
+reads it as `MixedElasticAE`. `write_thermal` against OpenMC's export: **52
+items, 0 differing** (compare.py). A synthetic table, a test of the
+conversion only; no Rust test repeats it, and it was not transported.
+
+## The whole ENDF/B-VIII.0 library (2026-12-30, gh:#2248)
+
+`library_sweep.py` takes every tape of the NNDC neutron (557) and thermal
+(34) sublibraries, makes an ACE table with NJOY2016 (`ac5adf5`) through
+OpenMC's own drivers (`make_ace` at 293.6 K; `make_ace_thermal` at the
+tape's first tabulated temperature), converts it with OpenMC `617d35a` and
+with `ace_to_hdf5` (`write_nuclide_as_openmc`, `write_thermal`), and runs
+`compare.py`. `tests/hdf5_library_sweep.rs` (ignored) repeats it.
+
+Inputs: `ENDF-B-VIII.0_neutrons.zip`, sha256
+`a1cced11710eb36690c5ad7b64d414465c5849f5428904049c864e9beca28894`;
+`ENDF-B-VIII.0_thermal_scatt.zip`, sha256
+`042552d380e7fc3a1e7db948523b317ebaff260a08f5c8a786e94918e6e838f8`.
+
+**Result: 590 of 591 tables identical**, 555 + 34 by the sweep (3 147 088
+items, 0 differing) and B-10 as below (2 315 items, 0 differing).
+
+| tape | why the sweep cannot compare it |
+|---|---|
+| `n-000_n_001` | OpenMC's reader stops on NJOY's table (`could not convert string to float: 'ENDF/B-8.0:'`). Not compared. |
+| `n-005_B_010` | NJOY2016 stops writing Type 1 (`error in change: Undefined law for dlwh block: 0`). |
+
+B-10: the committed NJOY2016 Type-2 table
+(`reference-data/acer/five_route/B10_293.6K_njoy2016.ace.gz`: RECONR, BROADR,
+PURR, ACER, no HEATR) rewritten as text by `examples/ace_to_type1.rs`
+(sha256 `6021c4af...0e5957`), then both converters and `compare.py`. Both
+start from this crate's reading of NJOY's table, and it is not the HEATR +
+GASPR table of the other rows.
+
+Found by the sweep: C-12, Ne-20 and Al-26m1 were refused, because
+`ace_to_hdf5` called `write_nuclide`, which refuses a `level`-law threshold
+OpenMC writes. It now calls `write_nuclide_as_openmc`. Whether OpenMC
+transports those three files safely was not tested.
 
 ## Not covered
 
 - ~~**A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
   delayed-group probabilities that vary with energy: ported, **not known to be
   exercised**.~~ **CORRECTED 2026-12-26:** total-only and polynomial ν̄ are
-  exercised above; prompt-only and energy-dependent probabilities are not.
-- **Thermal** ~~incoherent and~~ mixed elastic: ported, not exercised
-  (incoherent is exercised above, 2026-12-26). A table name upstream would
+  exercised above; ~~prompt-only and energy-dependent probabilities are
+  not~~ (both exercised 2026-12-27).
+- **Thermal** ~~incoherent and mixed elastic: ported, not exercised~~
+  elastic: incoherent exercised 2026-12-26, mixed 2026-12-27 (edited table). A table name upstream would
   guess by fuzzy match is refused (pass the name).
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
   and `correlated` (Be9, F19). ~~Maxwell, evaporation, Watt, `kalbach-mann` and

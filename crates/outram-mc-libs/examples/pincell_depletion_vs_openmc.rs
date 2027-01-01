@@ -33,8 +33,6 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::prelude::api::outrammc as openmc;
 use outram_mc_libs::prelude::*;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -97,14 +95,13 @@ fn main() {
     let chain = DepletionChain::from_chain_xml(&xml, 0.0253).expect("chain");
     let chain_names: Vec<String> = chain.nuclide_names().iter().map(|s| (*s).to_owned()).collect();
 
-    let room = ThermodynamicTemperature::new::<kelvin>(293.6);
     let written: Vec<openmc::Material> = mat_names
         .iter()
         .map(|m| {
             comps
                 .iter()
                 .filter(|c| &c.0 == m)
-                .fold(openmc::Material::new(m.as_str()).temperature(room), |material, c| material.add_nuclide(c.1.as_str(), c.2))
+                .fold(openmc::Material::new(m.as_str()), |material, c| material.add_nuclide(c.1.as_str(), c.2))
         })
         .collect();
     let lowered = pincell(&written).lower();
