@@ -18,7 +18,9 @@
 //! [`NuclearDataInput`] written as the text a GeN-Foam case reads, in the
 //! layout of upstream's tutorial files (`key nonuniform List<scalar> N ( … );`
 //! per group array, `scatteringMatrixP<m> G G ( ( … ) … );` per moment).
-//! Values are written as given (MKSA, per metre): nothing is converted.
+//! Values are written as given (MKSA, per metre): nothing is converted, and
+//! each is written in the shortest form that reads back to the same bits
+//! (~~10 significant digits~~ **CHANGED 2027-01-02**, gh:#2262).
 //!
 //! The reference state's zones carry the constants block
 //! ([`ZoneConstantsInput`]); perturbed states carry the cross sections only,
@@ -41,7 +43,7 @@ fn list(out: &mut String, key: &str, v: &[f64]) {
         v.len()
     );
     for x in v {
-        let _ = write!(out, " {x:.9e}");
+        let _ = write!(out, " {x:e}");
     }
     out.push_str(" );\n");
 }
@@ -49,15 +51,15 @@ fn list(out: &mut String, key: &str, v: &[f64]) {
 fn zone(out: &mut String, z: &ZoneStateInput, constants: Option<&ZoneConstantsInput>) {
     let _ = writeln!(out, "            {}\n            {{", z.name);
     if let Some(c) = constants {
-        let _ = writeln!(out, "                fuelFraction {:.9e};", c.fuel_fraction);
+        let _ = writeln!(out, "                fuelFraction {:e};", c.fuel_fraction);
         let _ = writeln!(
             out,
-            "                secondaryPowerVolumeFraction {:.9e};",
+            "                secondaryPowerVolumeFraction {:e};",
             c.secondary_power_volume_fraction
         );
         let _ = writeln!(
             out,
-            "                fractionToSecondaryPower {:.9e};",
+            "                fractionToSecondaryPower {:e};",
             c.fraction_to_secondary_power
         );
         let _ = writeln!(out, "                dfAdjust {};", c.df_adjust);
@@ -72,7 +74,7 @@ fn zone(out: &mut String, z: &ZoneStateInput, constants: Option<&ZoneConstantsIn
         for row in mat {
             out.push_str("                    (");
             for x in row {
-                let _ = write!(out, " {x:.9e}");
+                let _ = write!(out, " {x:e}");
             }
             out.push_str(" )\n");
         }
@@ -111,20 +113,20 @@ pub fn write_nuclear_data(input: &NuclearDataInput, header: &str) -> String {
         }
         out.push_str(" );\n");
     }
-    if !input.xs_variables.is_empty() {
-        out.push_str("xsVariables\n{\n");
-        for v in &input.xs_variables {
-            let _ = writeln!(out, "    {} {};", v.name, v.law.keyword());
-        }
-        out.push_str("}\n");
+    // upstream requires the dictionary even when it is empty (`XS.C`,
+    // `subDict("xsVariables")`, gh:#2262)
+    out.push_str("xsVariables\n{\n");
+    for v in &input.xs_variables {
+        let _ = writeln!(out, "    {} {};", v.name, v.law.keyword());
     }
+    out.push_str("}\n");
     out.push_str("\nstates\n(\n");
     // The reference state's constants, by zone name, written in the reference
     // state only.
     for (si, s) in input.states.iter().enumerate() {
         let _ = writeln!(out, "    {}\n    {{", s.name);
         for (k, v) in &s.parameters {
-            let _ = writeln!(out, "        {k} {v:.9e};");
+            let _ = writeln!(out, "        {k} {v:e};");
         }
         out.push_str("        zones\n        (\n");
         for z in &s.zones {

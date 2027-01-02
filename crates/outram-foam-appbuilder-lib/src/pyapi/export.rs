@@ -14,6 +14,23 @@ use crate::io::control_dict::{StartControl, StopControl, WriteControl, WriteForm
 use crate::io::fv_schemes::{DdtScheme, DivScheme, GradScheme, InterpolationScheme, LaplacianScheme, SnGradScheme};
 use crate::io::fv_solution::LinearSolverType;
 
+#[cfg(feature = "std")]
+/// Write `files` under `dir`, creating directories as needed.
+pub(super) fn write_files(dir: &std::path::Path, files: Vec<(&'static str, String)>) -> Result<(), AppBuilderError> {
+    for (rel, text) in files {
+        let path = dir.join(rel);
+        if let Some(parent) = path.parent() {
+            if let Err(source) = std::fs::create_dir_all(parent) {
+                return Err(AppBuilderError::Io { path: parent.to_path_buf(), source });
+            }
+        }
+        if let Err(source) = std::fs::write(&path, text) {
+            return Err(AppBuilderError::Io { path, source });
+        }
+    }
+    Ok(())
+}
+
 fn header(class: &str, location: &str, object: &str) -> String {
     format!(
         "FoamFile\n{{\n    version     2.0;\n    format      ascii;\n    class       {class};\n    location    \"{location}\";\n    object      {object};\n}}\n\n"
@@ -53,7 +70,7 @@ impl PimpleFoamModel {
         );
         Ok(vec![
             ("system/controlDict", control),
-            ("system/blockMeshDict", self.block_mesh_text()),
+            ("system/blockMeshDict", Self::block_mesh_text_of(&self.mesh)),
             ("system/fvSchemes", schemes),
             ("system/fvSolution", solution),
             ("constant/transportProperties", transport),
@@ -70,27 +87,13 @@ impl PimpleFoamModel {
     /// # Errors
     /// As [`Self::case_files`], or if a file cannot be written.
     pub fn export_to_case(&self, dir: impl AsRef<std::path::Path>) -> Result<(), AppBuilderError> {
-        let dir = dir.as_ref();
-        let files = match self.case_files() {
-            Ok(f) => f,
-            Err(e) => return Err(e),
-        };
-        for (rel, text) in files {
-            let path = dir.join(rel);
-            if let Some(parent) = path.parent() {
-                if let Err(source) = std::fs::create_dir_all(parent) {
-                    return Err(AppBuilderError::Io { path: parent.to_path_buf(), source });
-                }
-            }
-            if let Err(source) = std::fs::write(&path, text) {
-                return Err(AppBuilderError::Io { path, source });
-            }
+        match self.case_files() {
+            Ok(files) => write_files(dir.as_ref(), files),
+            Err(e) => Err(e),
         }
-        Ok(())
     }
 
-    fn block_mesh_text(&self) -> String {
-        let m = &self.mesh;
+    pub(super) fn block_mesh_text_of(m: &super::BlockMesh) -> String {
         let mut s = header("dictionary", "system", "blockMeshDict");
         let _ = write!(s, "scale {:?};\n\nvertices\n(\n", m.scale);
         for v in &m.vertices {
@@ -102,8 +105,10 @@ impl PimpleFoamModel {
             let c = b.cells;
             let _ = writeln!(
                 s,
-                "    hex ({} {} {} {} {} {} {} {}) ({} {} {}) simpleGrading {}",
-                v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], c[0], c[1], c[2], v3(b.grading)
+                "    hex ({} {} {} {} {} {} {} {}) {}({} {} {}) simpleGrading {}",
+                v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
+                b.zone.as_ref().map(|z| format!("{z} ")).unwrap_or_default(),
+                c[0], c[1], c[2], v3(b.grading)
             );
         }
         s.push_str(");\n\nboundary\n(\n");

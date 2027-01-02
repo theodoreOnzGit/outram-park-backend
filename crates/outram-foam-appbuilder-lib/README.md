@@ -173,8 +173,25 @@ here are the record of the pre-fix solver.
 `laplacian` selection is honoured by `PimpleFoam` since gh:#1161, and the
 `grad(U)` selection since gh:#1202 (by `linearUpwind` and by the momentum
 Laplacian's non-orthogonal correction, as upstream's `correctedSnGrad`);
-`snGrad` and `interpolation` are still only **stored**. (Nothing is *parsed* from disk either:
-`FvSchemes::read` is `todo!()`, so the struct is built in Rust.)
+`snGrad` and `interpolation` are still only **stored**. (~~Nothing is *parsed* from disk either:
+`FvSchemes::read` is `todo!()`~~ **CHANGED 2027-01-02:** the `read` functions take the
+subset [`pyapi`](#one-setup-two-routes-pyapi) holds.)
+
+## One setup, two routes (`pyapi`)
+
+Modelled on OpenMC's Python API (gh:#2260): state a case once in Rust, then
+either **export** it for the real `blockMesh`/`pimpleFoam` or GeN-Foam, or
+**run** it in memory. `from_case` reads an exported case back. Anything a model
+cannot hold is refused, never defaulted.
+
+| Model | Case | Bit parity (2027-01-02) |
+|---|---|---|
+| `PimpleFoamModel` | incompressible laminar `pimpleFoam` (lid-driven cavity) | 16 520 / 16 520 values, both routes |
+| `GeNFoamDiffusionModel` | GeN-Foam eigenvalue neutron diffusion (1-D slab) | 841 / 841 values, both routes |
+
+Method, limits and how to rerun:
+[`verification_and_validation/pyapi_gh2260/`](verification_and_validation/pyapi_gh2260/README.md).
+AI-written, not human-reviewed.
 
 ## Case I/O (`io`)
 
@@ -182,9 +199,9 @@ Laplacian's non-orthogonal correction, as upstream's `correctedSnGrad`);
 |---|---|
 | `io::poly_mesh` | polyMesh reader (points, faces, cells, boundary). **Implemented** (purpose-built ASCII parser). |
 | `io::field_reader` | volScalarField / volVectorField reader (`uniform` + `nonuniform List`). **Implemented.** |
-| `io::control_dict` | controlDict struct + `Default`. `ControlDict::read` from disk is **`todo!()` — not implemented** (construct programmatically). |
-| `io::fv_schemes` | fvSchemes struct. `FvSchemes::read` is **`todo!()` — not implemented.** |
-| `io::fv_solution` | fvSolution struct. `FvSolution::read` is **`todo!()` — not implemented.** |
+| `io::control_dict` | controlDict struct + `Default`. `ControlDict::read` takes the `pyapi` subset and refuses anything else (~~`todo!()`~~ **CHANGED 2027-01-02**). |
+| `io::fv_schemes` | fvSchemes struct. `FvSchemes::read` takes the `pyapi` subset (~~`todo!()`~~ **CHANGED 2027-01-02**). |
+| `io::fv_solution` | fvSolution struct. `FvSolution::read` takes the `pyapi` subset (~~`todo!()`~~ **CHANGED 2027-01-02**). |
 | `io::output` | `write_scalar_field`, `write_vector_field`, `write_vtk` are all **`todo!()` — no ASCII/VTK field output yet.** |
 | `io::nuclear_data` | GeN-Foam `nuclearData` reader and writer (`read_nuclear_data`, `write_nuclear_data`). **Implemented** (row added 2026-11-27; see "GeN-Foam neutronics" below). |
 
@@ -425,10 +442,10 @@ real limitations** as of version ~~0.1.1~~ 0.1.8 (CORRECTED 2026-11-27, `Cargo.t
 
 ### Case I/O
 
-- **No OpenFOAM dictionary parsing.** `ControlDict::read`, `FvSchemes::read`,
-  and `FvSolution::read` are `todo!()`. Cases must be configured by
-  constructing these structs in Rust (`Default` + field assignment), not by
-  reading `system/controlDict` etc. from disk.
+- **Only a subset of OpenFOAM dictionaries is parsed** (**CHANGED
+  2027-01-02**, was "no parsing"): `ControlDict::read`, `FvSchemes::read` and
+  `FvSolution::read` accept what `pyapi` can state and refuse the rest. Other
+  cases are still configured in Rust.
 - **No field output.** `io::output::{write_scalar_field, write_vector_field,
   write_vtk}` are `todo!()` — the library reads meshes/fields but cannot yet
   write OpenFOAM ASCII fields or export VTK for post-processing.

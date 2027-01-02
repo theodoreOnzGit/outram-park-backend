@@ -42,8 +42,9 @@
 //! "solve" of the diagonal matrix is `(V S/k beta) / (V lambda)` (OpenFOAM's
 //! `diagonalSolver`), the source terms are added one by one in upstream's
 //! order, `power()` is `V (flux sigmaPow)` summed per group, and every
-//! equation is solved twice. The linear solver is not upstream's (basic-lib's
-//! PCG/DIC, stopping on `||r||/||b||`).
+//! equation is solved twice. ~~The linear solver is not upstream's (basic-lib's
+//! PCG/DIC, stopping on `||r||/||b||`)~~ **CHANGED 2027-01-02** (gh:#2263): it
+//! is the port of OpenFOAM's PCG/DIC.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -176,12 +177,19 @@ impl PseudoTimeEigenvalue for DiffusionNeutronics {
 
             let flux_g = &self.state.flux()[gg];
             let template = flux_g.clone();
-            let eqn = fvm::laplacian_with_delta(&self.xs.d_face[gg], flux_g, self.settings.delta_coeff)
-                + fvm::sp(&self.xs.sigma_removal[gg], flux_g)
-                - fvm::su(&field_like(&template, prompt), flux_g)
+            // upstream adds `Sp(sigmaRemoval)` to the diagonal before the
+            // boundary coefficients (gh:#2263)
+            let sink: Vec<f64> = (0..n).map(|c| vols[c] * self.xs.sigma_removal[gg].internal[c]).collect();
+            let eqn = fvm::laplacian_with_delta_diag_and_source(
+                &self.xs.d_face[gg],
+                flux_g,
+                self.settings.delta_coeff,
+                Some(&sink),
+                None,
+            ) - fvm::su(&field_like(&template, prompt), flux_g)
                 - fvm::su(&field_like(&template, delayed_g), flux_g)
                 - fvm::su(&field_like(&template, scatter), flux_g);
-            let (sol, init_res) = solve_twice(&eqn, &format!("flux{gg}"), flux_g, self.settings.linear);
+            let (sol, init_res) = solve_twice(&eqn, flux_g, self.settings.linear);
             neutro_residual = neutro_residual.max(init_res);
             self.write_group_flux(gg, &sol);
         }

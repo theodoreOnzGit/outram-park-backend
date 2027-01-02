@@ -1,0 +1,38 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     GeN-Foam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         60.0;
+deltaT          1e-9;
+writeControl    adjustableRunTime;
+writeInterval   1.0;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  17;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable true;
+
+regionSolvers
+{
+    neutroRegion    diffusionNeutronics;
+}
+
+removeBaffles
+{
+    neutroRegion    false;
+}
+
+adjustTimeStep  true;
+maxDeltaT       1.0;
+maxCo           5;
+maxPowerVariation 0.01;

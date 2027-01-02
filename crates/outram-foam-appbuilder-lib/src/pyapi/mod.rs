@@ -28,9 +28,14 @@
 use crate::nostd_prelude::*;
 
 mod export;
+mod genfoam;
+#[cfg(feature = "std")]
+mod genfoam_import;
 #[cfg(feature = "std")]
 pub(crate) mod import;
 mod run;
+
+pub use genfoam::{FluxBc, GeNFoamDiffusionModel, GeNFoamResult};
 
 use crate::error::AppBuilderError;
 use crate::io::control_dict::{ControlDict, StartControl, StopControl, WriteControl};
@@ -57,6 +62,8 @@ pub struct HexBlock {
     pub cells: [usize; 3],
     /// `simpleGrading` expansion ratios (1 is uniform).
     pub grading: [f64; 3],
+    /// The block's cell zone.
+    pub zone: Option<String>,
 }
 
 /// One named boundary patch, as a list of block faces.
@@ -201,7 +208,7 @@ impl PimpleFoamModel {
                 [1.0, 1.0, 0.1],
                 [0.0, 1.0, 0.1],
             ],
-            blocks: vec![HexBlock { vertices: [0, 1, 2, 3, 4, 5, 6, 7], cells: [20, 20, 1], grading: [1.0; 3] }],
+            blocks: vec![HexBlock { vertices: [0, 1, 2, 3, 4, 5, 6, 7], cells: [20, 20, 1], grading: [1.0; 3], zone: None }],
             patches: vec![
                 patch("movingWall", PatchType::Wall, &[[3, 7, 6, 2]]),
                 patch("fixedWalls", PatchType::Wall, &[[0, 4, 7, 3], [2, 6, 5, 1], [1, 5, 4, 0]]),

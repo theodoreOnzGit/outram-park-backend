@@ -385,7 +385,7 @@ pub(crate) fn fv_solution(path: &Path) -> Result<FvSolution, AppBuilderError> {
     Ok(out)
 }
 
-fn block_mesh(path: &Path) -> Result<BlockMesh, AppBuilderError> {
+pub(super) fn block_mesh(path: &Path) -> Result<BlockMesh, AppBuilderError> {
     let d = match dict_of(path) {
         Ok(d) => d,
         Err(e) => return Err(e),
@@ -413,10 +413,10 @@ fn block_mesh(path: &Path) -> Result<BlockMesh, AppBuilderError> {
         let [Grading::Uniform(x), Grading::Uniform(y), Grading::Uniform(z)] = &b.grading else {
             return Err(fail(path, "multi-grading is not supported"));
         };
-        if b.edge_grading.is_some() || b.zone.is_some() {
-            return Err(fail(path, "edgeGrading and block zones are not supported"));
+        if b.edge_grading.is_some() {
+            return Err(fail(path, "edgeGrading is not supported"));
         }
-        blocks.push(HexBlock { vertices: b.vertices, cells: b.cells, grading: [*x, *y, *z] });
+        blocks.push(HexBlock { vertices: b.vertices, cells: b.cells, grading: [*x, *y, *z], zone: b.zone.clone() });
     }
     let mut patches = Vec::new();
     for p in &dict.patches {

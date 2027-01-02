@@ -369,7 +369,7 @@ impl DiffusionNeutronics {
                     - fvm::su(&field_like(flux_g, delayed_g), flux_g)
                     - fvm::su(&field_like(flux_g, scatter), flux_g);
                 let (sol, init_res, second_res) =
-                    solve_twice_residuals(&eqn, &format!("fluxStar{gg}"), flux_g, self.settings.linear);
+                    solve_twice_residuals(&eqn, flux_g, self.settings.linear);
                 neutro_residual = neutro_residual.max(init_res);
                 second_solve_residual = second_solve_residual.max(second_res);
                 if neutro_iter == 0 {

@@ -11,10 +11,13 @@ This crate provides:
    (`solvers::cht_multi_region_foam`).
    Since 2026-11-14 (gh:#1383) also `solvers::solid_displacement_foam` (ESI v2506
    `solidDisplacementFoam`, bit-identical to the real binary on the V&V block).
-2. **Case I/O** — polyMesh and field readers. **The
-   controlDict/fvSchemes/fvSolution parsers and every OpenFOAM/VTK writer are
-   `todo!()`** — cases are configured by constructing the structs in Rust and
-   results are read off the solver's public fields.
+2. **Case I/O** — polyMesh and field readers, and `pyapi` (gh:#2260): one
+   Rust setup that is exported for upstream or run directly. The
+   controlDict/fvSchemes/fvSolution readers take only what `pyapi` can state and
+   refuse the rest (~~`todo!()`~~ **CHANGED 2027-01-02**). **The `io::output`
+   field/VTK writers are `todo!()`**. Anything `pyapi` cannot hold must stay an
+   error, never a default, and its bit-parity tests
+   (`tests/pyapi_bit_parity_vs_openfoam.rs`) must keep passing.
 3. **Turbulence selection** — `TurbulenceClosure`, the Layer-5 adapter over
    `outram-foam-turbulence-lib`.
 4. **The GeN-Foam port** (`genfoam`) — deterministic reactor neutronics,

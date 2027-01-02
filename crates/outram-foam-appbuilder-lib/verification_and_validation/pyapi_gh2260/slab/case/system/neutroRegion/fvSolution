@@ -1,0 +1,31 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+
+solvers
+{
+    "prec.*"
+    {
+        solver          PBiCG;
+        preconditioner  DILU;
+        tolerance       1e-14;
+        relTol          0;
+        maxIter         1000;
+    }
+    "flux.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-14;
+        relTol          0;
+        maxIter         1000;
+    }
+}
+
+neutronTransport
+{
+}

@@ -1,0 +1,50 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    location "constant/neutroRegion";
+    object nuclearData;
+}
+// Written by outram-foam-appbuilder-lib pyapi
+
+fastNeutrons true;
+energyGroups 1;
+precGroups 6;
+polyharmonicSplineMode 1;
+xsVariables
+{
+}
+
+states
+(
+    reference
+    {
+        zones
+        (
+            zone0
+            {
+                fuelFraction 4e-1;
+                secondaryPowerVolumeFraction 1e0;
+                fractionToSecondaryPower 0e0;
+                dfAdjust true;
+                IV nonuniform List<scalar> 1 ( 7.1e-8 );
+                D nonuniform List<scalar> 1 ( 1.275e-1 );
+                nuSigmaEff nonuniform List<scalar> 1 ( 5.5675e0 );
+                sigmaPow nonuniform List<scalar> 1 ( 1e0 );
+                scatteringMatrixP0 1 1 (
+                    ( 1e-1 )
+                );
+                sigmaRemoval nonuniform List<scalar> 1 ( 5.0082e0 );
+                chiPrompt nonuniform List<scalar> 1 ( 1e0 );
+                chiDelayed nonuniform List<scalar> 1 ( 1e0 );
+                Beta nonuniform List<scalar> 6 ( 7.2315e-5 6.09661e-4 4.71181e-4 1.18907e-3 4.45487e-4 9.58515e-5 );
+                lambda nonuniform List<scalar> 6 ( 1.25371e-2 3.00828e-2 1.09879e-1 3.25484e-1 1.3036e0 9.51817e0 );
+                discFactor nonuniform List<scalar> 1 ( 1e0 );
+                integralFlux nonuniform List<scalar> 1 ( 1e0 );
+            }
+        );
+    }
+);
+
+// ************************************************************************* //

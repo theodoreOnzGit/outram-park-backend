@@ -265,6 +265,8 @@ Read first (upstream is the specification): `GeN-Foam.C` (loop: `runTime++`, `co
   (`review.md` holds no `kind = "review"` block in `neutronics/`, `diffusion/`, `sp3/`, `sn/`).
 * The linear solver is basic-lib's PCG/DIC stopping on `||r||/||b||` at 1e-14, not upstream's (PCG/DIC on the OpenFOAM normalised
   residual at 1e-14, relTol 0). Bit identity is therefore not reachable and is not predicted.
+  **CHANGED 2027-01-02** (gh:#2263): the driver now uses the port of OpenFOAM's PCG/DIC, and guided slab 1
+  exported through `pyapi` is bit-identical to the binary; see `../pyapi_gh2260/README.md`.
 
 | id | quantity (all steps of guided 1 and 2: diffusion 230 and 230, SP3 355 and 357) | prediction |
 |---|---|---|

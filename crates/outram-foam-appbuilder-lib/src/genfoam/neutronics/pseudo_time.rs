@@ -63,6 +63,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use outram_foam_basic_lib::ldu_matrix::solvers::conjugate_gradient::pcg_openfoam_rel;
 use outram_foam_basic_lib::prelude::{BoundaryCondition, Field, FvMatrix, SolverSettings, VolScalarField};
 use thiserror::Error;
 
@@ -294,41 +295,43 @@ pub fn adjust_delta_t(controls: &PseudoTimeControls, clock: &mut PseudoTimeClock
     }
 }
 
+/// One `neutroEq.solve()`: OpenFOAM's PCG/DIC (`pcg_openfoam_rel`, relTol 0)
+/// from `start`, stopping on OpenFOAM's normalised residual as upstream does.
+/// ~~Basic-lib's PCG/DIC on `||r||/||b||`~~ **CHANGED 2027-01-02** (gh:#2263).
+/// Returns the solution and the initial residual.
+fn solve_once(eqn: &FvMatrix, b: &[f64], start: &VolScalarField, settings: SolverSettings) -> (VolScalarField, f64) {
+    let mut x = start.internal.as_slice().to_vec();
+    let (initial, _, _) = pcg_openfoam_rel(&eqn.ldu, b, &mut x, settings.tolerance, 0.0, settings.max_iter);
+    let mut field = start.clone();
+    field.internal = Field::new(x);
+    (field, initial)
+}
+
 /// `neutroEq.solve()` called twice on the same matrix, as `fluxEq.H` and
 /// `fluxEqSP3.H` do (`initRes = neutroEq.solve()...` and then
 /// `neutroEq.solve()` again inside `residual_ = max(...)`): returns the field
-/// after the second solve and the **first** solve's initial residual in
-/// OpenFOAM's normalisation (`LduMatrix::openfoam_initial_residual`).
+/// after the second solve and the **first** solve's initial residual.
 pub(crate) fn solve_twice(
     eqn: &FvMatrix,
-    name: &str,
     start: &VolScalarField,
     settings: SolverSettings,
 ) -> (VolScalarField, f64) {
-    let b: Vec<f64> = eqn.source.iter().copied().collect();
-    let initial = eqn
-        .ldu
-        .openfoam_initial_residual(start.internal.as_slice(), &b);
-    let (first, _) = eqn.solve_cg_with_guess(name.to_string(), start, settings);
-    let (second, _) = eqn.solve_cg_with_guess(name.to_string(), &first, settings);
-    (second, initial)
+    let (field, first, _) = solve_twice_residuals(eqn, start, settings);
+    (field, first)
 }
 
-/// As [`solve_twice`], and also returns the SECOND solve's initial residual (`fluxEq.H:29`:
-/// `residual_ = max(neutroEq.solve().max().initialResidual(), residual_)`), which is the residual of the
-/// already solved system in OpenFOAM's normalisation, `LduMatrix::openfoam_initial_residual` of the first
-/// solve's result. Returns `(field after the second solve, first initial residual, second initial residual)`.
+/// As [`solve_twice`], and also returns the SECOND solve's initial residual
+/// (`fluxEq.H:29`: `residual_ = max(neutroEq.solve().max().initialResidual(),
+/// residual_)`). Returns `(field after the second solve, first initial
+/// residual, second initial residual)`.
 pub(crate) fn solve_twice_residuals(
     eqn: &FvMatrix,
-    name: &str,
     start: &VolScalarField,
     settings: SolverSettings,
 ) -> (VolScalarField, f64, f64) {
     let b: Vec<f64> = eqn.source.iter().copied().collect();
-    let initial = eqn.ldu.openfoam_initial_residual(start.internal.as_slice(), &b);
-    let (first, _) = eqn.solve_cg_with_guess(name.to_string(), start, settings);
-    let second_initial = eqn.ldu.openfoam_initial_residual(first.internal.as_slice(), &b);
-    let (second, _) = eqn.solve_cg_with_guess(name.to_string(), &first, settings);
+    let (first, initial) = solve_once(eqn, &b, start, settings);
+    let (second, second_initial) = solve_once(eqn, &b, &first, settings);
     (second, initial, second_initial)
 }
 

@@ -1,0 +1,29 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      defaultFlux;
+}
+
+dimensions      [0 -2 -1 0 0 0 0];
+
+internalField   uniform 1;
+
+boundaryField
+{
+    walls
+    {
+        type zeroGradient;
+    }
+    bottom
+    {
+        type fixedValue;
+        value uniform 0.0;
+    }
+    top
+    {
+        type fixedValue;
+        value uniform 0.0;
+    }
+}

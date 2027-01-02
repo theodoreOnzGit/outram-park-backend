@@ -1,0 +1,70 @@
+# outram-foam bit parity (gh:#2260-#2264): the cases the `pyapi` setup API
+# writes are run by the real ESI v2506 `blockMesh`/`pimpleFoam` and the real
+# GeN-Foam 652b3da, live, and the port's two routes (file and in memory) are
+# compared bit for bit with those runs. Linux only, CPU only.
+#
+# The upstream OpenFOAM binaries are the prebuilt ones in the
+# `upstream/openfoam-esi-fork` submodule; GeN-Foam is built here against them.
+#
+# Run it on demand, from any branch:
+#
+#     git push -f origin develop:ci-run/outramfoam-bit-parity/develop
+
+name: outram-foam bit parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/outramfoam-bit-parity/**"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  VV: crates/outram-foam-appbuilder-lib/verification_and_validation/pyapi_gh2260
+  GENFOAM_COMMIT: 652b3da0cc558543b89e880812d910bf122b356c
+
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upstream OpenFOAM and GeN-Foam sources
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends flex libfl-dev zlib1g-dev
+          git submodule update --init --depth 1 upstream/openfoam-esi-fork
+          git init -q "$RUNNER_TEMP/GeN-Foam"
+          git -C "$RUNNER_TEMP/GeN-Foam" fetch -q --depth 1 https://gitlab.com/foam-for-nuclear/GeN-Foam.git "$GENFOAM_COMMIT"
+          git -C "$RUNNER_TEMP/GeN-Foam" checkout -q FETCH_HEAD
+      - name: Build GeN-Foam
+        run: $VV/build_genfoam.sh "$RUNNER_TEMP/gf" "$RUNNER_TEMP/GeN-Foam"
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: outramfoam-bit-parity
+          cache-on-failure: true
+      - name: Export the cases and run upstream on them
+        run: |
+          set -euo pipefail
+          run() { cargo run --release -p outram-foam-appbuilder-lib --example "$1" -- "$RUNNER_TEMP/$2"; }
+          run pyapi_cavity cavity
+          run pyapi_reactor_slab slab
+          diff -r "$VV/cavity/case" "$RUNNER_TEMP/cavity"
+          diff -r "$VV/slab/case" "$RUNNER_TEMP/slab"
+          $VV/run_upstream.sh "$RUNNER_TEMP/cavity" "$RUNNER_TEMP/cavity.txt.gz"
+          GENFOAM_ENV="$RUNNER_TEMP/gf/env.sh" $VV/run_genfoam.sh "$RUNNER_TEMP/slab" "$RUNNER_TEMP/slab.txt.gz"
+          # The live upstream runs must give the committed references.
+          cmp <(zcat "$RUNNER_TEMP/cavity.txt.gz") <(zcat $VV/cavity/reference/upstream.txt.gz)
+          cmp <(zcat "$RUNNER_TEMP/slab.txt.gz") <(zcat $VV/slab/reference/upstream.txt.gz)
+      - name: Compare the port with them, both routes
+        run: |
+          set -o pipefail
+          cargo test --release -p outram-foam-appbuilder-lib --test pyapi_bit_parity_vs_openfoam 2>&1 | tee test.log
+          # A run that compared nothing is not a pass.
+          grep -qE 'test result: ok\. [1-9][0-9]* passed' test.log
