@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/surrogate"
 test_ids = [
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_source_bias",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_source_path_timing",
     "crates/raffles/src/surrogate/gaussian_process.rs::gp_interpolates_noise_free_data_and_loo_matches_refits",
     "crates/raffles/src/surrogate/gaussian_process.rs::gp_refuses_bad_input",
     "crates/raffles/src/surrogate/gaussian_process.rs::lml_gradient_matches_finite_differences",
@@ -782,13 +785,10 @@ doc_hash = "sha256:78425829a24dce0c0e2ecf56c441127ae9e2ff8adbd29bb5775817296b26a
 test = true
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
@@ -799,12 +799,20 @@ passed = [
     "#10",
     "#11",
     "#12",
+    "#13",
+    "#14",
+    "#15",
 ]
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

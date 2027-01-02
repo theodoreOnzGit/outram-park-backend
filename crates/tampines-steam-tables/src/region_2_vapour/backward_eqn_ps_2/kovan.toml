@@ -2,7 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/region_2_vapour/backward_eqn_ps_2"
-test_ids = ["crates/tampines-steam-tables/src/region_2_vapour/backward_eqn_ps_2/subregion_2b.rs::corrected_coefficients_match_the_published_digits"]
+test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
+    "crates/tampines-steam-tables/src/region_2_vapour/backward_eqn_ps_2/subregion_2b.rs::corrected_coefficients_match_the_published_digits",
+]
 
 [module."mod.rs"]
 path = "crate::region_2_vapour::backward_eqn_ps_2"
@@ -92,15 +95,16 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 physical_interface = true
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
-passed = ["#0"]
+passed = ["#1"]
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]

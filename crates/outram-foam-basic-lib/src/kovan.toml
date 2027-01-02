@@ -4,6 +4,9 @@ crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src"
 crate_root = true
 test_ids = [
+    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
+    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
+    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/esi_octree.rs::find_line_returns_the_first_plate_along_the_ray_in_either_direction",
     "crates/outram-foam-basic-lib/src/esi_octree.rs::rand48_matches_lrand48_first_values",
     "crates/outram-foam-basic-lib/src/esi_octree.rs::scalar01_is_below_one_and_deterministic",
@@ -1906,13 +1909,10 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
@@ -1942,12 +1942,24 @@ passed = [
     "#29",
     "#30",
     "#31",
+    "#32",
+    "#33",
+    "#34",
 ]
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "tampines"
 dir = "crates/tampines/src/pebble_bed"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/tampines/src/pebble_bed/cht.rs::divergence_from_the_tuas_wakao_implementation",
     "crates/tampines/src/pebble_bed/cht.rs::nusselt_and_coefficient_at_a_stated_operating_point",
     "crates/tampines/src/pebble_bed/cht.rs::nusselt_tends_to_two_in_the_stagnant_limit",
@@ -1106,11 +1107,10 @@ test = true
 path = "crate::pebble_bed::zbs"
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -1140,12 +1140,14 @@ passed = [
     "#27",
     "#28",
     "#29",
+    "#30",
 ]
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]

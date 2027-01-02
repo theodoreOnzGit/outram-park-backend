@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-fork-coolprop"
 dir = "crates/outram-park-fork-coolprop/src/incompressibles/fluids"
+test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
+]
 
 [module."acetone.rs"]
 path = "crate::incompressibles::fluids::acetone"
@@ -1519,15 +1524,24 @@ hash = "sha256:64590ff36cc3dd67ec3d66c6e079aa8e5961de79d548974cd50fdbcade7f6a7b"
 doc_hash = "sha256:4227940177e5c8f45e9d295807e942bbe57d6f838714651fe20d790177d0f0cf"
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]
