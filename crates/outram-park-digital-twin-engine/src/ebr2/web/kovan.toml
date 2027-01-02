@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "outram-park-digital-twin-engine"
 dir = "crates/outram-park-digital-twin-engine/src/ebr2/web"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
     "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::a_worker_without_a_model_refuses_runs",
     "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::jobs_tapes_and_wire",
     "crates/outram-park-digital-twin-engine/src/ebr2/web/keff.rs::the_raster_draws_the_assembled_core",
@@ -435,9 +438,21 @@ doc_hash = "sha256:37d7a946aedf4fce490dd5d6eb3458f9f107098b3d21ee8961c8c66a769d4
 test = true
 
 [test_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "full"
+passed = [
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]
+failed = []
+
+[targeted_run]
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
+cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
+suite = "targeted"
 passed = [
     "#0",
     "#1",
@@ -445,11 +460,9 @@ passed = [
     "#3",
 ]
 failed = []
-
-[targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
-cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
-suite = "targeted"
-passed = ["#0"]
-failed = []
-targets = ["#0"]
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]

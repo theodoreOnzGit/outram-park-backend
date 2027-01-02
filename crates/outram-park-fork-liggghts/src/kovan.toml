@@ -4,6 +4,11 @@ crate = "outram-park-fork-liggghts"
 dir = "crates/outram-park-fork-liggghts/src"
 crate_root = true
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::a_pooled_run_is_run_keff_csg_par_on_any_number_of_workers",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
     "crates/outram-mc-libs/src/pebble_beds/dem_bed.rs::a_settled_cylinder_bed_converts_to_cm",
     "crates/outram-mc-libs/src/pebble_beds/dem_bed.rs::refusals_and_a_known_overlap",
     "crates/outram-park-fork-liggghts/src/bonded.rs::bond_breaks_when_tensile_stress_exceeds_strength",
@@ -11907,11 +11912,6 @@ commit = "13e891e5b491e162abaf022ef19097f07222b12e"
 cargo_lock = "sha256:9ea4feecb4e34d9e997dcde52a632e4edb5049bfd18c492cbc8f7cd86b4345ed"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
     "#5",
     "#6",
     "#7",
@@ -12052,12 +12052,28 @@ passed = [
     "#142",
     "#143",
     "#144",
+    "#145",
+    "#146",
+    "#147",
+    "#148",
+    "#149",
 ]
 failed = []
 
 [targeted_run]
-commit = "d49393f381d4ca70261cec0fea22585faf217583"
+commit = "fc957ebede5874000cb6682ecf2a1f20ad54b868"
 cargo_lock = "sha256:6cda758fb3d42ff1050b196c92c2d36d4c4422f94b01b5a34a80a7957afbd681"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#2",
+    "#4",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
