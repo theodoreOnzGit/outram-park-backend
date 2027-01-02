@@ -2,9 +2,10 @@
 
 Research, education and V&V only.
 
-**Status 2027-01-01:** full run done. A report, not a gate: no library or port
-code was changed to make files agree. Defects it found are fixed in separate
-issues (see "After the sweep").
+**Status 2027-01-02:** re-run on the current code (see "Results (2027-01-02)").
+A report, not a gate: no library or port code was changed to make files agree.
+Defects the first run found were fixed in separate issues (see "After the
+sweep").
 
 ## Method
 
@@ -24,7 +25,50 @@ issues (see "After the sweep").
   as B does by construction.
 - Run: `git push -f origin develop:ci-run/njoy-hdf5-official/develop`.
 
-## Results (2027-01-01)
+## Results (2027-01-02)
+
+Research, education and V&V only. Actions run `53224873183`, commit
+`fc957ebed`: the port takes `from_njoy`'s route (gh:#2253, gh:#2254) and has
+the BROADR fix (gh:#2255). Same method as above; the workflow does **not** set
+`OUTRAM_SWEEP_DIVIDE`, so both B and C use `divide_incoherent_elastic = False`.
+Per-nuclide counts: [`results_2027_01_02.tsv`](results_2027_01_02.tsv).
+
+| files | count | identical | differ | not compared |
+|---|---|---|---|---|
+| neutron | 556 | 539 | 16 | 1 (B10) |
+| thermal | 34 | 30 | 4 | 0 |
+
+Items of the official files, over the 589 files compared (3 776 457):
+
+| class | 2027-01-01 | 2027-01-02 |
+|---|---|---|
+| identical | 3 752 510 | 3 775 735 |
+| port_missing | 22 520 | 0 |
+| port | 710 | 5 |
+| upstream_drift | 697 | 717 |
+| mixed | 12 | 0 |
+| drift_missing | 8 | 0 |
+
+No item is in the port's file only (300 before).
+
+- **`port`, 5 items:** B11 MT=901, relative 2.4e-7. NJOY2016.80 itself gives
+  this difference between a one-temperature deck and OpenMC's all-temperatures
+  deck, and the sweep runs the port one temperature per deck.
+- **`upstream_drift`, 717 items in 19 files:** the port equals NJOY2016.80 run
+  today and the official file does not. Neutron: Ca40 (608), Xe123, Re185,
+  Re187, Ta180, Ta181, Hf181, Hf182, Ne20, Yb170-174, Yb176. Thermal:
+  c_O_in_H2O_solid (19), c_H_in_CH2 (11), c_H_in_H2O_solid (8),
+  c_H_in_C5O2H8 (1). The count is the 705 drift items of the first run plus
+  the 12 that were `mixed`.
+- **The two CH2 / C5O2H8 entries are this run's setting**, not NJOY's drift:
+  both were identical in the targeted comparison run with
+  `divide_incoherent_elastic = True`
+  ([`../hdf5_from_njoy/README.md`](../hdf5_from_njoy/README.md)), where
+  c_H_in_CH4_solid (identical here) differed instead. So the official thermal
+  files do not all match one value of that setting.
+- **U235** is identical, including the MT=810 value the BROADR fix concerns.
+
+## Results (2027-01-01), the first run
 
 Actions run `53084380520`, the port as it was before gh:#2253 and gh:#2254.
 Official files: HDF5 layout `version = [3, 0]`. Per-nuclide counts:
@@ -63,9 +107,9 @@ Another 300 items are in the port's file only (thermal `elastic`, below).
 **B10** is not compared: NJOY2016.80 itself stops on its deck (`STOP 77`,
 "Undefined law for dlwh block: 0"), and the port stops the same way.
 
-## After the sweep
+## After the first sweep
 
-The table above is the sweep as run, before any fix. gh:#2253 and gh:#2254
+The 2027-01-01 table is the sweep as run, before any fix. gh:#2253 and gh:#2254
 are implemented, and the comparison of the affected files on the new route is
 in [`../hdf5_from_njoy/README.md`](../hdf5_from_njoy/README.md). The U235
 MT=810 item was a defect in the port's BROADR kernel (operation order), fixed
@@ -80,4 +124,4 @@ NJOY2016.80's.
   2027-01-01** (gh:#2255): it can now, and on a two-temperature Zn-70 deck
   both ACE tables are byte-identical to NJOY2016.80's
   (`tests/ace_deck_parity_vs_njoy2016.rs`, `zn70_two_temperatures`). The
-  sweep has not been re-run that way.
+  sweep has not been re-run that way (the 2027-01-02 run included).

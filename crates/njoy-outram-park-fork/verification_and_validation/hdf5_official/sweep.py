@@ -30,7 +30,8 @@ usage (openmc 617d35a, h5py, and `njoy` on PATH):
 `<official dir>` is the extracted `endfb-viii.0-hdf5/`; with
 OUTRAM_SWEEP_SHARD=i/n every n-th official file from i is taken. With
 OUTRAM_SWEEP_DIVIDE=1 both B and C take `divide_incoherent_elastic=True`, the
-setting the official thermal files were made with.
+setting some official thermal files were made with (c_H_in_CH2 matches it;
+c_H_in_CH4_solid matches False, 2027-01-02).
 """
 import argparse
 import importlib.util

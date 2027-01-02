@@ -49,7 +49,9 @@ NJOY2016 evaluates `(sbt + s*s1) + slope*s2`. On U235 MT=810 at 2500 K,
 5.10779149989999868e-9 (NJOY2016.80), either side of `sigfig`'s rounding
 edge, so the printed values were 5.107792e-9 and 5.107791e-9. After the fix
 all six ACE tables of OpenMC's U235 deck are identical to NJOY2016.80's
-(date line excepted).
+(date line excepted). **2027-01-02:** the whole-library sweep was re-run with
+the fix and U235's HDF5 file is identical to the official one
+([`../hdf5_official/README.md`](../hdf5_official/README.md)).
 
 **Full `njoy` test suite** (with the fix): 1,741 passed, 0 failed, 21 ignored.
 Two of the 1,741 first failed with "No space left on device" in this
