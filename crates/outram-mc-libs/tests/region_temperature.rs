@@ -377,7 +377,13 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 /// bound, so it is stated here: 0.08 sigma at this run's std ~0.00223, the
 /// cause is the deliberate change (maintainer: "match openmc as much as
 /// possible"), and the 3-sigma agreement with the model path still passes.
-const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e86eb8b71fdc;
+/// **RE-PINNED 2027-01-02** (maintainer: "Repin"): `0x3ff7e86eb8b71fdc`
+/// (`1.494246`) -> `0x3ff7e8633ca94fd4` (`1.494235`), -7.3e-06
+/// relative. **Cause not identified**: the size fits propagated round-off, but
+/// that is not shown. It is not the BROADR panel-order fix (`fc957ebed`): the
+/// old order gives the same new bits. The 3-sigma agreement with the model
+/// path still passes.
+const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e8633ca94fd4;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
     let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
