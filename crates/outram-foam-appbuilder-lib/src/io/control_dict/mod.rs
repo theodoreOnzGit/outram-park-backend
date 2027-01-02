@@ -24,9 +24,9 @@
 //! dictionary with a struct whose start/stop/write controls are enums, so an
 //! invalid selection cannot silently fall back to a default.
 //!
-//! **Status: the struct exists, the on-disk parser does not.**
-//! [`ControlDict::read`] is `todo!()`. Build a case with
-//! `ControlDict::default()` and field assignment.
+//! ~~**Status: the struct exists, the on-disk parser does not.**~~ **CHANGED
+//! 2027-01-02:** [`ControlDict::read`] reads the keys [`crate::pyapi`] holds
+//! (gh:#2263).
 //!
 //! **Only three fields currently drive anything.** The solver loops in
 //! [`crate::solvers`] read [`ControlDict::start`], [`ControlDict::stop`] and
@@ -166,24 +166,11 @@ impl ControlDict {
     #[cfg(feature = "std")]
     /// Parse a `controlDict` file from disk.
     ///
-    /// **Not yet implemented — calling this panics (`todo!`).** OpenFOAM
-    /// dictionary tokenising is not wired up for any of the `system/` files;
-    /// see [`crate::io::fv_schemes::FvSchemes::read`] and
-    /// [`crate::io::fv_solution::FvSolution::read`], which are in the same
-    /// state.
-    ///
-    /// Until it exists, build the struct in Rust:
-    ///
-    /// ```
-    /// use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StopControl};
-    ///
-    /// let mut control = ControlDict::default();
-    /// control.delta_t = 1.0e-3;                     // Δt [s]
-    /// control.stop = StopControl::EndTime(0.5);     // run to t = 0.5 s
-    /// ```
+    /// Reads the subset the [`crate::pyapi`] model holds, strictly: an unknown
+    /// keyword or value is an error (gh:#2263). ~~Not yet implemented, panics~~
+    /// **CHANGED 2027-01-02.**
     pub fn read(path: &Path) -> Result<Self, AppBuilderError> {
-        let _ = path;
-        todo!("ControlDict::read — tokenise OpenFOAM dictionary format, populate struct")
+        crate::pyapi::import::control_dict(path)
     }
 }
 

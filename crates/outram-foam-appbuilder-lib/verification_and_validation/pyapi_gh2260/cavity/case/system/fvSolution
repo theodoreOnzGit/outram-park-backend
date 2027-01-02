@@ -1,0 +1,54 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+
+solvers
+{
+    U
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-14;
+        relTol          0.0;
+        maxIter         10000;
+    }
+    UFinal
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-14;
+        relTol          0.0;
+        maxIter         10000;
+    }
+    p
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-14;
+        relTol          0.0;
+        maxIter         10000;
+    }
+    pFinal
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-14;
+        relTol          0.0;
+        maxIter         10000;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor         yes;
+    nOuterCorrectors          1;
+    nCorrectors               2;
+    nNonOrthogonalCorrectors  0;
+    pRefCell                  0;
+    pRefValue                 0;
+}

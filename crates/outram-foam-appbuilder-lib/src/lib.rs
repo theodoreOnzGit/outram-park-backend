@@ -161,6 +161,7 @@ pub mod io;
 /// Re-exports of the crate's commonly used public items, for
 /// `use outram_foam_appbuilder_lib::prelude::*;`.
 pub mod prelude;
+pub mod pyapi;
 /// The ported OpenFOAM solver applications and their time-advancement loops.
 pub mod solvers;
 /// Turbulence-closure selection for the solver loops — the Layer-5 adapter over

@@ -98,16 +98,11 @@ impl FvSolution {
     #[cfg(feature = "std")]
     /// Parse a `system/fvSolution` file from disk.
     ///
-    /// **Not yet implemented — calling this panics (`todo!`).** No OpenFOAM
-    /// dictionary parsing exists in this crate; see the sibling
-    /// [`crate::io::control_dict::ControlDict::read`] and
-    /// [`crate::io::fv_schemes::FvSchemes::read`], which are in the same state.
-    ///
-    /// Build the struct in Rust instead: `FvSolution::default()` plus field
-    /// assignment on the [`PimpleControl`] and [`LinearSolverConfig`] members.
+    /// Reads the subset the [`crate::pyapi`] model holds, strictly: an unknown
+    /// keyword or value is an error (gh:#2263). ~~Not yet implemented, panics~~
+    /// **CHANGED 2027-01-02.**
     pub fn read(path: &Path) -> Result<Self, AppBuilderError> {
-        let _ = path;
-        todo!("FvSolution::read — parse system/fvSolution")
+        crate::pyapi::import::fv_solution(path)
     }
 }
 
